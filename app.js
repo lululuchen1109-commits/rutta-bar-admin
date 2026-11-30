@@ -1,13 +1,20 @@
-/* Rutta for Mac v5 · Native macOS Window, Memory Stream & Voiceprint Circle Controller */
+/* Rutta for Mac v6 · Coherent Multi-Account Split-View Controller */
 (() => {
   'use strict';
 
   let state = window.createInitialRuttaState();
   try {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('role') === 'admin') {
-      state.roleMode = 'admin';
-      state.activeTab = 'circle';
+    const roleParam = params.get('role');
+    if (roleParam === 'admin') {
+      state.currentAccountId = 'admin';
+      state.activeTab = 'members';
+    } else if (roleParam === 'maya' || roleParam === 'chloe' || roleParam === 'leo') {
+      state.currentAccountId = roleParam;
+      const hasPending = state.decisions.some(
+        (d) => d.status === 'pending' && d.participants.some((p) => p.memberId === roleParam)
+      );
+      if (!hasPending) state.activeTab = 'memory';
     }
   } catch (_) {}
 
@@ -28,21 +35,31 @@
   const pick = (obj) => (typeof obj === 'string' ? obj : (obj && (obj[state.lang] || obj.zh)) || '');
 
   const ICONS = {
-    plus: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><path d="M8 3.2v9.6M3.2 8h9.6"/></svg>',
-    search: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.4"/><path d="M10.4 10.4L13.6 13.6" stroke-linecap="round"/></svg>',
-    lock: '<svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6.3" width="8" height="5.5" rx="1.4"/><path d="M4.8 6.3V4.6a2.2 2.2 0 014.4 0v1.7"/></svg>',
-    play: '<svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor"><path d="M3.2 2.2l6.8 3.8-6.8 3.8V2.2z"/></svg>',
-    pause: '<svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor"><rect x="2.5" y="2.2" width="2.4" height="7.6" rx="0.6"/><rect x="7.1" y="2.2" width="2.4" height="7.6" rx="0.6"/></svg>',
-    close: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
-    today: '<svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="13" height="12.5" rx="2.6"/><path d="M6 2v2M12 2v2M2.5 6.8h13"/></svg>',
-    wave: '<svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3.5 9v0M6.2 6.2v5.6M9 3.8v10.4M11.8 6.2v5.6M14.5 9v0"/></svg>',
-    spark: '<svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2.5l1.6 4.4L15 8.5l-4.4 1.6L9 14.5l-1.6-4.4L3 8.5l4.4-1.6L9 2.5z"/></svg>',
-    circle: '<svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="6.4" r="2.6"/><path d="M4.2 14.2c.9-2.2 2.6-3.3 4.8-3.3s3.9 1.1 4.8 3.3" stroke-linecap="round"/></svg>',
-    flow: '<svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.8" y="3" width="12.4" height="12" rx="2.4"/><path d="M6.2 9.2l2 2 3.8-4"/></svg>',
-    grid: '<svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="2.8" y="2.8" width="5" height="5" rx="1.3"/><rect x="10.2" y="2.8" width="5" height="5" rx="1.3"/><rect x="2.8" y="10.2" width="5" height="5" rx="1.3"/><rect x="10.2" y="10.2" width="5" height="5" rx="1.3"/></svg>',
-    shield: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"><path d="M8 2L3 4v3.7c0 3.1 2.1 5.1 5 6.1 2.9-1 5-3 5-6.1V4L8 2z"/></svg>',
-    ext: '<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l5-5M4.5 3.5h4v4"/></svg>'
+    inbox: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"><path d="M2.2 9.5h3.1l1.1 1.8h3.2l1.1-1.8h3.1M3.4 3h9.2l1.4 6.5v3.3a1 1 0 01-1 1H3a1 1 0 01-1-1V9.5L3.4 3z"/></svg>',
+    book: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.2" width="11" height="11.6" rx="1.8"/><path d="M5.2 5.5h5.6M5.2 8.2h5.6M5.2 10.9h3.4"/></svg>',
+    spark: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"><path d="M8 2l1.4 4.1L13.5 7.5 9.4 8.9 8 13 6.6 8.9 2.5 7.5 6.6 6.1 8 2z"/></svg>',
+    wave: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3 8v0M5.5 5.4v5.2M8 3.2v9.6M10.5 5.4v5.2M13 8v0"/></svg>',
+    users: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><circle cx="6.2" cy="5.5" r="2.3"/><path d="M2.3 13c.7-2 2.1-3 3.9-3s3.2 1 3.9 3"/><circle cx="11.4" cy="6" r="1.7"/><path d="M11.6 10.2c1.2.2 2.1 1 2.6 2.5"/></svg>',
+    bar: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><rect x="1.8" y="5.3" width="12.4" height="5.4" rx="2"/><circle cx="5" cy="8" r="0.8" fill="currentColor" stroke="none"/><path d="M8.8 8h2.8"/></svg>',
+    sliders: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/><circle cx="5.5" cy="4.5" r="1.4" fill="#F3F3F1"/><circle cx="10.5" cy="8" r="1.4" fill="#F3F3F1"/><circle cx="6.8" cy="11.5" r="1.4" fill="#F3F3F1"/></svg>',
+    search: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.4"/><path d="M10.4 10.4L13.6 13.6" stroke-linecap="round"/></svg>',
+    lock: '<svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6.3" width="8" height="5.5" rx="1.3"/><path d="M4.8 6.3V4.6a2.2 2.2 0 014.4 0v1.7"/></svg>',
+    play: '<svg width="9" height="9" viewBox="0 0 12 12" fill="currentColor"><path d="M3.2 2.2l6.8 3.8-6.8 3.8V2.2z"/></svg>',
+    pause: '<svg width="9" height="9" viewBox="0 0 12 12" fill="currentColor"><rect x="2.5" y="2.2" width="2.4" height="7.6" rx="0.5"/><rect x="7.1" y="2.2" width="2.4" height="7.6" rx="0.5"/></svg>',
+    close: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
+    plus: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><path d="M8 3.2v9.6M3.2 8h9.6"/></svg>'
   };
+
+  const TOOL_ICONS = {
+    linear: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35"><circle cx="8" cy="8" r="5.6"/><path d="M3.6 10.6l5.8-5.8M5.4 12.4l7-7M2.8 8.3l4.9-4.9"/></svg>',
+    notion: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"><rect x="3" y="2.6" width="10" height="10.8" rx="1.6"/><path d="M5.7 10.7V5.3l4.6 5.4V5.3" stroke-linecap="round"/></svg>',
+    slack: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><path d="M6.2 3v10M9.8 3v10M3 6.2h10M3 9.8h10"/></svg>',
+    mcp: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2.4" y="3.2" width="11.2" height="9.6" rx="1.8"/><path d="M5.2 6.6L7 8l-1.8 1.4M8.4 9.6h2.4"/></svg>'
+  };
+
+  function esc(str) {
+    return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
 
   function playSwitchClick(isMute) {
     if (!state.soundEnabled) return;
@@ -54,30 +71,36 @@
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(isMute ? 300 : 460, now);
-      osc.frequency.exponentialRampToValueAtTime(isMute ? 105 : 170, now + 0.025);
-      gain.gain.setValueAtTime(0.06, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+      osc.frequency.setValueAtTime(isMute ? 300 : 450, now);
+      osc.frequency.exponentialRampToValueAtTime(isMute ? 105 : 170, now + 0.024);
+      gain.gain.setValueAtTime(0.055, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
       osc.start(now);
-      osc.stop(now + 0.032);
+      osc.stop(now + 0.03);
     } catch (_) {}
-  }
-
-  function esc(str) {
-    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
   function memberById(id) {
     return state.members.find((m) => m.id === id) || null;
   }
 
-  function currentEmployee() {
-    return memberById(state.currentEmployeeId) || state.members[0];
+  function deviceById(id) {
+    return state.devices.find((d) => d.id === id) || null;
+  }
+
+  function isAdmin() {
+    return state.currentAccountId === 'admin';
+  }
+
+  function signedInMember() {
+    if (isAdmin()) return memberById('maya'); // Admin's local demo Mac fallback for menu bar preview
+    return memberById(state.currentAccountId) || state.members[0];
   }
 
   function finishLabel(f) {
+    if (!f || f === 'none') return t('finishNone');
     return { silver: t('finishSilver'), sky: t('finishSky'), starlight: t('finishStarlight'), midnight: t('finishMidnight') }[f] || f;
   }
 
@@ -90,18 +113,12 @@
     }[finish] || 'assets/openside-silver.webp';
   }
 
-  function visibilityBadge(m) {
-    if (!m.active) return `<span class="pill-tag pill-neutral">${state.lang === 'zh' ? '已暂停' : 'Paused'}</span>`;
-    if (m.visibility === 'team') return `<span class="pill-tag pill-green">${state.lang === 'zh' ? '团队互通' : 'Team Bars'}</span>`;
-    if (m.visibility === 'pause30') return `<span class="pill-tag pill-amber">${state.lang === 'zh' ? '免打扰 30m' : 'Quiet 30m'}</span>`;
-    return `<span class="pill-tag pill-neutral">${ICONS.lock} ${state.lang === 'zh' ? '仅我的 Mac' : 'My Mac Only'}</span>`;
-  }
-
   function renderAvatar(member, size = 'md') {
-    const cls = size === 'xs' ? 'avatar avatar-xs' : size === 'sm' ? 'avatar avatar-sm' : 'avatar';
-    if (!member) return `<span class="${cls}">?</span>`;
+    const cls = size === 'lg' ? 'avatar avatar-lg' : size === 'sm' ? 'avatar avatar-sm' : 'avatar';
+    if (!member) return `<span class="${cls}">AD</span>`;
     if (member.avatar) return `<img class="${cls}" src="${member.avatar}" alt="${esc(member.name)}">`;
-    return `<span class="${cls}">${esc(member.initials)}</span>`;
+    const bgStyle = member.tint ? ` style="background:${esc(member.tint)};"` : '';
+    return `<span class="${cls}"${bgStyle}>${esc(member.initials)}</span>`;
   }
 
   function showToast(msg, actionLabel = null, onAction = null) {
@@ -120,43 +137,57 @@
     stack.appendChild(el);
     setTimeout(() => {
       el.style.opacity = '0';
-      el.style.transition = 'opacity 0.2s';
-      setTimeout(() => el.remove(), 200);
-    }, actionLabel ? 4000 : 2400);
+      el.style.transition = 'opacity 0.18s';
+      setTimeout(() => el.remove(), 180);
+    }, actionLabel ? 3800 : 2300);
   }
 
-  function switchRole(role, tab = null) {
+  /* ---------- Strict Permission & Visibility Queries ---------- */
+  function inboxNotesForCurrentAccount() {
+    if (isAdmin()) return []; // Admins NEVER see others' unconfirmed private huddles
+    return state.decisions.filter(
+      (d) => d.status === 'pending' && d.participants.some((p) => p.memberId === state.currentAccountId)
+    );
+  }
+
+  function sharedMemoryNotes() {
+    // Confirmed notes & unassigned follow-ups shared into Team Memory (readable by all teammates & MCP)
+    return state.decisions.filter((d) => d.status === 'synced' || d.status === 'followup');
+  }
+
+  function canCurrentAccountPlayAudio(dec) {
+    // STRICT RULE: Only participants who were physically in that conversation may play source audio.
+    if (isAdmin()) return false;
+    return dec.participants.some((p) => p.memberId === state.currentAccountId);
+  }
+
+  function switchAccount(accountId, preferredTab = null) {
     stopQuotePlayback();
-    state.roleMode = role;
-    state.activeTab = tab || (role === 'employee' ? 'today' : 'circle');
-    state.decFilter = 'all';
-    renderAll();
-  }
+    state.currentAccountId = accountId;
+    $('#account-menu').hidden = true;
+    $('#account-switcher-btn').setAttribute('aria-expanded', 'false');
 
-  function setEmployeeVisibility(member, vis, announce = true) {
-    member.visibility = vis;
-    if (vis === 'self' || vis === 'pause30') {
-      if (announce) {
-        showToast(vis === 'self'
-          ? (state.lang === 'zh' ? `${member.name.split(' ')[0]} 已设为「仅我的 Mac」：同事设备遇到你将不亮灯、0 留存` : `Set to My Mac Only — teammates’ Bars stay dark`)
-          : (state.lang === 'zh' ? `已开启 30 分钟免打扰：所有设备静默忽略你的声音` : `Quiet 30m active — all Bars ignore your voice`));
+    if (preferredTab) {
+      state.activeTab = preferredTab;
+    } else if (accountId === 'admin') {
+      if (!['members', 'devices', 'workspace', 'memory', 'agent'].includes(state.activeTab)) {
+        state.activeTab = 'members';
+      } else if (state.activeTab === 'inbox') {
+        state.activeTab = 'members';
       }
-    } else if (announce) {
-      showToast(state.lang === 'zh' ? `已设为「同团队成员」：小会可互通，经你确认后才共享` : `Set to Team Bars — huddle notes require your confirm`);
+    } else {
+      const hasInbox = inboxNotesForCurrentAccount().length > 0;
+      if (['members', 'devices', 'workspace'].includes(state.activeTab)) {
+        state.activeTab = hasInbox ? 'inbox' : 'memory';
+      } else if (state.activeTab === 'inbox' && !hasInbox) {
+        state.activeTab = 'memory';
+      }
     }
     renderAll();
   }
 
-  function employeeDecisions(empId) {
-    return state.decisions.filter((d) => d.participants.some((p) => p.memberId === empId));
-  }
-
-  function adminDecisions() {
-    return state.decisions.filter((d) => d.status !== 'pending');
-  }
-
   /* =====================================================================
-   * MACOS CHROME, MENU BAR & VIBRANCY SIDEBAR SYNC
+   * CHROME, SIDEBAR & MENU BAR SYNC
    * ===================================================================== */
   function syncChrome() {
     document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
@@ -169,91 +200,105 @@
     $('#osm-clock').textContent = state.lang === 'zh' ? '周四 14:22' : 'Thu 14:22';
 
     $$('[data-i18n]').forEach((el) => { el.textContent = t(el.getAttribute('data-i18n')); });
-    $$('.lang-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.lang === state.lang));
-    $$('.mac-seg-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.role === state.roleMode));
+    $$('.lang-link').forEach((b) => b.classList.toggle('is-active', b.dataset.lang === state.lang));
 
-    const emp = currentEmployee();
-    const isMuted = emp.barState === 'muted';
-    const dotCls = isMuted ? 'dot-mute' : state.multiBarSync ? 'dot-input' : emp.visibility === 'pause30' ? 'dot-visitor' : 'dot-ready';
+    // Account Header & Switcher Dropdown
+    const accounts = [
+      { id: 'leo', label: 'Leo Park', desc: state.lang === 'zh' ? '成员 · 系统工程（午夜色 Bar）' : 'Member · Systems Eng (Midnight Bar)', member: memberById('leo') },
+      { id: 'maya', label: 'Maya Lin', desc: state.lang === 'zh' ? '成员 · 产品设计（银色 Bar）' : 'Member · Design (Silver Bar)', member: memberById('maya') },
+      { id: 'chloe', label: 'Chloe Wu', desc: state.lang === 'zh' ? '成员 · 无个人硬件（仅声纹席位）' : 'Member · Voice seat only (no Bar)', member: memberById('chloe') },
+      { id: 'admin', label: state.lang === 'zh' ? '空间管理员' : 'Workspace Admin', desc: state.lang === 'zh' ? '管理视角 · 成员、硬件与规则' : 'Admin · Roster, devices & rules', member: null }
+    ];
+    const currAcc = accounts.find((a) => a.id === state.currentAccountId) || accounts[0];
+    $('#sb-acc-avatar').innerHTML = currAcc.member
+      ? renderAvatar(currAcc.member)
+      : `<span class="avatar" style="background:var(--ink);color:#fff;font-size:10px;">AD</span>`;
+    $('#sb-acc-name').textContent = currAcc.label;
+    $('#sb-acc-role').textContent = currAcc.desc;
 
-    // Sidebar Identity Block
-    const idEl = $('#sidebar-identity');
-    if (state.roleMode === 'employee') {
-      const maya = memberById('maya');
-      const leo = memberById('leo');
-      idEl.innerHTML = `
-        <div class="person-switcher">
-          <button type="button" class="person-chip ${emp.id === 'maya' ? 'is-active' : ''}" data-pick-emp="maya">
-            ${renderAvatar(maya, 'xs')}
-            <span>Maya</span>
-            <span class="person-role-tag">A</span>
-          </button>
-          <button type="button" class="person-chip ${emp.id === 'leo' ? 'is-active' : ''}" data-pick-emp="leo">
-            ${renderAvatar(leo, 'xs')}
-            <span>Leo</span>
-            <span class="person-role-tag">B</span>
-          </button>
-        </div>
-      `;
-      $$('[data-pick-emp]', idEl).forEach((b) => {
-        b.addEventListener('click', () => {
-          stopQuotePlayback();
-          state.currentEmployeeId = b.dataset.pickEmp;
-          renderAll();
-        });
-      });
-    } else {
-      idEl.innerHTML = `
-        <div class="admin-identity-bar">
-          <strong>Northstar Studio</strong>
-          <span>${state.lang === 'zh' ? '脱敏管理' : 'Privacy-scoped'}</span>
-        </div>
-      `;
-    }
+    $('#account-menu-items').innerHTML = accounts.map((a) => `
+      <button type="button" class="acc-option ${a.id === state.currentAccountId ? 'is-current' : ''}" data-switch-acc="${a.id}">
+        ${a.member ? renderAvatar(a.member, 'sm') : `<span class="avatar avatar-sm" style="background:var(--ink);color:#fff;">AD</span>`}
+        <span class="acc-opt-meta">
+          <span>${esc(a.label)}</span>
+          <small>${esc(a.desc)}</small>
+        </span>
+        ${a.id === state.currentAccountId ? '<span class="acc-check">✓</span>' : ''}
+      </button>
+    `).join('');
+    $$('[data-switch-acc]', $('#account-menu-items')).forEach((b) => {
+      b.addEventListener('click', () => switchAccount(b.dataset.switchAcc));
+    });
 
-    // Sidebar Navigation
+    // Sidebar Navigation Tree
     const navEl = $('#rail-nav');
-    if (state.roleMode === 'employee') {
-      const myPending = employeeDecisions(emp.id).filter((d) => d.status === 'pending').length;
+    const inboxCnt = inboxNotesForCurrentAccount().length;
+    const memoryCnt = sharedMemoryNotes().length;
+    const enrolledCnt = state.members.filter((m) => m.status === 'enrolled').length;
+
+    if (isAdmin()) {
       navEl.innerHTML = `
-        <div class="nav-section-label">${t('secPersonal')} · ${esc(emp.name.split(' ')[0])}</div>
-        <button type="button" class="nav-row ${state.activeTab === 'today' ? 'is-active' : ''}" data-tab="today" role="tab">
-          ${ICONS.today}
-          <span>${t('navToday')}</span>
-          ${myPending > 0 ? `<span class="nav-badge is-amber" id="nav-count-pending">${myPending}</span>` : ''}
+        <div class="sb-group-title">${t('grpAdmin')}</div>
+        <button type="button" class="sb-item ${state.activeTab === 'members' ? 'is-active' : ''}" data-tab="members">
+          ${ICONS.users}
+          <span>${t('navMembers')}</span>
+          <span class="sb-count" id="nav-count-members">${enrolledCnt}/${state.members.length}</span>
         </button>
-        <button type="button" class="nav-row ${state.activeTab === 'my-bar' ? 'is-active' : ''}" data-tab="my-bar" role="tab">
-          ${ICONS.wave}
-          <span>${t('navMyBar')}</span>
-          <span class="nav-badge">${emp.visibility === 'team' ? (state.lang === 'zh' ? '互通' : 'Team') : emp.visibility === 'self' ? (state.lang === 'zh' ? '仅本机' : 'Self') : '30m'}</span>
+        <button type="button" class="sb-item ${state.activeTab === 'devices' ? 'is-active' : ''}" data-tab="devices">
+          ${ICONS.bar}
+          <span>${t('navDevices')}</span>
+          <span class="sb-count">${state.devices.length}</span>
         </button>
-        <button type="button" class="nav-row ${state.activeTab === 'ask-agent' ? 'is-active' : ''}" data-tab="ask-agent" role="tab">
+        <button type="button" class="sb-item ${state.activeTab === 'workspace' ? 'is-active' : ''}" data-tab="workspace">
+          ${ICONS.sliders}
+          <span>${t('navWorkspace')}</span>
+        </button>
+
+        <div class="sb-group-title">${t('grpWork')}</div>
+        <button type="button" class="sb-item ${state.activeTab === 'memory' ? 'is-active' : ''}" data-tab="memory">
+          ${ICONS.book}
+          <span>${t('navMemory')}</span>
+          <span class="sb-count" id="nav-count-memory">${memoryCnt}</span>
+        </button>
+        <button type="button" class="sb-item ${state.activeTab === 'agent' ? 'is-active' : ''}" data-tab="agent">
           ${ICONS.spark}
-          <span>${t('navAskAgent')}</span>
+          <span>${t('navAgent')}</span>
         </button>
       `;
     } else {
-      const activeCount = state.members.filter((m) => m.active).length;
+      const me = signedInMember();
+      const visShort = me.visibility === 'team'
+        ? (state.lang === 'zh' ? '互通' : 'Team')
+        : me.visibility === 'self'
+          ? (state.lang === 'zh' ? '仅本机' : 'Self')
+          : '30m';
       navEl.innerHTML = `
-        <div class="nav-section-label">${t('secWorkspace')}</div>
-        <button type="button" class="nav-row ${state.activeTab === 'circle' ? 'is-active' : ''}" data-tab="circle" role="tab">
-          ${ICONS.circle}
-          <span>${t('navCircle')}</span>
-          <span class="nav-badge" id="nav-count-vp">${activeCount}/${state.members.length}</span>
+        <div class="sb-group-title">${t('grpWork')}</div>
+        <button type="button" class="sb-item ${state.activeTab === 'inbox' ? 'is-active' : ''}" data-tab="inbox">
+          ${ICONS.inbox}
+          <span>${t('navInbox')}</span>
+          ${inboxCnt > 0 ? `<span class="sb-count is-unread" id="nav-count-inbox">${inboxCnt}</span>` : '<span class="sb-count">0</span>'}
         </button>
-        <button type="button" class="nav-row ${state.activeTab === 'team-flow' ? 'is-active' : ''}" data-tab="team-flow" role="tab">
-          ${ICONS.flow}
-          <span>${t('navTeamFlow')}</span>
-          <span class="nav-badge" id="nav-count-admin-dec">${adminDecisions().length}</span>
+        <button type="button" class="sb-item ${state.activeTab === 'memory' ? 'is-active' : ''}" data-tab="memory">
+          ${ICONS.book}
+          <span>${t('navMemory')}</span>
+          <span class="sb-count">${memoryCnt}</span>
         </button>
-        <button type="button" class="nav-row ${state.activeTab === 'connections' ? 'is-active' : ''}" data-tab="connections" role="tab">
-          ${ICONS.grid}
-          <span>${t('navConnections')}</span>
+        <button type="button" class="sb-item ${state.activeTab === 'agent' ? 'is-active' : ''}" data-tab="agent">
+          ${ICONS.spark}
+          <span>${t('navAgent')}</span>
+        </button>
+
+        <div class="sb-group-title">${t('grpPersonal')}</div>
+        <button type="button" class="sb-item ${state.activeTab === 'my-voice' ? 'is-active' : ''}" data-tab="my-voice">
+          ${ICONS.wave}
+          <span>${t('navMyVoice')}</span>
+          <span class="sb-count">${visShort}</span>
         </button>
       `;
     }
 
-    $$('.nav-row', navEl).forEach((b) => {
+    $$('.sb-item', navEl).forEach((b) => {
       b.addEventListener('click', () => {
         stopQuotePlayback();
         state.activeTab = b.dataset.tab;
@@ -261,370 +306,390 @@
       });
     });
 
-    // Unified Toolbar Title & Right Action
-    const titleMap = {
-      today: [t('titleToday'), t('subToday')],
-      'my-bar': [t('titleMyBar'), t('subMyBar')],
-      'ask-agent': [t('titleAskAgent'), t('subAskAgent')],
-      circle: [t('titleCircle'), t('subCircle')],
-      'team-flow': [t('titleTeamFlow'), t('subTeamFlow')],
-      connections: [t('titleConnections'), t('subConnections')]
-    };
-    const [tTitle, tSub] = titleMap[state.activeTab] || ['', ''];
-    $('#topbar-title').textContent = tTitle;
-    $('#topbar-subtitle').textContent = tSub;
+    // Bottom Local Hardware Strip & Top macOS Menu Bar
+    const me = signedInMember();
+    const myDev = me?.deviceId ? deviceById(me.deviceId) : null;
 
-    const actEl = $('#topbar-actions');
-    if (state.roleMode === 'admin' && state.activeTab === 'circle') {
-      actEl.innerHTML = `<button type="button" class="mac-btn mac-btn-primary" id="top-add-member">${ICONS.plus}<span>${t('btnInviteVoice')}</span></button>`;
-      $('#top-add-member', actEl).addEventListener('click', () => openEnrollModal(null));
-    } else if (state.roleMode === 'admin' && state.activeTab === 'connections') {
-      actEl.innerHTML = `
-        <button type="button" class="mac-btn mac-btn-subtle" id="top-visitor-btn">${state.lang === 'zh' ? '模拟外部访客说话' : 'Simulate visitor'}</button>
-        <button type="button" class="mac-btn ${state.multiBarSync ? 'mac-btn-primary' : 'mac-btn-subtle'}" id="top-sync-btn">${state.multiBarSync ? (state.lang === 'zh' ? '结束三机同频' : 'Stop 3-Mac sync') : (state.lang === 'zh' ? '演示三台 Mac 同频去重' : '3-Mac sync demo')}</button>
-      `;
-      $('#top-visitor-btn', actEl).addEventListener('click', () => {
-        state.blockedToday += 1;
-        state.visitorGateDemo = true;
-        renderAll();
-        showPrivacyBanner('visitor');
-      });
-      $('#top-sync-btn', actEl).addEventListener('click', () => {
-        state.multiBarSync = !state.multiBarSync;
-        state.visitorGateDemo = false;
-        renderAll();
-      });
+    if (isAdmin()) {
+      const onlineDevs = state.devices.filter((d) => d.state !== 'muted').length;
+      $('#sidebar-led-dot').className = `led-dot ${state.multiBarSync ? 'is-speaking' : 'is-ready'}`;
+      $('#sidebar-hw-label').textContent = state.lang === 'zh' ? `${onlineDevs} 台硬件在线` : `${onlineDevs} Bars online`;
+      $('#sidebar-hw-sub').textContent = state.lang === 'zh' ? `${enrolledCnt} 位成员已录入声纹` : `${enrolledCnt} enrolled voiceprints`;
+    } else if (!myDev) {
+      $('#sidebar-led-dot').className = 'led-dot is-off';
+      $('#sidebar-hw-label').textContent = state.lang === 'zh' ? '本机未插 Rutta Bar' : 'No local Rutta Bar';
+      $('#sidebar-hw-sub').textContent = me.visibility === 'team'
+        ? (state.lang === 'zh' ? '会议室与同事设备可识别我' : 'Recognized on shared/team Bars')
+        : (state.lang === 'zh' ? '仅公共会议室设备可识别' : 'Shared room Bars only');
     } else {
-      actEl.innerHTML = '';
+      const isMuted = myDev.state === 'muted';
+      const dotCls = isMuted ? 'is-muted' : me.visibility === 'pause30' ? 'is-off' : 'is-ready';
+      $('#sidebar-led-dot').className = `led-dot ${dotCls}`;
+      $('#sidebar-hw-label').textContent = `${finishLabel(myDev.finish)} Rutta Bar`;
+      $('#sidebar-hw-sub').textContent = isMuted
+        ? (state.lang === 'zh' ? '物理静音已拨下' : 'Hardware muted')
+        : `${me.visibility === 'team' ? t('visTeam') : me.visibility === 'self' ? t('visSelf') : t('visPause')}`;
     }
 
-    // Sidebar Bottom Hardware Strip & Top Menu Bar
-    const statusLabel = isMuted
-      ? (state.lang === 'zh' ? '物理静音中' : 'Muted')
-      : emp.visibility === 'pause30'
-        ? (state.lang === 'zh' ? '免打扰 30m' : 'Quiet 30m')
-        : state.multiBarSync
-          ? (state.lang === 'zh' ? '同频拾音中' : 'Synced')
-          : (state.lang === 'zh' ? '待机呼吸绿灯' : 'Ready');
+    // Menu Bar Status & Popover
+    const barUnit = myDev || state.devices[0];
+    const barMuted = barUnit.state === 'muted';
+    const mbDot = barMuted ? 'is-muted' : me.visibility === 'pause30' ? 'is-off' : state.multiBarSync ? 'is-speaking' : 'is-ready';
+    const mbText = barMuted
+      ? (state.lang === 'zh' ? '已静音' : 'Muted')
+      : me.visibility === 'pause30'
+        ? (state.lang === 'zh' ? '已暂停 30m' : 'Paused 30m')
+        : (state.lang === 'zh' ? '待机中' : 'Ready');
 
-    $('#sidebar-hw-img').src = mountedPhoto(emp.finish);
-    $('#sidebar-led-dot').className = `dot ${dotCls}`;
-    $('#sidebar-hw-label').textContent = `${emp.name.split(' ')[0]} · ${finishLabel(emp.finish)} Bar`;
-    $('#sidebar-hw-sub').textContent = `${statusLabel} · ${emp.visibility === 'team' ? t('visTeamShort') : emp.visibility === 'self' ? t('visSelfShort') : t('visPauseShort')}`;
+    $('#mb-status-dot').className = `led-dot ${mbDot}`;
+    $('#mb-status-label').textContent = mbText;
 
-    $('#mb-status-dot').className = `dot ${dotCls}`;
-    $('#mb-status-label').textContent = statusLabel;
-    $('#mbp-thumb').src = mountedPhoto(emp.finish);
-    $('#mbp-title').textContent = `Rutta Bar · ${finishLabel(emp.finish)}`;
-    $('#mbp-sub').textContent = `${emp.name} · MacBook Air`;
-    $('#mbp-pill').textContent = statusLabel;
-    $('#mbp-pill').className = `pill-tag ${isMuted ? 'pill-orange' : emp.visibility === 'pause30' ? 'pill-amber' : 'pill-green'}`;
-    $$('#mbp-vis-grid .osmp-vis-btn').forEach((b) => {
-      b.classList.toggle('is-active', b.dataset.setVis === emp.visibility);
+    $('#mp-header').innerHTML = `
+      <img class="mp-thumb" src="${mountedPhoto(barUnit.finish)}" alt="">
+      <div style="min-width:0;flex:1;">
+        <div class="mp-title">${esc(pick(barUnit.name))}</div>
+        <div class="mp-sub">${finishLabel(barUnit.finish)} · ${barMuted ? (state.lang === 'zh' ? '硬件静音' : 'Muted') : 'USB-C'}</div>
+      </div>
+      <span class="tag ${barMuted ? 'tag-orange' : 'tag-green'}">${mbText}</span>
+    `;
+    $$('#mbp-vis-grid .mp-seg-btn').forEach((b) => {
+      b.classList.toggle('is-active', b.dataset.setVis === me.visibility);
     });
   }
 
   /* =====================================================================
-   * MACOS TOP-RIGHT FLOATING NOTIFICATION BANNERS
+   * MACOS TOP-RIGHT BANNERS
    * ===================================================================== */
-  function showDecisionBanner(decId) {
+  function showDraftBanner(decId) {
     const dec = state.decisions.find((d) => d.id === decId) || state.decisions[0];
     if (!dec) return;
-    const capturer = memberById(dec.capturedById);
-    const allDone = dec.participants.every((p) => p.confirmed);
+    const dev = deviceById(dec.deviceId);
+    const meId = isAdmin() ? 'leo' : state.currentAccountId;
+    const myPart = dec.participants.find((p) => p.memberId === meId);
+
     const fc = $('#floating-card');
     fc.hidden = false;
     fc.innerHTML = `
-      <div class="mn-top">
-        <span class="mn-app"><img src="assets/monogram.svg" alt="" width="10" height="13"><span>Rutta · ${state.lang === 'zh' ? '刚刚捕捉的口头承诺' : 'Spoken commitment'}</span></span>
-        <button type="button" class="icon-close" id="fc-close-btn" aria-label="Close">${ICONS.close}</button>
+      <div class="mb-head">
+        <span>Rutta · ${esc(pick(dec.when))}</span>
+        <button type="button" class="btn-icon" id="fc-close-btn" aria-label="Close">${ICONS.close}</button>
       </div>
-      <div class="mn-title">${esc(pick(dec.title))}</div>
-      <div class="mn-desc">
-        ${capturer ? (state.lang === 'zh' ? `来自 ${capturer.name.split(' ')[0]} 的${finishLabel(capturer.finish)} Bar · ` : `Via ${capturer.name.split(' ')[0]}’s Bar · `) : ''}
-        ${allDone
-          ? (state.lang === 'zh' ? '双方已确认，已同步至 Linear / Notion / Slack。' : 'Confirmed & synced to Linear, Notion, and Slack.')
-          : (state.lang === 'zh' ? '未确认前仅你们 2 人可见，管理者不可访问。' : 'Private to participants until confirmed.')}
+      <div class="mb-title">${esc(pick(dec.title))}</div>
+      <div class="mb-desc">
+        ${dev ? `${esc(pick(dev.name))} · ` : ''}
+        ${dec.status === 'synced'
+          ? (state.lang === 'zh' ? '已归档至团队记忆并同步工具。' : 'Archived to Team Memory & synced.')
+          : (state.lang === 'zh' ? '目前仅在场参与人可见，确认后同步至团队记忆。' : 'Visible only to participants until confirmed.')}
       </div>
-      <div class="mn-foot">
-        <div class="confirm-pills">
-          ${dec.participants.map((p) => {
-            const m = memberById(p.memberId);
-            const first = m ? m.name.split(' ')[0] : '?';
-            return `
-              <button type="button" class="confirm-pill ${p.confirmed ? 'is-done' : ''}" data-fc-confirm="${dec.id}:${p.memberId}">
-                ${renderAvatar(m, 'xs')}
-                <span>${esc(first)} ${p.confirmed ? '✓' : (state.lang === 'zh' ? '确认' : 'Confirm')}</span>
-              </button>
-            `;
-          }).join('')}
-        </div>
+      <div class="mb-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="fc-view-btn">${state.lang === 'zh' ? '查看详情' : 'Open'}</button>
+        ${myPart && !myPart.confirmed && dec.status === 'pending'
+          ? `<button type="button" class="btn btn-primary btn-sm" id="fc-confirm-self">${state.lang === 'zh' ? '确认并共享' : 'Confirm & share'}</button>`
+          : ''}
       </div>
     `;
     $('#fc-close-btn', fc).addEventListener('click', () => { fc.hidden = true; });
-    $$('[data-fc-confirm]', fc).forEach((b) => {
-      b.addEventListener('click', () => {
-        const [did, mid] = b.dataset.fcConfirm.split(':');
-        toggleConfirm(did, mid, true);
-      });
+    $('#fc-view-btn', fc).addEventListener('click', () => {
+      fc.hidden = true;
+      if (isAdmin()) switchAccount('leo', 'inbox');
+      else {
+        state.activeTab = dec.status === 'pending' ? 'inbox' : 'memory';
+        if (dec.status === 'pending') state.selectedInboxId = dec.id;
+        else state.selectedMemoryId = dec.id;
+        renderAll();
+      }
+    });
+    $('#fc-confirm-self', fc)?.addEventListener('click', () => {
+      confirmForMember(dec.id, meId);
+      fc.hidden = true;
     });
   }
 
-  function showPrivacyBanner(kind = 'peer') {
+  function showGateBanner(kind) {
     const fc = $('#floating-card');
     fc.hidden = false;
     const isPeer = kind === 'peer';
     fc.innerHTML = `
-      <div class="mn-top">
-        <span class="mn-app"><img src="assets/monogram.svg" alt="" width="10" height="13"><span>Rutta · ${state.lang === 'zh' ? '声纹隐私门禁' : 'Voiceprint Gate'}</span></span>
-        <button type="button" class="icon-close" id="fc-close-btn" aria-label="Close">${ICONS.close}</button>
+      <div class="mb-head">
+        <span>Rutta · ${state.lang === 'zh' ? '声纹过滤提示' : 'Voiceprint Filter'}</span>
+        <button type="button" class="btn-icon" id="fc-close-btn" aria-label="Close">${ICONS.close}</button>
       </div>
-      <div class="mn-title">${isPeer
-        ? (state.lang === 'zh' ? '小会防收录生效 · 已忽略 Leo 的发言' : 'Leo’s speech ignored on teammate’s Bar')
-        : (state.lang === 'zh' ? '1 位外部访客开口 · 顶灯未亮、0 留存' : '1 visitor spoke · LED stayed dark, 0 saved')}</div>
-      <div class="mn-desc">${isPeer
-        ? (state.lang === 'zh' ? 'Leo 将可见性设为了「仅我的 Mac」：Maya 的 Rutta Bar 遇到 Leo 声音时保持熄灯并实时丢弃，仅收录 Maya 本人。' : 'Leo set visibility to My Mac Only. Maya’s Bar drops Leo’s voice immediately without lighting up.')
-        : (state.lang === 'zh' ? '未匹配到北极星团队白名单声纹，硬件顶灯保持熄灭，音频片段已在内存端实时丢弃。' : 'Voice did not match Northstar’s circle. Top LED stayed off and audio was discarded.')}</div>
+      <div class="mb-title">${isPeer
+        ? (state.lang === 'zh' ? '同事设备已忽略 Leo 的发言' : 'Teammate’s Bar ignored Leo’s voice')
+        : (state.lang === 'zh' ? '1 位未加入成员发言未记录' : '1 unenrolled speaker not recorded')}</div>
+      <div class="mb-desc">${isPeer
+        ? (state.lang === 'zh' ? 'Leo 将识别范围设为「仅本机」：在工位小会中，其他同事的 Rutta Bar 遇到其声音不亮灯、不保存，亦不参与多机合并。' : 'Leo set scope to My Mac only. Other Bars keep their LED dark and drop his speech.')
+        : (state.lang === 'zh' ? '未匹配到团队声纹库，设备指示灯保持熄灭，音频片段未转写、未保存。' : 'Voice did not match the team roster. Top LED stayed dark and audio was discarded.')}</div>
     `;
     $('#fc-close-btn', fc).addEventListener('click', () => { fc.hidden = true; });
   }
 
   /* =====================================================================
-   * EMPLOYEE VIEW 1: TODAY'S MEMORY STREAM + AIRDROP VISIBILITY BAR
+   * VIEW 1 & 2: INBOX (PRIVATE DRAFTS) & TEAM MEMORY (SHARED KNOWLEDGE)
    * ===================================================================== */
-  function renderEmployeeTodayView() {
-    const emp = currentEmployee();
-    const allMine = employeeDecisions(emp.id);
-    const pendingCnt = allMine.filter((d) => d.status === 'pending').length;
-    const list = allMine.filter((d) => state.decFilter === 'all' || d.status === state.decFilter);
-    let selected = list.find((d) => d.id === state.selectedDecisionId) || list[0] || null;
-    if (selected) state.selectedDecisionId = selected.id;
+  function renderNotesSplitView(mode) {
+    const isInbox = mode === 'inbox';
+    const rawList = isInbox ? inboxNotesForCurrentAccount() : sharedMemoryNotes();
 
-    const visExplain = emp.visibility === 'team'
-      ? (state.lang === 'zh' ? '小会时同事的 Bar 可识别我，草稿经我确认后才共享' : 'Teammates’ Bars can include you in huddles (requires your confirm)')
-      : emp.visibility === 'self'
-        ? (state.lang === 'zh' ? '小会时同事的 Bar 遇到我不亮灯、0 留存（仅本机可记我）' : 'Teammates’ Bars stay dark & drop your voice (My Mac Only)')
-        : (state.lang === 'zh' ? '免打扰生效中：所有 Rutta Bar 静默忽略我的声音' : 'Quiet 30m active: all Bars ignore your voice');
+    const q = state.memorySearch.trim().toLowerCase();
+    const list = rawList.filter((d) => {
+      if (!isInbox && state.memoryFilter !== 'all' && d.status !== state.memoryFilter) return false;
+      if (!q) return true;
+      return pick(d.title).toLowerCase().includes(q) || pick(d.summary).toLowerCase().includes(q);
+    });
 
-    return `
-      <!-- Compact Ambient Hardware & AirDrop-style Voice Visibility Strip -->
-      <section class="ambient-strip">
-        <div class="as-device">
-          <img class="as-photo" src="${mountedPhoto(emp.finish)}" alt="">
-          <div>
-            <div class="as-title">
-              <span class="dot ${emp.barState === 'muted' ? 'dot-mute' : 'dot-ready'}"></span>
-              <span>${esc(emp.name)} · ${finishLabel(emp.finish)} Rutta Bar</span>
-              ${emp.barState === 'muted' ? `<span class="pill-tag pill-orange">${state.lang === 'zh' ? '物理静音' : 'Muted'}</span>` : ''}
-            </div>
-            <div class="as-sub">${esc(visExplain)}</div>
-          </div>
-        </div>
+    const selKey = isInbox ? 'selectedInboxId' : 'selectedMemoryId';
+    let selected = list.find((d) => d.id === state[selKey]) || list[0] || null;
+    if (selected) state[selKey] = selected.id;
 
-        <div class="as-visibility">
-          <span class="as-vis-label">${t('visLabel')}</span>
-          <div class="airdrop-seg" role="group" aria-label="Voice Visibility">
-            <button type="button" class="airdrop-btn ${emp.visibility === 'self' ? 'is-active' : ''}" data-vis="self">${t('visSelfShort')}</button>
-            <button type="button" class="airdrop-btn ${emp.visibility === 'team' ? 'is-active' : ''}" data-vis="team">${t('visTeamShort')}</button>
-            <button type="button" class="airdrop-btn ${emp.visibility === 'pause30' ? 'is-active' : ''}" data-vis="pause30">${t('visPauseShort')}</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Master-Detail Spoken Memory Stream -->
-      <section class="memory-workspace">
-        <div class="memory-feed">
-          <div class="mf-head">
-            <div class="mf-tabs">
-              <button type="button" class="mf-tab ${state.decFilter === 'all' ? 'is-active' : ''}" data-dec-filter="all">${state.lang === 'zh' ? '全部' : 'All'} (${allMine.length})</button>
-              <button type="button" class="mf-tab ${state.decFilter === 'pending' ? 'is-active' : ''}" data-dec-filter="pending">${state.lang === 'zh' ? '待确认' : 'Inbox'} (${pendingCnt})</button>
-              <button type="button" class="mf-tab ${state.decFilter === 'synced' ? 'is-active' : ''}" data-dec-filter="synced">${state.lang === 'zh' ? '已归档' : 'Synced'}</button>
-            </div>
-          </div>
-          <div class="mf-list">
-            ${list.map((d) => {
-              const capturer = memberById(d.capturedById);
-              const dotCls = d.status === 'synced' ? 'dot-ready' : d.status === 'pending' ? 'dot-input' : 'dot-paused';
-              return `
-                <button type="button" class="mf-card ${selected && selected.id === d.id ? 'is-selected' : ''}" data-select-dec="${d.id}">
-                  <div class="mfc-top">
-                    <span class="mfc-time"><span class="dot ${dotCls}"></span>${esc(pick(d.timeShort))} · ${esc(d.duration)}</span>
-                    ${d.visitorIgnoredCount > 0 ? `<span class="pill-tag pill-neutral">${state.lang === 'zh' ? '已滤 1 访客' : '1 visitor dropped'}</span>` : ''}
-                  </div>
-                  <div class="mfc-title">${esc(pick(d.title))}</div>
-                  <div class="mfc-foot">
-                    <div class="avatar-stack">
-                      ${d.participants.map((p) => renderAvatar(memberById(p.memberId), 'xs')).join('')}
-                    </div>
-                    <span class="mfc-via">${capturer ? (state.lang === 'zh' ? `经 ${capturer.name.split(' ')[0]} 的 Bar` : `Via ${capturer.name.split(' ')[0]}’s Bar`) : ''}</span>
-                  </div>
-                </button>
-              `;
-            }).join('')}
-          </div>
-        </div>
-
-        <div class="note-canvas">
-          ${selected ? renderDecisionNote(selected, false) : `<p style="color:var(--muted);padding:32px 0;text-align:center;">${state.lang === 'zh' ? '暂无讨论记录' : 'No notes in this filter'}</p>`}
-        </div>
-      </section>
-    `;
-  }
-
-  function renderDecisionNote(dec, isAdmin) {
-    const owner = memberById(dec.ownerId);
-    const capturer = memberById(dec.capturedById);
-    const isPlaying = playingQuoteId === dec.id;
-    const showInlineAgent = !isAdmin && state.inlineAgentDecId === dec.id && state.agentResult;
-
-    const statusPill = dec.status === 'synced'
-      ? `<span class="pill-tag pill-green">${state.lang === 'zh' ? '已确认并同步团队空间' : 'Confirmed & synced'}</span>`
-      : dec.status === 'monday'
-        ? `<span class="pill-tag pill-neutral">${state.lang === 'zh' ? '周一待认领跟进' : 'Unassigned follow-up'}</span>`
-        : `<span class="pill-tag pill-amber">${state.lang === 'zh' ? '私密草稿 · 待双方确认' : 'Private draft · Confirm'}</span>`;
+    const quickRoleSwitchBtn = isAdmin()
+      ? `<button type="button" class="btn btn-default btn-sm" id="quick-switch-role">${state.lang === 'zh' ? '切换至成员视角 (Leo)' : 'View as Member (Leo)'}</button>`
+      : `<button type="button" class="btn btn-default btn-sm" id="quick-switch-role">${state.lang === 'zh' ? '切换至管理后台' : 'Open Admin Console'}</button>`;
 
     return `
-      <div>
-        <div class="nc-eyebrow">
-          <span class="nc-provenance">
-            ${capturer ? `<i class="sw sw-${capturer.finish}"></i>` : ''}
-            <span>${esc(pick(dec.context))}${capturer ? (state.lang === 'zh' ? ` · 收录自 ${capturer.name.split(' ')[0]} 的${finishLabel(capturer.finish)} Rutta Bar` : ` · Captured via ${capturer.name.split(' ')[0]}’s Bar`) : ''}</span>
-          </span>
-          ${statusPill}
-        </div>
-        <h2 class="nc-title">${esc(pick(dec.title))}</h2>
-        <p class="nc-summary">${esc(pick(dec.summary))}</p>
-      </div>
-
-      <div class="nc-bento-row">
-        <div class="nc-bento">
-          <span class="ncb-label">${state.lang === 'zh' ? '负责人与节点' : 'Owner & target date'}</span>
-          <div class="ncb-main">
-            ${dec.status === 'monday' && !owner
-              ? `<select class="mac-btn mac-btn-subtle mac-btn-xs" data-assign-owner="${dec.id}">
-                  <option value="">${state.lang === 'zh' ? '指派负责人…' : 'Assign owner…'}</option>
-                  ${state.members.filter((m) => m.active).map((m) => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}
-                </select>`
-              : `<span class="ncb-owner">${renderAvatar(owner, 'sm')}<span>${owner ? esc(owner.name) : (state.lang === 'zh' ? '待认领' : 'Unassigned')}</span></span>`
-            }
-            <span class="ncb-due">${esc(pick(dec.due))}</span>
+      <div class="split-layout">
+        <div class="col-list">
+          <div class="pane-bar">
+            <span class="pb-title">${isInbox ? t('navInbox') : t('navMemory')}</span>
+            <span class="pb-meta">${isInbox
+              ? (state.lang === 'zh' ? '仅你在场的待确认记录' : 'Private to participants')
+              : (state.lang === 'zh' ? '全员可检索文字结论' : 'Shared team knowledge')}</span>
           </div>
-        </div>
 
-        <div class="nc-bento ${dec.status === 'synced' ? 'nc-bento-sage' : 'nc-bento-warm'}">
-          <span class="ncb-label">${dec.status === 'synced'
-            ? (state.lang === 'zh' ? '已自动流转至' : 'Synced destinations')
-            : (state.lang === 'zh' ? '在场成员确认后解锁共享' : 'Participants confirm to share')}</span>
-          <div class="confirm-pills">
-            ${dec.status === 'synced'
-              ? dec.syncedTools.map((tool) => `<span class="pill-tag pill-green">✓ ${esc(tool)}</span>`).join('')
-              : dec.participants.map((p) => {
-                  const m = memberById(p.memberId);
-                  const first = m ? m.name.split(' ')[0] : '?';
+          ${!isInbox ? `
+            <div class="list-filter-bar">
+              <div class="filter-pills">
+                <button type="button" class="f-pill ${state.memoryFilter === 'all' ? 'is-active' : ''}" data-mem-filter="all">${state.lang === 'zh' ? '全部' : 'All'}</button>
+                <button type="button" class="f-pill ${state.memoryFilter === 'synced' ? 'is-active' : ''}" data-mem-filter="synced">${state.lang === 'zh' ? '已归档' : 'Confirmed'}</button>
+                <button type="button" class="f-pill ${state.memoryFilter === 'followup' ? 'is-active' : ''}" data-mem-filter="followup">${state.lang === 'zh' ? '待认领' : 'Unassigned'}</button>
+              </div>
+              <div class="search-field">
+                ${ICONS.search}
+                <input type="search" id="mem-search-input" value="${esc(state.memorySearch)}" placeholder="${state.lang === 'zh' ? '搜索决定…' : 'Search…'}">
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="scroll-y">
+            ${isInbox && list.length > 0 ? `
+              <div class="feed-section-head">
+                <span>${state.lang === 'zh' ? '待确认草稿' : 'Awaiting confirmation'}</span>
+                <span>${list.length}</span>
+              </div>
+            ` : ''}
+            ${list.length === 0
+              ? `<div style="padding:36px 20px 24px;text-align:center;color:var(--muted);font-size:12.5px;">
+                  ${isInbox
+                    ? (state.lang === 'zh' ? '当前没有待你确认的私密草稿。<br><span style="font-size:11.5px;">（未参与的小会草稿对非在场成员不可见）</span>' : 'No unconfirmed drafts waiting for you.')
+                    : (state.lang === 'zh' ? '没有匹配的团队记录' : 'No matching team notes')}
+                </div>`
+              : list.map((d) => {
+                  const dotCls = d.status === 'pending' ? 'is-speaking' : d.status === 'synced' ? 'is-ready' : 'is-off';
+                  const names = d.participants.map((p) => memberById(p.memberId)?.name.split(' ')[0]).filter(Boolean).join(', ');
                   return `
-                    <button type="button" class="confirm-pill ${p.confirmed ? 'is-done' : ''}" data-confirm-part="${dec.id}:${p.memberId}">
-                      ${renderAvatar(m, 'xs')}
-                      <span>${esc(first)} · ${p.confirmed ? (state.lang === 'zh' ? '已确认 ✓' : 'Confirmed ✓') : (state.lang === 'zh' ? '点此确认' : 'Confirm')}</span>
+                    <button type="button" class="note-row ${selected && selected.id === d.id ? 'is-selected' : ''}" data-pick-note="${d.id}">
+                      <div class="nr-meta">
+                        <span style="display:inline-flex;align-items:center;gap:6px;"><span class="led-dot ${dotCls}"></span>${esc(pick(d.when))}</span>
+                        ${d.visitorDropped > 0 ? `<span>${state.lang === 'zh' ? '已滤访客' : 'Visitor ignored'}</span>` : ''}
+                      </div>
+                      <div class="nr-title">${esc(pick(d.title))}</div>
+                      <div class="nr-sub">${esc(names)} · ${esc(pick(d.place))}</div>
                     </button>
                   `;
                 }).join('')
             }
+            ${isInbox ? (() => {
+              const myArchived = sharedMemoryNotes().filter((d) => d.participants.some((p) => p.memberId === state.currentAccountId));
+              if (!myArchived.length) return '';
+              return `
+                <div class="feed-section-head is-secondary">
+                  <span>${state.lang === 'zh' ? '最近参与归档' : 'Recently archived'}</span>
+                  <span>${state.lang === 'zh' ? '团队记忆' : 'Team Memory'}</span>
+                </div>
+                ${myArchived.map((d) => {
+                  const names = d.participants.map((p) => memberById(p.memberId)?.name.split(' ')[0]).filter(Boolean).join(', ');
+                  return `
+                    <button type="button" class="note-row is-archived-hint" data-jump-memory="${d.id}">
+                      <div class="nr-meta">
+                        <span style="display:inline-flex;align-items:center;gap:6px;"><span class="led-dot is-ready"></span>${esc(pick(d.when))}</span>
+                        <span>${state.lang === 'zh' ? '已归档 ✓' : 'Archived ✓'}</span>
+                      </div>
+                      <div class="nr-title">${esc(pick(d.title))}</div>
+                      <div class="nr-sub">${esc(names)} · ${esc(pick(d.place))}</div>
+                    </button>
+                  `;
+                }).join('')}
+              `;
+            })() : ''}
+          </div>
+        </div>
+
+        <div class="col-detail">
+          <div class="pane-bar">
+            <span class="pb-meta">
+              ${selected
+                ? (selected.status === 'pending'
+                    ? (state.lang === 'zh' ? '私密草稿 · 确认前不会进入团队记忆或外部工具' : 'Private draft · Not shared until confirmed')
+                    : (state.lang === 'zh' ? '已归档至团队记忆 · 支持 MCP 检索' : 'Archived in Team Memory · Queryable via MCP'))
+                : ''}
+            </span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              ${quickRoleSwitchBtn}
+            </div>
+          </div>
+
+          <div class="scroll-y">
+            ${selected ? renderNoteArticle(selected) : ''}
           </div>
         </div>
       </div>
+    `;
+  }
 
-      ${dec.visitorIgnoredCount > 0 ? `
-        <div style="display:flex;align-items:center;gap:8px;padding:9px 13px;border-radius:10px;background:var(--bento-cool);font-size:12px;color:var(--ink-2);">
-          ${ICONS.shield}
-          <span>${state.lang === 'zh'
-            ? `讨论中检测到 ${dec.visitorIgnoredCount} 位未加入声纹圈的外部访客开口：指示灯未亮，访客语音已实时丢弃。`
-            : `${dec.visitorIgnoredCount} unenrolled visitor spoke during this session: LED stayed dark and visitor audio was dropped immediately.`}</span>
-        </div>
-      ` : ''}
+  function renderNoteArticle(dec) {
+    const dev = deviceById(dec.deviceId);
+    const canPlay = canCurrentAccountPlayAudio(dec);
+    const isPlaying = playingQuoteId === dec.id;
+    const myPart = !isAdmin() ? dec.participants.find((p) => p.memberId === state.currentAccountId) : null;
+    const partNames = dec.participants.map((p) => memberById(p.memberId)?.name.split(' ')[0]).filter(Boolean).join('、');
 
-      ${isAdmin ? `
-        <div class="encrypted-vault">
-          <div class="ev-left">
-            <div class="ev-lock-orb">${ICONS.lock}</div>
-            <div>
-              <div class="ev-title">${state.lang === 'zh' ? '端到端参与者原声锁（管理者无权回放）' : 'Participant-Encrypted Source Clip (Locked for Admins)'}</div>
-              <div class="ev-desc">${state.lang === 'zh' ? '原声波形仅对本场在场成员开放核对，并在确认 7 天后自动抹除；管理者仅可查看上方已确认文字结论。' : 'Original audio waveforms are accessible strictly to present participants and auto-erase 7 days after confirmation.'}</div>
+    return `
+      <article class="doc-article">
+        <header>
+          <div class="doc-byline">
+            <span>${esc(pick(dec.when))}</span>
+            <span>·</span>
+            <span>${esc(pick(dec.place))}</span>
+            ${dev ? `<span>·</span><span style="display:inline-flex;align-items:center;gap:5px;"><i class="swatch sw-${dev.finish}"></i>${esc(pick(dev.name))}</span>` : ''}
+            ${dec.visitorDropped > 0 ? `<span class="tag tag-neutral">${state.lang === 'zh' ? `已忽略 ${dec.visitorDropped} 位未入库发言人` : `${dec.visitorDropped} visitor ignored`}</span>` : ''}
+          </div>
+          <h1 class="doc-title">${esc(pick(dec.title))}</h1>
+          <p class="doc-summary">${esc(pick(dec.summary))}</p>
+        </header>
+
+        ${dec.status === 'pending' ? `
+          <div class="draft-gate-bar">
+            <div class="dgb-status">
+              ${dec.participants.map((p) => {
+                const m = memberById(p.memberId);
+                const first = m ? m.name.split(' ')[0] : '?';
+                return `
+                  <span class="participant-state ${p.confirmed ? 'is-confirmed' : ''}">
+                    ${renderAvatar(m, 'sm')}
+                    <span>${esc(first)} ${p.confirmed ? (state.lang === 'zh' ? '已确认 ✓' : 'Confirmed ✓') : (state.lang === 'zh' ? '待确认' : 'Pending')}</span>
+                  </span>
+                `;
+              }).join('<span style="color:var(--line-strong);">/</span>')}
+            </div>
+
+            <div style="display:flex;align-items:center;gap:8px;">
+              ${myPart && !myPart.confirmed ? `
+                <button type="button" class="btn btn-default btn-sm" data-confirm-and-agent="${dec.id}">${state.lang === 'zh' ? '确认并交给 Agent' : 'Confirm & ask Agent'}</button>
+                <button type="button" class="btn btn-primary btn-sm" data-confirm-self="${dec.id}">${state.lang === 'zh' ? '我已确认并共享' : 'Confirm & share'}</button>
+              ` : `
+                <button type="button" class="btn btn-default btn-sm" id="btn-nudge-peer">${state.lang === 'zh' ? '提醒对方确认' : 'Send reminder'}</button>
+              `}
             </div>
           </div>
-          <button type="button" class="mac-btn mac-btn-subtle mac-btn-xs" id="btn-demo-switch-listener">
-            <span>${state.lang === 'zh' ? '以当事人视角试听' : 'Preview as participant'}</span>
-            ${ICONS.ext}
-          </button>
-        </div>
-      ` : `
-        <div class="voice-proof-card">
-          <div class="vp-head">
-            <div class="vp-legend">
-              <span>${state.lang === 'zh' ? '双轨声纹核对片段' : 'Dual-track source clip'} (${dec.quoteDuration})</span>
-              <span style="font-weight:500;color:var(--muted);"><i class="spk-dot spk-a"></i>${esc(dec.quotes[0]?.speaker || 'A')}</span>
-              ${dec.quotes[1] ? `<span style="font-weight:500;color:var(--muted);"><i class="spk-dot spk-b"></i>${esc(dec.quotes[1].speaker)}</span>` : ''}
+        ` : `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span style="font-size:12px;color:var(--muted);">${state.lang === 'zh' ? '已分发至：' : 'Synced to:'}</span>
+              ${dec.syncedTargets.map((tg) => `<span class="tag tag-green">✓ ${esc(tg)}</span>`).join('')}
             </div>
-            <span style="display:inline-flex;align-items:center;gap:5px;color:var(--muted);">
+            <button type="button" class="btn btn-default btn-sm" data-ask-agent-note="${dec.id}">${state.lang === 'zh' ? '交给 Agent 跟进 →' : 'Hand off to Agent →'}</button>
+          </div>
+        `}
+
+        <!-- Action Items -->
+        <section class="doc-section">
+          <div class="ds-head">
+            <span class="ds-label">${state.lang === 'zh' ? '提取的待办与负责人' : 'Action Items'}</span>
+          </div>
+          <div class="task-list">
+            ${dec.tasks.map((task) => {
+              const owner = memberById(task.ownerId);
+              return `
+                <div class="task-item">
+                  <div class="ti-left">
+                    <button type="button" class="ti-check ${task.done ? 'is-checked' : ''}" data-toggle-task="${dec.id}:${task.id}" aria-label="Toggle task">${task.done ? '✓' : ''}</button>
+                    <span class="ti-text ${task.done ? 'is-done' : ''}">${esc(pick(task.text))}</span>
+                  </div>
+                  <div class="ti-right">
+                    ${!owner ? `
+                      <select class="btn btn-default btn-sm" style="height:24px;padding:0 6px;font-size:11.5px;" data-assign-task="${dec.id}:${task.id}">
+                        <option value="">${state.lang === 'zh' ? '认领或指派…' : 'Assign…'}</option>
+                        ${state.members.filter((m) => m.status === 'enrolled').map((m) => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}
+                      </select>
+                    ` : `
+                      <span style="display:inline-flex;align-items:center;gap:5px;">${renderAvatar(owner, 'sm')}<span>${esc(owner.name.split(' ')[0])}</span></span>
+                    `}
+                    <span style="color:var(--muted);font-family:var(--mono);font-size:11px;">${esc(pick(task.due))}</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+
+        <!-- Source Audio & Verbatim Proof -->
+        <section class="doc-section">
+          <div class="ds-head">
+            <span class="ds-label">${state.lang === 'zh' ? '原话出处' : 'Source Excerpt'} (${dec.clipDuration})</span>
+            <span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);">
               ${ICONS.lock}
-              <span>${state.lang === 'zh' ? '仅在场成员可回放 · 7 天后自动抹除' : 'Participants only · Auto-erases in 7d'}</span>
+              <span>${state.lang === 'zh' ? `仅当时在场的 ${partNames} 可回放录音` : `Audio restricted to ${partNames}`}</span>
             </span>
           </div>
 
-          <div class="vp-scrubber">
-            <button type="button" class="vp-play-btn" data-play-quote="${dec.id}" aria-label="Play source clip">
-              ${isPlaying ? ICONS.pause : ICONS.play}
-            </button>
-            <div class="vp-bars" id="qd-wave-${dec.id}">
-              ${Array.from({ length: 60 }, (_, i) => {
-                const h = 24 + ((i * 37 + 19) % 72);
-                const trackCls = i < 28 ? 'track-a' : 'track-b';
-                const played = isPlaying ? (i / 60) <= quotePlayPct : i < 16;
-                return `<span class="${trackCls} ${played ? 'is-played' : ''}" style="height:${h}%"></span>`;
+          ${canPlay ? `
+            <div class="audio-strip">
+              <button type="button" class="audio-play" data-play-quote="${dec.id}" aria-label="Play excerpt">
+                ${isPlaying ? ICONS.pause : ICONS.play}
+              </button>
+              <div class="audio-bars" id="qd-wave-${dec.id}">
+                ${Array.from({ length: 64 }, (_, i) => {
+                  const h = 22 + ((i * 37 + 15) % 74);
+                  const played = isPlaying ? (i / 64) <= quotePlayPct : i < 14;
+                  return `<span class="${played ? 'is-played' : ''}" style="height:${h}%"></span>`;
+                }).join('')}
+              </div>
+              <span class="audio-time" id="qd-time-${dec.id}">${isPlaying ? formatClipTime(dec.clipDuration, quotePlayPct) : `0:00 / ${dec.clipDuration}`}</span>
+            </div>
+
+            <div class="quote-list">
+              ${dec.quotes.map((q) => {
+                const spk = memberById(q.speakerId);
+                return `
+                  <div class="quote-line">
+                    <span class="quote-ts">${q.ts}</span>
+                    <strong>${esc(spk ? spk.name.split(' ')[0] : '')}</strong>
+                    <span>${esc(pick(q))}</span>
+                  </div>
+                `;
               }).join('')}
             </div>
-            <span class="vp-clock" id="qd-time-${dec.id}">${isPlaying ? formatClipTime(dec.quoteDuration, quotePlayPct) : `0:00 / ${dec.quoteDuration}`}</span>
-          </div>
 
-          <div class="vp-transcript">
-            ${dec.quotes.map((q) => `
-              <div class="vpt-row ${q.key ? 'is-key' : ''}">
-                <span class="vpt-ts">${q.ts}</span>
-                <span class="vpt-spk" style="color:${q.track === 'a' ? 'var(--indigo)' : 'var(--green-deep)'}">${esc(q.speaker)}</span>
-                <span>${esc(pick(q))}</span>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-
-        <div class="inline-agent-bar">
-          <div class="iab-row">
-            <div class="iab-chips">
-              <span style="font-size:11.5px;font-weight:600;color:var(--muted);margin-right:2px;">${state.lang === 'zh' ? '顺手交给 Agent：' : 'Hand off to Agent:'}</span>
-              <button type="button" class="prompt-pill ${showInlineAgent && state.agentPreset === 'client-email' ? 'is-active' : ''}" data-inline-agent="${dec.id}:client-email">${state.lang === 'zh' ? '起草客户延期邮件' : 'Draft client update email'}</button>
-              <button type="button" class="prompt-pill ${showInlineAgent && state.agentPreset === 'linear-task' ? 'is-active' : ''}" data-inline-agent="${dec.id}:linear-task">${state.lang === 'zh' ? '生成 Linear 任务单' : 'Create Linear issue'}</button>
+            <div style="display:flex;justify-content:flex-end;padding-top:6px;">
+              <button type="button" class="btn btn-ghost btn-sm" style="color:var(--red);" data-delete-dec="${dec.id}">
+                ${state.lang === 'zh' ? '删除此条记录与原声' : 'Delete note & audio'}
+              </button>
             </div>
-            <button type="button" class="mac-btn mac-btn-ghost mac-btn-xs" style="color:var(--red);" data-delete-dec="${dec.id}">
-              ${state.lang === 'zh' ? '销毁此段记录与原声' : 'Destroy note & clip'}
-            </button>
-          </div>
-
-          ${showInlineAgent ? `
-            <div class="agent-draft-box">
-              <div class="adb-meta">
-                <span>${esc(state.agentResult.citation)}</span>
-                <span>${esc(state.agentResult.channel)}</span>
-              </div>
-              <div class="adb-body">${esc(state.agentResult.body)}</div>
-              <div class="adb-foot">
-                <span>${state.lang === 'zh' ? '仅基于已确认文字结论生成 · 未读取原始音频' : 'Grounded in confirmed text only · Zero raw audio read'}</span>
-                <button type="button" class="mac-btn mac-btn-primary mac-btn-xs" id="inline-agent-send" ${state.agentApproved ? 'disabled' : ''}>
-                  ${state.agentApproved ? (state.lang === 'zh' ? '已发送 ✓' : 'Sent ✓') : (state.lang === 'zh' ? '确认并发送' : 'Approve & send')}
-                </button>
-              </div>
+          ` : `
+            <div class="locked-audio-line">
+              <span style="display:inline-flex;align-items:center;gap:7px;">
+                ${ICONS.lock}
+                <span>${isAdmin()
+                  ? (state.lang === 'zh' ? '当前为空间管理员身份：仅展示已确认的文字结论，无权调取对话原始录音。' : 'Signed in as Workspace Admin: confirmed text is visible, raw audio is locked.')
+                  : (state.lang === 'zh' ? `你未参与本场对话：可查阅团队公开文字结论，原声片段仅对 ${partNames} 开放。` : `You were not present in this huddle: audio is accessible only to ${partNames}.`)}</span>
+              </span>
+              <button type="button" class="btn btn-default btn-sm" data-switch-present="${dec.participants[0]?.memberId || 'maya'}">
+                ${state.lang === 'zh' ? `切到在场人 (${memberById(dec.participants[0]?.memberId)?.name.split(' ')[0] || 'Maya'}) 试听` : 'Switch to participant'}
+              </button>
             </div>
-          ` : ''}
-        </div>
-      `}
+          `}
+        </section>
+      </article>
     `;
   }
 
@@ -635,549 +700,636 @@
   }
 
   /* =====================================================================
-   * EMPLOYEE VIEW 2: MY VOICEPRINT & STUDIO HARDWARE STAGE
+   * VIEW 3: MY VOICE & BAR (PERSONAL SETTINGS — HANDLES WITH/WITHOUT BAR)
    * ===================================================================== */
-  function renderEmployeeBarView() {
-    const emp = currentEmployee();
-    const isMuted = emp.barState === 'muted';
+  function renderMyVoiceView() {
+    const me = signedInMember();
+    const myDev = me.deviceId ? deviceById(me.deviceId) : null;
+    const isMuted = myDev?.state === 'muted';
 
-    let stageImg = mountedPhoto(emp.finish);
-    let stageBadge = `${finishLabel(emp.finish)} Rutta Bar · ${isMuted ? (state.lang === 'zh' ? '物理静音已拨下' : 'Hardware muted') : (state.lang === 'zh' ? 'MacBook Air 侧插待机中' : 'Side-mounted & ready')}`;
-    if (state.hwStageView === 'macro') {
-      stageImg = isMuted ? 'assets/macro-mute.webp' : 'assets/macro-ready.webp';
-      stageBadge = isMuted
-        ? (state.lang === 'zh' ? '微距实拍 · 露出橙色机械标，顶灯彻底熄灭' : 'Macro · Orange mark exposed, LED dark')
-        : (state.lang === 'zh' ? '微距实拍 · 顶部绿灯缓慢呼吸，滑键开启' : 'Macro · Breathing green LED, switch open');
-    } else if (state.hwStageView === 'closed') {
-      stageImg = 'assets/closedside-1200.webp';
-      stageBadge = state.lang === 'zh' ? '合盖休眠持续待机 · 散会补一句不漏记' : 'Lid-closed standby · Captures hallway wrap-ups';
+    let photoSrc = myDev ? mountedPhoto(myDev.finish) : 'assets/openside-silver.webp';
+    if (myDev && state.hwPhotoMode === 'macro') {
+      photoSrc = isMuted ? 'assets/macro-mute.webp' : 'assets/macro-ready.webp';
+    } else if (myDev && state.hwPhotoMode === 'closed') {
+      photoSrc = 'assets/closedside-1200.webp';
     }
 
-    const visOpts = [
+    const scopeOptions = [
       {
         id: 'team',
-        title: state.lang === 'zh' ? '同团队成员设备可收录（推荐）' : 'Team Rutta Bars allowed (Recommended)',
-        tag: state.lang === 'zh' ? '小会互通' : 'Huddles OK',
+        title: state.lang === 'zh' ? '允许同团队成员的设备识别我（默认）' : 'Allow teammates’ Rutta Bars (Default)',
         desc: state.lang === 'zh'
-          ? '与同事开小会或围坐讨论时，对方的 Rutta Bar 可以识别你的声纹，并将生成的草稿同步推给你确认后才对外共享。'
-          : 'During desk huddles, a teammate’s Rutta Bar can recognize you and send the private draft to both of you for confirmation.'
+          ? '在工位旁或会议室与同事讨论时，对方电脑上的 Rutta Bar 可以识别你的声纹；生成的记录会同步进入你的收件箱，确认后才共享。'
+          : 'During huddles, a teammate’s Bar can recognize your voice and send the private draft to your Inbox for confirmation.'
       },
       {
         id: 'self',
-        title: state.lang === 'zh' ? '仅我的 Mac 设备可收录' : 'My Mac’s Rutta Bar only',
-        tag: state.lang === 'zh' ? '他人设备不亮灯' : 'Strict self-only',
+        title: state.lang === 'zh' ? '仅我本机（及公共会议室设备）可识别' : 'My own Mac & shared meeting rooms only',
         desc: state.lang === 'zh'
-          ? '只有插在你本人电脑上的 Rutta Bar 能识别你；其他同事的设备遇到你的声音将视同外部访客——不亮灯、不转写、0 留存。'
-          : 'Only your own Mac’s Bar recognizes you. Other teammates’ Bars treat your voice like an external visitor—LED stays dark, 0 saved.'
+          ? '与同事开小会时，同事个人电脑上的 Rutta Bar 遇到你的声音保持熄灯、不转写、不保存，也不参与多机记录合并。'
+          : 'Other teammates’ personal Bars treat your voice like an external visitor—LED stays dark and speech is dropped.'
       },
       {
         id: 'pause30',
-        title: state.lang === 'zh' ? '临时免打扰（30 分钟）' : 'Quiet Mode (Pause 30 minutes)',
-        tag: state.lang === 'zh' ? '聊私事一键隐身' : 'Temporary pause',
+        title: state.lang === 'zh' ? '临时暂停识别 30 分钟' : 'Pause my voiceprint for 30 minutes',
         desc: state.lang === 'zh'
-          ? '临时谈私事或敏感话题时一键开启，30 分钟内所有设备均静默忽略你的声音，到期自动恢复原设置。'
-          : 'Silently ignores your voice across every device for 30 minutes during private chats, then resumes automatically.'
+          ? '聊私人话题时一键开启，30 分钟内团队所有 Rutta Bar 均忽略你的声音，到期自动恢复。'
+          : 'All Rutta Bars ignore your voice for the next 30 minutes, then resume automatically.'
       }
     ];
 
     return `
-      <div class="studio-split">
-        <section class="hw-stage-card">
-          <div class="cb-head" style="margin-bottom:0;">
-            <div>
-              <h2>${esc(emp.name)} · ${finishLabel(emp.finish)} Rutta Bar</h2>
-              <p>${state.lang === 'zh' ? 'USB-C 直连供电 · 无内置电池 · 双面盲拨机械静音滑键' : 'USB-C powered · Battery-free · Tactile mechanical mute slider'}</p>
-            </div>
-            <div class="airdrop-seg">
-              <button type="button" class="airdrop-btn ${state.hwStageView === 'mounted' ? 'is-active' : ''}" data-stage-view="mounted">${state.lang === 'zh' ? '装机实拍' : 'Mounted'}</button>
-              <button type="button" class="airdrop-btn ${state.hwStageView === 'macro' ? 'is-active' : ''}" data-stage-view="macro">${state.lang === 'zh' ? '滑键微距' : 'Switch macro'}</button>
-              <button type="button" class="airdrop-btn ${state.hwStageView === 'closed' ? 'is-active' : ''}" data-stage-view="closed">${state.lang === 'zh' ? '合盖待机' : 'Lid closed'}</button>
-            </div>
-          </div>
+      <div class="pane-bar">
+        <span class="pb-title">${t('navMyVoice')} · ${esc(me.name)}</span>
+        <button type="button" class="btn btn-default btn-sm" id="btn-sim-peer-huddle">${state.lang === 'zh' ? '模拟在同事工位旁说话' : 'Simulate huddle at colleague’s desk'}</button>
+      </div>
 
-          <div class="sculptural-frame">
-            <img src="${stageImg}" alt="Rutta Bar studio view">
-            <span class="sf-badge-tl">
-              <span class="dot ${isMuted ? 'dot-mute' : 'dot-ready'}"></span>
-              <span>${esc(stageBadge)}</span>
-            </span>
-            <div class="sf-action-br">
-              <button type="button" class="mac-btn ${isMuted ? 'mac-btn-primary' : 'mac-btn-subtle'}" id="btn-stage-mute">
-                ${isMuted ? (state.lang === 'zh' ? '推回滑键 · 恢复待机' : 'Slide open · Resume') : (state.lang === 'zh' ? '拨下物理静音滑键' : 'Slide physical mute')}
-              </button>
-            </div>
-          </div>
+      <div class="scroll-y">
+        <div class="page-wrap">
+          <div class="two-col-section">
+            <!-- Left: Personal Voiceprint & Recognition Scope -->
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <div>
+                <h2 style="font-size:15px;font-weight:610;">${state.lang === 'zh' ? '谁的设备可以识别我的声音' : 'Where My Voiceprint Can Be Recognized'}</h2>
+                <p style="font-size:12.5px;color:var(--muted);margin-top:2px;">${state.lang === 'zh' ? '此项仅由你本人设定，空间管理员无法在后台替你开启。' : 'Controlled exclusively by you—workspace admins cannot override this.'}</p>
+              </div>
 
-          <div class="kv-box">
-            <div class="kv-line">
-              <span>${state.lang === 'zh' ? '声纹校准状态' : 'Acoustic signature'}</span>
-              <span style="display:inline-flex;align-items:center;gap:8px;">
-                <span class="sr-wave">${emp.bars.map((h) => `<span style="height:${Math.round(h * 0.17)}px"></span>`).join('')}</span>
-                <span class="pill-tag pill-green">${state.lang === 'zh' ? '已校准' : 'Calibrated'}</span>
-              </span>
-            </div>
-            <div class="kv-line">
-              <span>${state.lang === 'zh' ? '合盖休眠持续待机' : 'Lid-closed standby'}</span>
-              <button type="button" class="mac-switch" role="switch" aria-checked="${emp.lidStandby}" id="emp-lid-switch"></button>
-            </div>
-          </div>
+              <div class="radio-stack">
+                ${scopeOptions.map((opt) => `
+                  <button type="button" class="radio-row ${me.visibility === opt.id ? 'is-selected' : ''}" data-pick-vis="${opt.id}">
+                    <div>
+                      <div class="rr-title">${esc(opt.title)}</div>
+                      <p class="rr-desc">${esc(opt.desc)}</p>
+                    </div>
+                    <span class="rr-dot" aria-hidden="true"></span>
+                  </button>
+                `).join('')}
+              </div>
 
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <button type="button" class="mac-btn mac-btn-subtle mac-btn-xs" id="emp-reenroll-btn">${state.lang === 'zh' ? '重新朗读校准声纹' : 'Recalibrate voiceprint'}</button>
-            <button type="button" class="mac-btn mac-btn-subtle mac-btn-xs" id="emp-test-peer-banner">${state.lang === 'zh' ? '测试与 Maya 开小会时的收录提示' : 'Simulate huddle with Maya'}</button>
-          </div>
-        </section>
-
-        <section class="card-box">
-          <div class="cb-head">
-            <div>
-              <h2>${state.lang === 'zh' ? '谁的 Rutta Bar 可以收录我的声音' : 'Who Can Capture My Voice'}</h2>
-              <p>${state.lang === 'zh' ? '像 AirDrop 一样随时切换可见范围；仅你本人可改，团队管理员无法代开。' : 'Switch visibility anytime like AirDrop—admins cannot override your choice.'}</p>
-            </div>
-            <span class="pill-tag pill-neutral">${ICONS.lock} ${state.lang === 'zh' ? '本人独占' : 'Self-owned'}</span>
-          </div>
-
-          <div class="consent-radio-cards">
-            ${visOpts.map((opt) => `
-              <button type="button" class="consent-card-opt ${emp.visibility === opt.id ? 'is-selected' : ''}" data-pick-vis="${opt.id}">
-                <div>
-                  <div class="cco-title">
-                    <span>${esc(opt.title)}</span>
-                    <span class="pill-tag ${opt.id === 'team' ? 'pill-green' : opt.id === 'pause30' ? 'pill-amber' : 'pill-neutral'}">${esc(opt.tag)}</span>
-                  </div>
-                  <p class="cco-desc">${esc(opt.desc)}</p>
+              <div class="prop-list" style="margin-top:6px;">
+                <div class="prop-row">
+                  <span>${state.lang === 'zh' ? '我的声纹样本' : 'My voiceprint signature'}</span>
+                  <span style="display:inline-flex;align-items:center;gap:10px;">
+                    <span class="mini-sig">${me.bars.map((h) => `<span style="height:${Math.round(h * 0.15)}px"></span>`).join('')}</span>
+                    <button type="button" class="btn btn-default btn-sm" id="btn-self-recalibrate">${state.lang === 'zh' ? '重新校准' : 'Recalibrate'}</button>
+                  </span>
                 </div>
-                <span class="cco-radio" aria-hidden="true"></span>
-              </button>
-            `).join('')}
+              </div>
+            </div>
+
+            <!-- Right: Paired Hardware (or Voice-Only Seat Info) -->
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <h2 style="font-size:15px;font-weight:610;">${state.lang === 'zh' ? '本机硬件状态' : 'Local Hardware'}</h2>
+                ${myDev ? `
+                  <div class="filter-pills">
+                    <button type="button" class="f-pill ${state.hwPhotoMode === 'mounted' ? 'is-active' : ''}" data-photo-mode="mounted">${state.lang === 'zh' ? '侧插' : 'Mounted'}</button>
+                    <button type="button" class="f-pill ${state.hwPhotoMode === 'macro' ? 'is-active' : ''}" data-photo-mode="macro">${state.lang === 'zh' ? '静音滑键' : 'Switch'}</button>
+                    <button type="button" class="f-pill ${state.hwPhotoMode === 'closed' ? 'is-active' : ''}" data-photo-mode="closed">${state.lang === 'zh' ? '合盖' : 'Closed'}</button>
+                  </div>
+                ` : ''}
+              </div>
+
+              ${myDev ? `
+                <div class="hw-frame is-${state.hwPhotoMode}">
+                  <img src="${photoSrc}" alt="${finishLabel(myDev.finish)} Rutta Bar">
+                  ${state.hwPhotoMode !== 'mounted' && myDev.finish !== 'silver' ? `
+                    <span class="hw-caption">${state.lang === 'zh' ? '银色机身结构特写示意' : 'Silver shell detail view'}</span>
+                  ` : ''}
+                </div>
+                <div class="prop-list">
+                  <div class="prop-row">
+                    <span>${state.lang === 'zh' ? '连接设备' : 'Paired unit'}</span>
+                    <span>${finishLabel(myDev.finish)} Rutta Bar · USB-C</span>
+                  </div>
+                  <div class="prop-row">
+                    <span>${state.lang === 'zh' ? '物理静音开关' : 'Mechanical mute switch'}</span>
+                    <span style="display:inline-flex;align-items:center;gap:8px;">
+                      <span class="tag ${isMuted ? 'tag-orange' : 'tag-green'}">${isMuted ? (state.lang === 'zh' ? '已拨下 · 橙标露出' : 'Muted · Orange mark') : (state.lang === 'zh' ? '开启 · 绿灯呼吸' : 'Open · Ready')}</span>
+                      <button type="button" class="btn btn-default btn-sm" id="btn-toggle-my-mute">${isMuted ? (state.lang === 'zh' ? '推回开启' : 'Unmute') : (state.lang === 'zh' ? '拨下静音' : 'Slide mute')}</button>
+                    </span>
+                  </div>
+                  <div class="prop-row">
+                    <span>${state.lang === 'zh' ? 'Mac 合盖继续待机' : 'Stay active when lid closed'}</span>
+                    <button type="button" class="switch" role="switch" aria-checked="${myDev.lidStandby}" id="btn-toggle-my-lid"></button>
+                  </div>
+                </div>
+              ` : `
+                <div class="hw-frame-empty">
+                  <strong style="color:var(--ink);font-size:13px;">${state.lang === 'zh' ? '当前账号未绑定个人 Rutta Bar' : 'No personal Rutta Bar assigned'}</strong>
+                  <span>${state.lang === 'zh' ? '你已加入团队声纹库：在「会议室 B」公共设备旁，或开启互通后在同事工位讨论时，系统仍能准确识别你的发言并向你推送待办。' : 'Your voiceprint is active on shared conference room Bars and opted-in huddles.'}</span>
+                </div>
+              `}
+            </div>
           </div>
-        </section>
+        </div>
       </div>
     `;
   }
 
   /* =====================================================================
-   * EMPLOYEE VIEW 3: ASK AGENT (MCP CONTEXT HANDOFF)
+   * VIEW 4: ASK RUTTA / AGENT (STRICTLY CONFIRMED TEAM MEMORY ONLY)
    * ===================================================================== */
-  function renderEmployeeAgentView() {
-    if (!state.agentResult) computeAgentPreset(state.agentPreset || 'client-email');
-    const chips = state.lang === 'zh'
+  function renderAgentView() {
+    if (!state.agentDraft) buildAgentDraft(state.agentPreset || 'client-email');
+    const presets = state.lang === 'zh'
       ? [
-          { id: 'client-email', label: '把刚改到 12 月 10 日的上线排期写封客户更新邮件' },
-          { id: 'linear-task', label: '按周二评审结论给 Leo 建好银色样机固件单' },
-          { id: 'why-silver', label: '回溯一下当时为什么选了银色款机身？' }
+          { id: 'client-email', label: '根据已确认的排期变更起草客户通知邮件' },
+          { id: 'linear-task', label: '整理银色样机测试固件的 Linear 任务说明' },
+          { id: 'why-silver', label: '查一下为什么首轮测试选了银色样机？' }
         ]
       : [
-          { id: 'client-email', label: 'Draft client email for moving launch to Dec 10' },
-          { id: 'linear-task', label: 'Create Thursday Silver firmware ticket for Leo' },
-          { id: 'why-silver', label: 'Why did we pick the Silver finish?' }
+          { id: 'client-email', label: 'Draft customer update from confirmed launch schedule' },
+          { id: 'linear-task', label: 'Write Linear issue spec for Friday Silver build' },
+          { id: 'why-silver', label: 'Why did the team pick the Silver unit?' }
         ];
 
+    const confirmedCnt = sharedMemoryNotes().length;
+    const unconfirmedCnt = state.decisions.filter((d) => d.status === 'pending').length;
+
     return `
-      <div class="gov-grid">
-        <section class="card-box" style="display:flex;flex-direction:column;gap:14px;">
-          <div class="cb-head" style="margin-bottom:0;">
-            <div>
-              <h2>${state.lang === 'zh' ? '一句话把口头决定交给 Agent' : 'Hand Off Spoken Decisions to Agent'}</h2>
-              <p>${state.lang === 'zh' ? '通过本地 MCP 仅读取已确认的文字决定，不暴露任何原始录音。' : 'Reads confirmed text notes via MCP without exposing raw audio.'}</p>
+      <div class="pane-bar">
+        <span class="pb-title">${t('navAgent')}</span>
+        <span class="pb-meta">${state.lang === 'zh'
+          ? `本地 MCP 通道已就绪 · 仅读取已确认记录`
+          : `Local MCP active · Confirmed records only`}</span>
+      </div>
+
+      <div class="scroll-y">
+        <div class="page-wrap" style="max-width:780px;">
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="mcp-scope-strip">
+              <span style="display:inline-flex;align-items:center;gap:7px;">
+                <span class="led-dot is-ready"></span>
+                <span>${state.lang === 'zh'
+                  ? `已挂载 ${confirmedCnt} 条团队记忆作为上下文`
+                  : `${confirmedCnt} Team Memory records mounted as context`}</span>
+              </span>
+              <span style="color:var(--muted);font-size:11.5px;">${state.lang === 'zh'
+                ? `${unconfirmedCnt} 条未确认草稿已自动隔离`
+                : `${unconfirmedCnt} unconfirmed Inbox drafts isolated`}</span>
+            </div>
+
+            <form class="agent-prompt-box" id="agent-form">
+              <input type="text" id="agent-input" placeholder="${state.lang === 'zh' ? '向 Rutta 提问或让 Agent 接着推进刚刚定下的事…' : 'Ask Rutta or hand off a confirmed commitment…'}" autocomplete="off">
+              <button type="submit" class="btn btn-primary" style="height:38px;padding:0 16px;">${state.lang === 'zh' ? '运行' : 'Run'}</button>
+            </form>
+
+            <div class="prompt-chips">
+              ${presets.map((p) => `
+                <button type="button" class="prompt-chip ${state.agentPreset === p.id ? 'is-active' : ''}" data-agent-preset="${p.id}">
+                  ${ICONS.spark}
+                  <span>${esc(p.label)}</span>
+                </button>
+              `).join('')}
             </div>
           </div>
 
-          <form id="agent-form" style="display:flex;gap:8px;">
-            <input type="text" id="agent-input" style="flex:1;padding:8px 12px;border-radius:9px;border:0;background:var(--bento);box-shadow:inset 0 0 0 0.5px var(--hair-strong);" placeholder="${state.lang === 'zh' ? '输入指令，例如：帮我把刚定的延期原因发给客户…' : 'Ask Rutta Agent…'}" autocomplete="off">
-            <button type="submit" class="mac-btn mac-btn-primary">${state.lang === 'zh' ? '生成草稿' : 'Generate'}</button>
-          </form>
-
-          <div class="iab-chips">
-            ${chips.map((c) => `<button type="button" class="prompt-pill ${state.agentPreset === c.id ? 'is-active' : ''}" data-agent-preset="${c.id}">${esc(c.label)}</button>`).join('')}
-          </div>
-
-          ${state.agentResult ? `
-            <div class="agent-draft-box">
-              <div class="adb-meta">
-                <span>${esc(state.agentResult.citation)}</span>
-                <span>${esc(state.agentResult.channel)}</span>
+          ${state.agentDraft ? `
+            <div class="draft-paper">
+              <div class="dp-cite">
+                <span style="display:inline-flex;align-items:center;gap:6px;">${ICONS.book}<span>${esc(state.agentDraft.source)}</span></span>
+                <span class="tag tag-neutral">${esc(state.agentDraft.target)}</span>
               </div>
-              <div class="adb-body">${esc(state.agentResult.body)}</div>
-              <div class="adb-foot">
-                <span>${state.lang === 'zh' ? '数据源：已确认文字纪要 · 0 原始音频读取' : 'Source: Confirmed text notes · 0 raw audio read'}</span>
-                <button type="button" class="mac-btn mac-btn-primary mac-btn-xs" id="agent-approve-btn" ${state.agentApproved ? 'disabled' : ''}>
-                  ${state.agentApproved ? (state.lang === 'zh' ? '已发出 ✓' : 'Sent ✓') : (state.lang === 'zh' ? '确认并发送' : 'Approve & send')}
+              <div class="dp-text">${esc(state.agentDraft.body)}</div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding-top:8px;border-top:1px solid var(--line-soft);font-size:11.5px;color:var(--muted);">
+                <span>${state.lang === 'zh' ? '通过本地 MCP 读取结构化文字记录 · 不接触原始音频' : 'Via local MCP · Structured text only, zero raw audio'}</span>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-agent-send" ${state.agentSent ? 'disabled' : ''}>
+                  ${state.agentSent ? (state.lang === 'zh' ? '已执行 ✓' : 'Executed ✓') : (state.lang === 'zh' ? '确认执行' : 'Approve')}
                 </button>
               </div>
             </div>
           ` : ''}
-        </section>
-
-        <section class="card-box">
-          <div class="cb-head">
-            <div>
-              <h2>${state.lang === 'zh' ? '已连接的团队流转去向' : 'Connected Workspace Destinations'}</h2>
-              <p>${state.lang === 'zh' ? '只有你在卡片上点击确认后，对应决定才会同步至以下工具。' : 'Notes sync here only after participants confirm.'}</p>
-            </div>
-          </div>
-          <div class="connector-grid">
-            ${state.integrations.map((tool) => `
-              <div class="conn-tile">
-                <div class="ct-top">
-                  <span class="ct-icon">${esc(tool.glyph)}</span>
-                  <span class="pill-tag ${tool.enabled ? 'pill-green' : 'pill-neutral'}">${tool.enabled ? (state.lang === 'zh' ? '已连接' : 'Active') : (state.lang === 'zh' ? '已停用' : 'Off')}</span>
-                </div>
-                <div>
-                  <div class="ct-name">${esc(tool.name)}</div>
-                  <div class="ct-target">${esc(tool.target)}</div>
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        </section>
+        </div>
       </div>
     `;
   }
 
   /* =====================================================================
-   * ADMIN VIEW 1: VOICEPRINT CIRCLE & SCULPTURAL SEAT INSPECTOR
+   * ADMIN VIEW 1: MEMBERS & VOICEPRINTS (COHERENT LIFECYCLE + SEATS)
    * ===================================================================== */
-  function renderAdminCircleView() {
-    const activeList = state.members.filter((m) => m.active);
-    const teamVisCount = activeList.filter((m) => m.visibility === 'team').length;
-    const selfOnlyCount = activeList.length - teamVisCount;
+  function renderAdminMembersView() {
+    const enrolledCnt = state.members.filter((m) => m.status === 'enrolled').length;
+    const invitedCnt = state.members.filter((m) => m.status === 'invited').length;
+    const q = state.memberSearch.trim().toLowerCase();
 
-    const q = state.vpSearch.trim().toLowerCase();
     const rows = state.members.filter((m) => {
-      if (state.vpFilter === 'active' && !m.active) return false;
-      if (state.vpFilter === 'paused' && m.active) return false;
+      if (state.memberFilter === 'enrolled' && m.status !== 'enrolled') return false;
+      if (state.memberFilter === 'invited' && m.status !== 'invited') return false;
       if (!q) return true;
       return m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q) || pick(m.role).toLowerCase().includes(q);
     });
 
-    let inspected = memberById(state.selectedSeatId) || rows[0] || state.members[0];
-    if (inspected) state.selectedSeatId = inspected.id;
+    let inspected = memberById(state.selectedMemberId) || rows[0] || state.members[0];
+    if (inspected) state.selectedMemberId = inspected.id;
+    const insDev = inspected?.deviceId ? deviceById(inspected.deviceId) : null;
 
-    const barStateText = (m) => {
-      if (!m.active) return state.lang === 'zh' ? '声纹已停用' : 'Voiceprint paused';
-      if (m.barState === 'muted') return state.lang === 'zh' ? '物理静音已拨下' : 'Hardware muted';
-      if (m.barState === 'lid_closed') return state.lang === 'zh' ? '合盖持续待机中' : 'Lid-closed standby';
-      return state.lang === 'zh' ? 'USB-C 在线待机' : 'USB-C ready';
+    const statusTag = (m) => {
+      if (m.status === 'invited') return `<span class="tag tag-amber">${state.lang === 'zh' ? '待本人录入' : 'Invite sent'}</span>`;
+      if (m.status === 'paused') return `<span class="tag tag-neutral">${state.lang === 'zh' ? '已停用' : 'Paused'}</span>`;
+      return `<span class="tag tag-green">${state.lang === 'zh' ? '已录入' : 'Enrolled'}</span>`;
+    };
+
+    const scopeCell = (m) => {
+      if (m.status !== 'enrolled') return `<span style="color:var(--muted);">—</span>`;
+      if (m.visibility === 'team') return `<span style="color:var(--ink-2);">${state.lang === 'zh' ? '同事设备可识别' : 'Team Bars'}</span>`;
+      if (m.visibility === 'pause30') return `<span class="tag tag-amber">${state.lang === 'zh' ? '暂停 30m' : 'Paused 30m'}</span>`;
+      return `<span style="display:inline-flex;align-items:center;gap:4px;color:var(--muted);">${ICONS.lock} ${state.lang === 'zh' ? '仅本机' : 'My Mac only'}</span>`;
     };
 
     return `
-      <!-- Soft Tactile Studio Pulse Bento -->
-      <section class="pulse-bento-grid">
-        <div class="pulse-tile tone-sage">
-          <div class="pt-top">
-            <span>${state.lang === 'zh' ? '声纹圈活跃席位' : 'Active voiceprint circle'}</span>
-            <span class="pill-tag pill-green"><span class="dot dot-ready"></span>${state.lang === 'zh' ? '白名单生效' : 'Gate ON'}</span>
-          </div>
-          <div class="pt-num">${activeList.length}<small>/ ${state.members.length} ${state.lang === 'zh' ? '位成员' : 'seats'}</small></div>
-          <div class="pt-foot">${state.lang === 'zh' ? '仅识别声纹圈内成员，随时支持本人退出销毁' : 'Only enrolled teammates trigger capture'}</div>
-        </div>
-
-        <div class="pulse-tile tone-cool">
-          <div class="pt-top">
-            <span>${state.lang === 'zh' ? '小会跨设备可见性分布' : 'Huddle peer-capture visibility'}</span>
-            <span class="pill-tag pill-neutral">${ICONS.lock} ${state.lang === 'zh' ? '员工自决' : 'Member-set'}</span>
-          </div>
-          <div class="pt-num">${teamVisCount}<small>${state.lang === 'zh' ? `位团队互通 · ${selfOnlyCount} 位仅本机` : `Team Bars · ${selfOnlyCount} Self-only`}</small></div>
-          <div class="pt-foot">${state.lang === 'zh' ? '成员可在菜单栏随时切为「仅我的 Mac」，管理员不可代开' : 'Set by each member in their menu bar'}</div>
-        </div>
-
-        <div class="pulse-tile tone-warm">
-          <div class="pt-top">
-            <span>${state.lang === 'zh' ? '今日已静默忽略未授权语音' : 'Unauthorized speech dropped'}</span>
-            <span class="pill-tag pill-neutral">${state.lang === 'zh' ? '0 秒落盘' : '0 saved'}</span>
-          </div>
-          <div class="pt-num">${state.blockedToday}<small>${state.lang === 'zh' ? '次不亮灯丢弃' : 'dropped today'}</small></div>
-          <div class="pt-foot">${state.lang === 'zh' ? '涵盖外部来访客户与设为「仅本机」的同事发言' : 'Includes visitors & self-only teammates'}</div>
-        </div>
-      </section>
-
-      <!-- Left Voiceprint Roster + Right Sculptural MacBook Air Seat Inspector -->
-      <section class="circle-workspace">
-        <div class="seat-list-card">
-          <div class="sl-toolbar">
-            <div class="mf-tabs">
-              <button type="button" class="mf-tab ${state.vpFilter === 'all' ? 'is-active' : ''}" data-vp-filter="all">${state.lang === 'zh' ? '全部席位' : 'All'} (${state.members.length})</button>
-              <button type="button" class="mf-tab ${state.vpFilter === 'active' ? 'is-active' : ''}" data-vp-filter="active">${state.lang === 'zh' ? '活跃中' : 'Active'}</button>
-              <button type="button" class="mf-tab ${state.vpFilter === 'paused' ? 'is-active' : ''}" data-vp-filter="paused">${state.lang === 'zh' ? '已暂停' : 'Paused'}</button>
+      <div class="split-layout is-wide-list">
+        <div class="col-list">
+          <div class="pane-bar">
+            <div class="pb-title">
+              <span>${t('navMembers')}</span>
+              <span class="pb-meta" style="font-weight:450;">${state.lang === 'zh'
+                ? `${enrolledCnt} 人已启用 · ${invitedCnt} 人待录入 · ${state.devices.length} 台硬件`
+                : `${enrolledCnt} enrolled · ${invitedCnt} pending · ${state.devices.length} Bars`}</span>
             </div>
-            <div class="mac-search">
+            <button type="button" class="btn btn-primary btn-sm" id="top-add-member">${ICONS.plus}<span>${state.lang === 'zh' ? '邀请或录入成员' : 'Add member'}</span></button>
+          </div>
+
+          <div class="list-filter-bar">
+            <div class="filter-pills">
+              <button type="button" class="f-pill ${state.memberFilter === 'all' ? 'is-active' : ''}" data-m-filter="all">${state.lang === 'zh' ? '全部' : 'All'} (${state.members.length})</button>
+              <button type="button" class="f-pill ${state.memberFilter === 'enrolled' ? 'is-active' : ''}" data-m-filter="enrolled">${state.lang === 'zh' ? '已录入' : 'Enrolled'} (${enrolledCnt})</button>
+              <button type="button" class="f-pill ${state.memberFilter === 'invited' ? 'is-active' : ''}" data-m-filter="invited">${state.lang === 'zh' ? '待录入' : 'Pending'} (${invitedCnt})</button>
+            </div>
+            <div class="search-field">
               ${ICONS.search}
-              <input type="search" id="vp-search-input" value="${esc(state.vpSearch)}" placeholder="${state.lang === 'zh' ? '搜索成员或岗位…' : 'Filter teammates…'}">
+              <input type="search" id="member-search-input" value="${esc(state.memberSearch)}" placeholder="${state.lang === 'zh' ? '搜索姓名或岗位…' : 'Filter…'}">
             </div>
           </div>
 
-          <div class="seat-rows">
-            ${rows.length === 0
-              ? `<div style="padding:36px;text-align:center;color:var(--muted);">${state.lang === 'zh' ? '未找到匹配成员' : 'No matching teammates'}</div>`
-              : rows.map((m) => `
-                <div class="seat-row ${inspected && inspected.id === m.id ? 'is-selected' : ''} ${m.active ? '' : 'is-paused'}" data-select-seat="${m.id}">
-                  <div class="sr-person">
-                    ${renderAvatar(m)}
-                    <div style="min-width:0;">
-                      <div class="sr-name">${esc(m.name)}</div>
-                      <div class="sr-meta">
-                        <i class="sw sw-${m.finish}" style="width:8px;height:8px;"></i>
-                        <span>${esc(pick(m.role))} · ${finishLabel(m.finish)}</span>
+          <div class="scroll-y">
+            <table class="roster-table">
+              <thead>
+                <tr>
+                  <th>${state.lang === 'zh' ? '成员' : 'Member'}</th>
+                  <th>${state.lang === 'zh' ? '声纹状态' : 'Voiceprint'}</th>
+                  <th>${state.lang === 'zh' ? '识别范围（本人设定）' : 'Scope (Member-set)'}</th>
+                  <th>${state.lang === 'zh' ? '配对硬件' : 'Hardware'}</th>
+                  <th style="text-align:right;">${state.lang === 'zh' ? '状态' : 'Active'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map((m) => {
+                  const dev = m.deviceId ? deviceById(m.deviceId) : null;
+                  return `
+                    <tr class="${inspected && inspected.id === m.id ? 'is-selected' : ''} ${m.status === 'paused' ? 'is-inactive' : ''}" data-select-member="${m.id}">
+                      <td>
+                        <div class="member-cell">
+                          ${renderAvatar(m)}
+                          <div>
+                            <div class="mc-name">${esc(m.name)}</div>
+                            <div class="mc-sub">${esc(pick(m.role))}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div style="display:inline-flex;align-items:center;gap:8px;">
+                          ${m.bars.length > 0 ? `<span class="mini-sig">${m.bars.slice(0, 7).map((h) => `<span style="height:${Math.round(h * 0.15)}px"></span>`).join('')}</span>` : ''}
+                          ${statusTag(m)}
+                        </div>
+                      </td>
+                      <td style="font-size:12px;">${scopeCell(m)}</td>
+                      <td style="font-size:12px;color:var(--ink-2);">
+                        ${dev
+                          ? `<span style="display:inline-flex;align-items:center;gap:6px;"><i class="swatch sw-${dev.finish}"></i>${finishLabel(dev.finish)}</span>`
+                          : `<span style="color:var(--muted);">${state.lang === 'zh' ? '无个人硬件' : 'Voice seat only'}</span>`}
+                      </td>
+                      <td style="text-align:right;" onclick="event.stopPropagation()">
+                        ${m.status === 'invited'
+                          ? `<button type="button" class="btn btn-default btn-sm" style="height:22px;padding:0 8px;font-size:11px;" data-complete-invite="${m.id}">${state.lang === 'zh' ? '当面录入' : 'Calibrate'}</button>`
+                          : `<button type="button" class="switch" role="switch" aria-checked="${m.status === 'enrolled'}" data-toggle-member="${m.id}" aria-label="${esc(m.name)}"></button>`}
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="col-detail">
+          <div class="pane-bar">
+            <span class="pb-title">${state.lang === 'zh' ? '席位详情' : 'Member Inspector'}</span>
+            ${inspected && ['leo', 'maya', 'chloe'].includes(inspected.id) ? `
+              <button type="button" class="btn btn-default btn-sm" data-impersonate="${inspected.id}">
+                ${state.lang === 'zh' ? `切到 ${inspected.name.split(' ')[0]} 视角` : `View as ${inspected.name.split(' ')[0]}`}
+              </button>
+            ` : ''}
+          </div>
+
+          ${inspected ? `
+            <div class="scroll-y inspector-pad">
+              <div class="member-cell">
+                ${renderAvatar(inspected, 'lg')}
+                <div>
+                  <div style="font-weight:610;font-size:14.5px;">${esc(inspected.name)}</div>
+                  <div style="font-size:12px;color:var(--muted);">${esc(inspected.email)} · ${esc(pick(inspected.role))}</div>
+                </div>
+              </div>
+
+              ${insDev ? `
+                <div class="hw-frame">
+                  <img src="${mountedPhoto(insDev.finish)}" alt="${finishLabel(insDev.finish)}">
+                </div>
+              ` : `
+                <div class="hw-frame-empty">
+                  <strong style="color:var(--ink);">${inspected.status === 'invited'
+                    ? (state.lang === 'zh' ? '等待成员本人在 Mac 上完成声纹校准' : 'Waiting for member to calibrate on their Mac')
+                    : (state.lang === 'zh' ? '纯声纹席位 · 未分配专属硬件' : 'Voiceprint-only seat · No personal Bar')}</strong>
+                  <span>${inspected.status === 'invited'
+                    ? (state.lang === 'zh' ? '管理员无法代替不在场的成员录入声纹；如成员就在旁边，可点下方「当面校准录入」。' : 'Admins cannot record on behalf of absent teammates.')
+                    : (state.lang === 'zh' ? '该成员可在公共会议室设备（会议室 B）或已开启互通的同事设备旁正常被识别。' : 'Recognized via shared Room B hardware or opted-in huddles.')}</span>
+                </div>
+              `}
+
+              <div class="prop-list">
+                <div class="prop-row">
+                  <span>${state.lang === 'zh' ? '声纹状态' : 'Enrollment'}</span>
+                  <span>${statusTag(inspected)}</span>
+                </div>
+                <div class="prop-row">
+                  <span>${state.lang === 'zh' ? '最近识别' : 'Last activity'}</span>
+                  <span>${esc(pick(inspected.lastHeard))}</span>
+                </div>
+                <div class="prop-row">
+                  <span>${state.lang === 'zh' ? '跨设备识别范围' : 'Recognition scope'}</span>
+                  <span>${scopeCell(inspected)}</span>
+                </div>
+                <div class="prop-row">
+                  <span>${state.lang === 'zh' ? '管理员权限说明' : 'Admin boundary'}</span>
+                  <span style="color:var(--muted);font-weight:450;">${state.lang === 'zh' ? '仅管理席位启停，无权改范围或听原声' : 'Roster only · No audio or scope override'}</span>
+                </div>
+              </div>
+
+              <div style="display:flex;justify-content:space-between;align-items:center;padding-top:4px;">
+                <button type="button" class="btn btn-default btn-sm" data-calibrate-member="${inspected.id}">
+                  ${inspected.status === 'invited' ? (state.lang === 'zh' ? '当面校准录入' : 'Calibrate now') : (state.lang === 'zh' ? '重新校准声纹' : 'Recalibrate')}
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" style="color:var(--red);" data-remove-member="${inspected.id}">
+                  ${state.lang === 'zh' ? '移除并销毁声纹' : 'Remove member'}
+                </button>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  /* =====================================================================
+   * ADMIN VIEW 2: HARDWARE DEVICES (3 PERSONAL + 1 SHARED ROOM, COHERENT L4)
+   * ===================================================================== */
+  function renderAdminDevicesView() {
+    let selDev = deviceById(state.selectedDeviceId) || state.devices[0];
+    state.selectedDeviceId = selDev.id;
+    const isMuted = selDev.state === 'muted';
+
+    let stageSrc = mountedPhoto(selDev.finish);
+    if (state.hwPhotoMode === 'macro') {
+      stageSrc = isMuted ? 'assets/macro-mute.webp' : 'assets/macro-ready.webp';
+    } else if (state.hwPhotoMode === 'closed') {
+      stageSrc = 'assets/closedside-1200.webp';
+    }
+
+    // Coherent Multi-Bar Sync check: ONLY unmuted devices whose owner allows 'team' (or shared room Bar) join sync!
+    const isDevSyncEligible = (d) => {
+      if (d.state === 'muted') return false;
+      if (d.kind === 'shared') return true;
+      const owner = memberById(d.ownerId);
+      return Boolean(owner && owner.status === 'enrolled' && owner.visibility === 'team');
+    };
+    const syncingDevs = state.multiBarSync ? state.devices.filter(isDevSyncEligible) : [];
+
+    return `
+      <div class="pane-bar">
+        <div class="pb-title">
+          <span>${t('navDevices')}</span>
+          <span class="pb-meta" style="font-weight:450;">${state.lang === 'zh'
+            ? `共 4 台硬件（3 台个人侧插 + 1 台公共会议室） · 今日已丢弃 ${state.droppedUnmatchedToday} 次未入库人声`
+            : `4 units (3 personal + 1 shared room) · ${state.droppedUnmatchedToday} unmatched voices dropped today`}</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-default btn-sm" id="btn-sim-visitor">${state.lang === 'zh' ? '模拟外部访客开口' : 'Simulate visitor'}</button>
+          <button type="button" class="btn ${state.multiBarSync ? 'btn-primary' : 'btn-default'} btn-sm" id="btn-sim-sync">
+            ${state.multiBarSync ? (state.lang === 'zh' ? '停止多机协同演示' : 'Stop sync demo') : (state.lang === 'zh' ? '演示多台邻近 Mac 同频去重' : 'Multi-Mac sync demo')}
+          </button>
+        </div>
+      </div>
+
+      <div class="scroll-y">
+        <div class="page-wrap">
+          <div>
+            ${state.multiBarSync ? `
+              <p style="font-size:12.5px;color:var(--amber);margin-bottom:10px;font-weight:550;">
+                ${state.lang === 'zh'
+                  ? `同频去重生效中：${syncingDevs.length} 台已开启互通的设备同步亮起黄灯并合并为同一条记录（设为「仅本机」或静音的设备自动排除，不参与跨机合并）。`
+                  : `${syncingDevs.length} opted-in Bars are syncing into a single deduplicated note (My-Mac-only and muted units excluded).`}
+              </p>
+            ` : state.visitorGateActive ? `
+              <p style="font-size:12.5px;color:var(--ink-2);margin-bottom:10px;font-weight:550;">
+                ${state.lang === 'zh'
+                  ? '访客门禁实况：未匹配声纹库的外部人员说话时，全部设备顶灯保持熄灭，不转写、不落盘。'
+                  : 'Visitor gate active: unenrolled speech leaves all top LEDs dark with zero transcription.'}
+              </p>
+            ` : ''}
+
+            <div class="device-cards">
+              ${state.devices.map((d) => {
+                const owner = d.ownerId ? memberById(d.ownerId) : null;
+                const inSync = state.multiBarSync && isDevSyncEligible(d);
+                const dotCls = d.state === 'muted' ? 'is-muted' : inSync ? 'is-speaking' : state.visitorGateActive ? 'is-off' : 'is-ready';
+                const stateNote = d.state === 'muted'
+                  ? (state.lang === 'zh' ? '物理静音' : 'Muted')
+                  : inSync
+                    ? (state.lang === 'zh' ? '同频合并中' : 'Syncing')
+                    : owner && owner.visibility === 'self'
+                      ? (state.lang === 'zh' ? '仅识别机主' : 'Owner only')
+                      : d.state === 'lid_closed'
+                        ? (state.lang === 'zh' ? '合盖待机' : 'Lid closed')
+                        : (state.lang === 'zh' ? '在线待机' : 'Ready');
+
+                return `
+                  <button type="button" class="dev-card ${selDev.id === d.id ? 'is-selected' : ''} ${inSync ? 'is-syncing' : ''}" data-pick-dev="${d.id}">
+                    <img class="dc-photo" src="${mountedPhoto(d.finish)}" alt="${finishLabel(d.finish)}">
+                    <div class="dc-body">
+                      <div class="dc-top">
+                        <span style="display:inline-flex;align-items:center;gap:6px;min-width:0;">
+                          <span class="led-dot ${dotCls}"></span>
+                          <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(pick(d.name))}</span>
+                        </span>
                       </div>
+                      <div class="dc-sub">${finishLabel(d.finish)} · ${stateNote}</div>
                     </div>
-                  </div>
-
-                  <div class="sr-wave" aria-hidden="true">
-                    ${m.bars.slice(0, 10).map((h) => `<span style="height:${Math.round(h * 0.17)}px"></span>`).join('')}
-                  </div>
-
-                  <div>${visibilityBadge(m)}</div>
-
-                  <div style="display:flex;align-items:center;justify-content:flex-end;gap:10px;" onclick="event.stopPropagation()">
-                    <button type="button" class="mac-switch" role="switch" aria-checked="${m.active}" data-toggle-member="${m.id}" aria-label="${esc(m.name)}"></button>
-                  </div>
-                </div>
-              `).join('')
-            }
-          </div>
-        </div>
-
-        ${inspected ? `
-          <aside class="seat-inspector">
-            <div class="si-stage">
-              <img src="${mountedPhoto(inspected.finish)}" alt="${finishLabel(inspected.finish)} Rutta Bar">
-              <div class="si-overlay-bar">
-                <span style="display:inline-flex;align-items:center;gap:6px;">
-                  <span class="dot ${!inspected.active ? 'dot-paused' : inspected.barState === 'muted' ? 'dot-mute' : 'dot-ready'}"></span>
-                  <span>${esc(inspected.name)} · ${finishLabel(inspected.finish)} Bar</span>
-                </span>
-                <span style="color:var(--muted);font-size:11px;">${barStateText(inspected)}</span>
-              </div>
-            </div>
-
-            <div class="kv-box">
-              <div class="kv-line">
-                <span>${state.lang === 'zh' ? '工作邮箱' : 'Work email'}</span>
-                <span>${esc(inspected.email)}</span>
-              </div>
-              <div class="kv-line">
-                <span>${state.lang === 'zh' ? '最近声纹匹配' : 'Last recognized'}</span>
-                <span>${esc(pick(inspected.lastHeard))}</span>
-              </div>
-              <div class="kv-line">
-                <span>${state.lang === 'zh' ? '跨设备收录可见性' : 'Huddle visibility'}</span>
-                <span>${visibilityBadge(inspected)}</span>
-              </div>
-              <div class="kv-line">
-                <span>${state.lang === 'zh' ? '权限归属' : 'Control ownership'}</span>
-                <span style="color:var(--muted);font-weight:500;">${state.lang === 'zh' ? '员工本人控制 · 管理员只读' : 'Employee-owned (read-only)'}</span>
-              </div>
-            </div>
-
-            <div style="display:flex;gap:7px;flex-wrap:wrap;">
-              ${(inspected.id === 'leo' || inspected.id === 'maya') ? `
-                <button type="button" class="mac-btn mac-btn-subtle mac-btn-xs" style="flex:1;" data-jump-emp="${inspected.id}">
-                  <span>${state.lang === 'zh' ? `切到 ${inspected.name.split(' ')[0]} 个人视角` : `Open ${inspected.name.split(' ')[0]}’s view`}</span>
-                  ${ICONS.ext}
-                </button>
-              ` : ''}
-              <button type="button" class="mac-btn mac-btn-subtle mac-btn-xs" style="flex:1;" data-reenroll-seat="${inspected.id}">${state.lang === 'zh' ? '重新校准声纹' : 'Recalibrate'}</button>
-              <button type="button" class="mac-btn mac-btn-ghost mac-btn-xs" style="color:var(--red);" data-delete-member="${inspected.id}">${state.lang === 'zh' ? '销毁声纹' : 'Remove'}</button>
-            </div>
-          </aside>
-        ` : ''}
-      </section>
-    `;
-  }
-
-  /* =====================================================================
-   * ADMIN VIEW 2: TEAM DECISION FLOW (PRIVACY-SCOPED OUTCOMES)
-   * ===================================================================== */
-  function renderAdminFlowView() {
-    const visibleList = adminDecisions();
-    const hiddenDrafts = state.decisions.filter((d) => d.status === 'pending').length;
-    const mondayCnt = visibleList.filter((d) => d.status === 'monday').length;
-    const list = visibleList.filter((d) => state.decFilter === 'all' || d.status === state.decFilter);
-    let selected = list.find((d) => d.id === state.selectedDecisionId) || list[0] || null;
-    if (selected) state.selectedDecisionId = selected.id;
-
-    return `
-      <div class="ambient-strip" style="background:var(--bento-cool);">
-        <div style="display:flex;align-items:center;gap:10px;">
-          <span class="ev-lock-orb" style="width:30px;height:30px;border-radius:8px;">${ICONS.shield}</span>
-          <div>
-            <div style="font-weight:630;font-size:12.5px;">${state.lang === 'zh'
-              ? `团队脱敏看板：${hiddenDrafts} 条未确认私密讨论已自动隐藏，所有原始音频均对管理者加密隔离`
-              : `Privacy-scoped board: ${hiddenDrafts} unconfirmed drafts are hidden and all original voice clips stay locked`}</div>
-            <div style="font-size:11.5px;color:var(--muted);">${state.lang === 'zh'
-              ? '这里仅汇总已获在场双方确认的正式团队决定与待认领跟进项，避免管理后台演变为录音监控工具。'
-              : 'Surfaces confirmed team commitments and unassigned follow-ups—never raw surveillance audio.'}</div>
-          </div>
-        </div>
-        <button type="button" class="mac-btn mac-btn-subtle mac-btn-xs" id="btn-compare-emp-today">
-          <span>${state.lang === 'zh' ? '对比员工端视图' : 'Compare Employee view'}</span>
-          ${ICONS.ext}
-        </button>
-      </div>
-
-      <section class="memory-workspace">
-        <div class="memory-feed">
-          <div class="mf-head">
-            <div class="mf-tabs">
-              <button type="button" class="mf-tab ${state.decFilter === 'all' ? 'is-active' : ''}" data-dec-filter="all">${state.lang === 'zh' ? '全部公开项' : 'All'} (${visibleList.length})</button>
-              <button type="button" class="mf-tab ${state.decFilter === 'synced' ? 'is-active' : ''}" data-dec-filter="synced">${state.lang === 'zh' ? '已同步' : 'Synced'}</button>
-              <button type="button" class="mf-tab ${state.decFilter === 'monday' ? 'is-active' : ''}" data-dec-filter="monday">${state.lang === 'zh' ? '待认领' : 'Follow-up'} (${mondayCnt})</button>
-            </div>
-          </div>
-          <div class="mf-list">
-            ${list.map((d) => {
-              const owner = memberById(d.ownerId);
-              return `
-                <button type="button" class="mf-card ${selected && selected.id === d.id ? 'is-selected' : ''}" data-select-dec="${d.id}">
-                  <div class="mfc-top">
-                    <span class="mfc-time"><span class="dot ${d.status === 'synced' ? 'dot-ready' : 'dot-paused'}"></span>${esc(pick(d.context))}</span>
-                  </div>
-                  <div class="mfc-title">${esc(pick(d.title))}</div>
-                  <div class="mfc-foot">
-                    <span class="mfc-via">${owner ? esc(owner.name) : (state.lang === 'zh' ? '暂未认领负责人' : 'Unassigned')}</span>
-                    <span class="mfc-via">${esc(pick(d.due))}</span>
-                  </div>
-                </button>
-              `;
-            }).join('')}
-          </div>
-        </div>
-
-        <div class="note-canvas">
-          ${selected ? renderDecisionNote(selected, true) : ''}
-        </div>
-      </section>
-    `;
-  }
-
-  /* =====================================================================
-   * ADMIN VIEW 3: CONNECTORS, MULTI-BAR SYNC STAGE & PRIVACY GUARDRAILS
-   * ===================================================================== */
-  function renderAdminConnectionsView() {
-    const fleet = state.members.slice(0, 4);
-
-    return `
-      <!-- Multi-Bar Desk Sync & Visitor Gate Live Stage -->
-      <section class="card-box" style="margin-bottom:16px;">
-        <div class="cb-head" style="margin-bottom:4px;">
-          <div>
-            <h2>${state.multiBarSync
-              ? (state.lang === 'zh' ? '多机协同实况：3 台邻近 MacBook Air 正在同频拾取同一场讨论，自动合并为 1 条记录' : 'Live Sync: 3 nearby MacBook Airs capturing one huddle — deduplicated into 1 note')
-              : state.visitorGateDemo
-                ? (state.lang === 'zh' ? '门禁拦截实况：检测到未入圈外部访客发言，全部设备顶灯保持熄灭（0 留存）' : 'Gate Active: Unenrolled visitor speaking — all LEDs stay dark with 0 storage')
-                : (state.lang === 'zh' ? '工位硬件场实况（4 台已配对 Rutta Bar）' : 'Studio Hardware Fleet (4 Paired Rutta Bars)')}</h2>
-            <p>${state.lang === 'zh' ? '插在 MacBook Air 左侧 USB-C 口即插即用；多人围坐时自动去重，不会向 Linear 重复推送多份待办。' : 'Plug-and-play on MacBook Air USB-C; nearby Bars automatically deduplicate shared huddles.'}</p>
-          </div>
-        </div>
-
-        <div class="fleet-mini-grid">
-          ${fleet.map((m, idx) => {
-            const isSync = state.multiBarSync && idx < 3;
-            const isMuted = !isSync && m.barState === 'muted';
-            const dot = isSync ? 'dot-input' : isMuted ? 'dot-mute' : state.visitorGateDemo ? 'dot-visitor' : 'dot-ready';
-            const tag = isSync
-              ? `<span class="pill-tag pill-amber">${state.lang === 'zh' ? '同频去重' : 'Synced'}</span>`
-              : isMuted
-                ? `<span class="pill-tag pill-orange">${state.lang === 'zh' ? '物理静音' : 'Muted'}</span>`
-                : state.visitorGateDemo
-                  ? `<span class="pill-tag pill-neutral">${state.lang === 'zh' ? '灯不亮' : 'Dark'}</span>`
-                  : `<span class="pill-tag pill-green">${m.barState === 'lid_closed' ? (state.lang === 'zh' ? '合盖待机' : 'Lid closed') : (state.lang === 'zh' ? '在线' : 'Ready')}</span>`;
-
-            return `
-              <div class="fleet-mini-card ${isSync ? 'is-sync' : ''}">
-                <img class="fmc-img" src="${mountedPhoto(m.finish)}" alt="${finishLabel(m.finish)}">
-                <div class="fmc-name">
-                  <span style="display:inline-flex;align-items:center;gap:5px;"><span class="dot ${dot}"></span>${esc(m.name.split(' ')[0])}</span>
-                  ${tag}
-                </div>
-                <div class="fmc-sub">${finishLabel(m.finish)} · ${m.visibility === 'team' ? (state.lang === 'zh' ? '小会互通' : 'Team Bars') : (state.lang === 'zh' ? '仅限本机' : 'My Mac Only')}</div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      </section>
-
-      <div class="gov-grid">
-        <section class="card-box">
-          <div class="cb-head">
-            <div>
-              <h2>${state.lang === 'zh' ? '团队工作流连接器与开放 MCP' : 'Workspace Connectors & Open MCP'}</h2>
-              <p>${state.lang === 'zh' ? '当事成员点击确认后，结构化结论自动推送至对应项目与桌面端 Agent。' : 'Confirmed commitments route into your existing tools and MCP Agents.'}</p>
+                  </button>
+                `;
+              }).join('')}
             </div>
           </div>
 
-          <div class="connector-grid">
-            ${state.integrations.map((tool) => `
-              <div class="conn-tile">
-                <div class="ct-top">
-                  <span class="ct-icon">${esc(tool.glyph)}</span>
-                  <button type="button" class="mac-switch" role="switch" aria-checked="${tool.enabled}" data-toggle-tool="${tool.id}" aria-label="${esc(tool.name)}"></button>
-                </div>
-                <div>
-                  <div class="ct-name">${esc(tool.name)}</div>
-                  <div class="ct-target">${esc(tool.target)}</div>
-                  <p style="font-size:11.5px;color:var(--ink-2);margin-top:4px;">${esc(pick(tool.desc))}</p>
+          <!-- Selected Hardware Close-up & Controls -->
+          <div class="two-col-section" style="padding-top:16px;border-top:1px solid var(--line);">
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <strong style="font-size:14px;">${esc(pick(selDev.name))} · ${finishLabel(selDev.finish)}</strong>
+                <div class="filter-pills">
+                  <button type="button" class="f-pill ${state.hwPhotoMode === 'mounted' ? 'is-active' : ''}" data-photo-mode="mounted">${state.lang === 'zh' ? '装机视角' : 'Mounted'}</button>
+                  <button type="button" class="f-pill ${state.hwPhotoMode === 'macro' ? 'is-active' : ''}" data-photo-mode="macro">${state.lang === 'zh' ? '微距滑键' : 'Macro switch'}</button>
+                  <button type="button" class="f-pill ${state.hwPhotoMode === 'closed' ? 'is-active' : ''}" data-photo-mode="closed">${state.lang === 'zh' ? '合盖休眠' : 'Lid closed'}</button>
                 </div>
               </div>
-            `).join('')}
-          </div>
-        </section>
+              <div class="hw-frame is-${state.hwPhotoMode}">
+                <img src="${stageSrc}" alt="">
+                ${state.hwPhotoMode !== 'mounted' && selDev.finish !== 'silver' ? `
+                  <span class="hw-caption">${state.lang === 'zh' ? '银色机身结构特写示意' : 'Silver shell detail view'}</span>
+                ` : ''}
+              </div>
+            </div>
 
-        <section class="card-box">
-          <div class="cb-head">
-            <div>
-              <h2>${state.lang === 'zh' ? '团队隐私与防监控围栏' : 'Anti-Surveillance Privacy Guardrails'}</h2>
-              <p>${state.lang === 'zh' ? '核心底线由硬件与协议层强制锁定，管理员亦不可关闭。' : 'Core boundaries are protocol-locked and cannot be disabled by admins.'}</p>
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <h3 style="font-size:14px;font-weight:600;">${state.lang === 'zh' ? '硬件参数与物理状态' : 'Hardware Controls'}</h3>
+              <div class="prop-list">
+                <div class="prop-row">
+                  <span>${state.lang === 'zh' ? '部署类型' : 'Assignment'}</span>
+                  <span>${selDev.kind === 'shared' ? (state.lang === 'zh' ? '公共会议室设备（全员共用）' : 'Shared conference room') : (state.lang === 'zh' ? '成员个人设备' : 'Personal MacBook Air')}</span>
+                </div>
+                <div class="prop-row">
+                  <span>${state.lang === 'zh' ? '供电与连接' : 'Power & interface'}</span>
+                  <span>${state.lang === 'zh' ? 'USB-C 取电 · 无内置电池' : 'USB-C bus-powered · No battery'}</span>
+                </div>
+                <div class="prop-row">
+                  <span>${state.lang === 'zh' ? '侧边机械静音滑键' : 'Physical mute switch'}</span>
+                  <button type="button" class="btn btn-default btn-sm" id="btn-dev-mute">
+                    ${isMuted ? (state.lang === 'zh' ? '当前已静音（点击推回）' : 'Muted (Click to open)') : (state.lang === 'zh' ? '拨下物理静音（露橙标）' : 'Slide to mute')}
+                  </button>
+                </div>
+                <div class="prop-row">
+                  <span>${state.lang === 'zh' ? '合盖休眠继续待机' : 'Lid-closed standby'}</span>
+                  <button type="button" class="switch" role="switch" aria-checked="${selDev.lidStandby}" id="btn-dev-lid"></button>
+                </div>
+              </div>
             </div>
           </div>
-
-          <div>
-            ${state.policies.map((p) => `
-              <div class="guardrail-row">
-                <div>
-                  <div class="gr-title">
-                    <span>${esc(pick(p.title))}</span>
-                    ${p.locked ? `<span class="pill-tag pill-neutral">${ICONS.lock} ${state.lang === 'zh' ? '系统锁死' : 'Locked'}</span>` : ''}
-                  </div>
-                  <p class="gr-desc">${esc(pick(p.desc))}</p>
-                </div>
-                <button type="button" class="mac-switch" role="switch" aria-checked="${p.enabled}" ${p.locked ? 'disabled' : ''} data-toggle-policy="${p.id}"></button>
-              </div>
-            `).join('')}
-          </div>
-        </section>
+        </div>
       </div>
     `;
   }
 
   /* =====================================================================
-   * RENDER DISPATCH & INTERACTION WIRING
+   * ADMIN VIEW 3: INTEGRATIONS, CONFIRMATION RULE & PLAN
+   * ===================================================================== */
+  function renderAdminWorkspaceView() {
+    const activeSeats = state.members.filter((m) => m.status !== 'paused').length;
+
+    return `
+      <div class="pane-bar">
+        <span class="pb-title">${t('navWorkspace')}</span>
+        <span class="pb-meta">${state.lang === 'zh'
+          ? `假设方案测算：${state.devices.length} 台硬件 ($79/台) + ${activeSeats} 个席位 ($12/人/月)`
+          : `Concept plan: ${state.devices.length} Bars ($79 ea) + ${activeSeats} seats ($12/mo)`}</span>
+      </div>
+
+      <div class="scroll-y">
+        <div class="page-wrap">
+          <div class="two-col-section">
+            <!-- Left: Tool Connectors + Team Confirmation Rule -->
+            <div style="display:flex;flex-direction:column;gap:22px;">
+              <div>
+                <h2 style="font-size:14.5px;font-weight:610;margin-bottom:10px;">${state.lang === 'zh' ? '已连接的工作流与接口' : 'Connected Tools & MCP'}</h2>
+                <div class="setting-list">
+                  ${state.integrations.map((tool) => `
+                    <div class="setting-row">
+                      <div class="sr-left">
+                        <span class="tool-mark">${TOOL_ICONS[tool.id] || ICONS.sliders}</span>
+                        <div>
+                          <div class="sr-title">
+                            <span>${esc(tool.name)}</span>
+                            <span class="tag tag-neutral" style="font-family:var(--mono);">${esc(tool.target)}</span>
+                          </div>
+                          <p class="sr-desc">${esc(pick(tool.desc))}</p>
+                        </div>
+                      </div>
+                      <button type="button" class="switch" role="switch" aria-checked="${tool.enabled}" data-toggle-tool="${tool.id}"></button>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div>
+                <h2 style="font-size:14.5px;font-weight:610;margin-bottom:8px;">${state.lang === 'zh' ? '记录归档确认规则' : 'Team Confirmation Rule'}</h2>
+                <div class="radio-stack">
+                  <button type="button" class="radio-row ${state.confirmPolicy === 'all' ? 'is-selected' : ''}" data-confirm-policy="all">
+                    <div>
+                      <div class="rr-title">${state.lang === 'zh' ? '需对话在场所有成员各自确认（高隐私）' : 'Require every present participant to confirm'}</div>
+                      <p class="rr-desc">${state.lang === 'zh' ? '任一在场人未点确认前，记录仅留在双方收件箱，不进入团队记忆。' : 'Stays in participants’ Inboxes until everyone present confirms.'}</p>
+                    </div>
+                    <span class="rr-dot"></span>
+                  </button>
+                  <button type="button" class="radio-row ${state.confirmPolicy === 'any' ? 'is-selected' : ''}" data-confirm-policy="any">
+                    <div>
+                      <div class="rr-title">${state.lang === 'zh' ? '任一在场成员确认即可归档（高效率）' : 'Any 1 present participant can confirm & share'}</div>
+                      <p class="rr-desc">${state.lang === 'zh' ? '适合高频快节奏小团队；其他在场人仍可随时撤回或删除记录。' : 'Faster sharing; any participant can still delete the note anytime.'}</p>
+                    </div>
+                    <span class="rr-dot"></span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Privacy Boundaries -->
+            <div>
+              <h2 style="font-size:14.5px;font-weight:610;margin-bottom:10px;">${state.lang === 'zh' ? '团队隐私与访问边界' : 'Privacy & Access Boundaries'}</h2>
+              <div class="setting-list">
+                ${state.rules.map((r) => `
+                  <div class="setting-row">
+                    <div>
+                      <div class="sr-title">
+                        <span>${esc(pick(r.title))}</span>
+                        ${r.locked ? `<span class="tag tag-neutral">${ICONS.lock} ${state.lang === 'zh' ? '默认锁定' : 'Locked'}</span>` : ''}
+                      </div>
+                      <p class="sr-desc">${esc(pick(r.desc))}</p>
+                    </div>
+                    <button type="button" class="switch" role="switch" aria-checked="${r.enabled}" ${r.locked ? 'disabled' : ''} data-toggle-rule="${r.id}"></button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  /* =====================================================================
+   * RENDER DISPATCH & EVENT BINDINGS
    * ===================================================================== */
   function renderCurrentView() {
     const root = $('#view-container');
-    if (state.roleMode === 'employee') {
-      if (state.activeTab === 'today') {
-        root.innerHTML = renderEmployeeTodayView();
-        bindMemoryEvents(root);
-      } else if (state.activeTab === 'my-bar') {
-        root.innerHTML = renderEmployeeBarView();
-        bindEmployeeBarEvents(root);
-      } else {
-        root.innerHTML = renderEmployeeAgentView();
-        bindAgentEvents(root);
-      }
+    if (state.activeTab === 'inbox') {
+      root.innerHTML = renderNotesSplitView('inbox');
+      bindNotesEvents(root, 'inbox');
+    } else if (state.activeTab === 'memory') {
+      root.innerHTML = renderNotesSplitView('memory');
+      bindNotesEvents(root, 'memory');
+    } else if (state.activeTab === 'my-voice') {
+      root.innerHTML = renderMyVoiceView();
+      bindMyVoiceEvents(root);
+    } else if (state.activeTab === 'agent') {
+      root.innerHTML = renderAgentView();
+      bindAgentEvents(root);
+    } else if (state.activeTab === 'members') {
+      root.innerHTML = renderAdminMembersView();
+      bindAdminMembersEvents(root);
+    } else if (state.activeTab === 'devices') {
+      root.innerHTML = renderAdminDevicesView();
+      bindAdminDevicesEvents(root);
     } else {
-      if (state.activeTab === 'circle') {
-        root.innerHTML = renderAdminCircleView();
-        bindAdminCircleEvents(root);
-      } else if (state.activeTab === 'team-flow') {
-        root.innerHTML = renderAdminFlowView();
-        bindMemoryEvents(root);
-      } else {
-        root.innerHTML = renderAdminConnectionsView();
-        bindConnectionsEvents(root);
-      }
+      root.innerHTML = renderAdminWorkspaceView();
+      bindAdminWorkspaceEvents(root);
     }
   }
 
@@ -1186,36 +1338,99 @@
     renderCurrentView();
   }
 
-  function bindMemoryEvents(root) {
-    const emp = currentEmployee();
-
-    $$('[data-vis]', root).forEach((b) => {
-      b.addEventListener('click', () => {
-        setEmployeeVisibility(emp, b.dataset.vis, true);
-        if (b.dataset.vis === 'self') showPrivacyBanner('peer');
-      });
+  function bindNotesEvents(root, mode) {
+    $('#quick-switch-role', root)?.addEventListener('click', () => {
+      if (isAdmin()) switchAccount('leo', 'inbox');
+      else switchAccount('admin', 'members');
     });
 
-    $$('[data-dec-filter]', root).forEach((b) => {
+    $$('[data-mem-filter]', root).forEach((b) => {
       b.addEventListener('click', () => {
         stopQuotePlayback();
-        state.decFilter = b.dataset.decFilter;
+        state.memoryFilter = b.dataset.memFilter;
         renderCurrentView();
       });
     });
 
-    $$('[data-select-dec]', root).forEach((b) => {
+    const sInput = $('#mem-search-input', root);
+    if (sInput) {
+      sInput.addEventListener('input', (e) => {
+        state.memorySearch = e.target.value;
+        const pos = e.target.selectionStart;
+        renderCurrentView();
+        const next = $('#mem-search-input');
+        if (next) { next.focus(); next.setSelectionRange(pos, pos); }
+      });
+    }
+
+    $$('[data-pick-note]', root).forEach((b) => {
       b.addEventListener('click', () => {
         stopQuotePlayback();
-        state.selectedDecisionId = b.dataset.selectDec;
+        if (mode === 'inbox') state.selectedInboxId = b.dataset.pickNote;
+        else state.selectedMemoryId = b.dataset.pickNote;
         renderCurrentView();
       });
     });
 
-    $$('[data-confirm-part]', root).forEach((b) => {
+    $$('[data-jump-memory]', root).forEach((b) => {
       b.addEventListener('click', () => {
-        const [did, mid] = b.dataset.confirmPart.split(':');
-        toggleConfirm(did, mid, false);
+        stopQuotePlayback();
+        state.selectedMemoryId = b.dataset.jumpMemory;
+        state.activeTab = 'memory';
+        renderAll();
+      });
+    });
+
+    $$('[data-confirm-self]', root).forEach((b) => {
+      b.addEventListener('click', () => confirmForMember(b.dataset.confirmSelf, state.currentAccountId));
+    });
+
+    $$('[data-confirm-and-agent]', root).forEach((b) => {
+      b.addEventListener('click', () => {
+        const decId = b.dataset.confirmAndAgent;
+        confirmForMember(decId, state.currentAccountId, true);
+        buildAgentDraft('client-email');
+        state.activeTab = 'agent';
+        renderAll();
+      });
+    });
+
+    $('#btn-nudge-peer', root)?.addEventListener('click', () => {
+      showToast(state.lang === 'zh' ? '已向对方发送待确认提醒' : 'Confirmation reminder sent');
+    });
+
+    $$('[data-ask-agent-note]', root).forEach((b) => {
+      b.addEventListener('click', () => {
+        const decId = b.dataset.askAgentNote;
+        buildAgentDraft(decId === 'dec-silver' ? 'linear-task' : 'client-email');
+        state.activeTab = 'agent';
+        renderAll();
+      });
+    });
+
+    $$('[data-toggle-task]', root).forEach((b) => {
+      b.addEventListener('click', () => {
+        const [did, tid] = b.dataset.toggleTask.split(':');
+        const dec = state.decisions.find((d) => d.id === did);
+        const task = dec?.tasks.find((x) => x.id === tid);
+        if (task) { task.done = !task.done; renderCurrentView(); }
+      });
+    });
+
+    $$('[data-assign-task]', root).forEach((sel) => {
+      sel.addEventListener('change', (e) => {
+        const mid = e.target.value;
+        if (!mid) return;
+        const [did, tid] = sel.dataset.assignTask.split(':');
+        const dec = state.decisions.find((d) => d.id === did);
+        const task = dec?.tasks.find((x) => x.id === tid);
+        const m = memberById(mid);
+        if (dec && task && m) {
+          task.ownerId = mid;
+          dec.status = 'synced';
+          showToast(state.lang === 'zh' ? `已指派给 ${m.name} 并同步至 Linear` : `Assigned to ${m.name} & synced to Linear`);
+          renderAll();
+        }
       });
     });
 
@@ -1227,33 +1442,8 @@
       });
     });
 
-    $$('[data-assign-owner]', root).forEach((sel) => {
-      sel.addEventListener('change', (e) => {
-        const mid = e.target.value;
-        if (!mid) return;
-        const dec = state.decisions.find((d) => d.id === sel.dataset.assignOwner);
-        const m = memberById(mid);
-        if (!dec || !m) return;
-        dec.ownerId = mid;
-        dec.status = 'synced';
-        showToast(state.lang === 'zh' ? `已指派给 ${m.name} 并推送至 Linear` : `Assigned to ${m.name} & pushed to Linear`);
-        renderAll();
-      });
-    });
-
-    $$('[data-inline-agent]', root).forEach((b) => {
-      b.addEventListener('click', () => {
-        const [did, preset] = b.dataset.inlineAgent.split(':');
-        state.inlineAgentDecId = did;
-        computeAgentPreset(preset);
-        renderCurrentView();
-      });
-    });
-
-    $('#inline-agent-send', root)?.addEventListener('click', () => {
-      state.agentApproved = true;
-      renderCurrentView();
-      showToast(state.lang === 'zh' ? '已发送草稿并归档记录' : 'Sent & archived');
+    $$('[data-switch-present]', root).forEach((b) => {
+      b.addEventListener('click', () => switchAccount(b.dataset.switchPresent, 'memory'));
     });
 
     $$('[data-delete-dec]', root).forEach((b) => {
@@ -1261,57 +1451,52 @@
         const idx = state.decisions.findIndex((d) => d.id === b.dataset.deleteDec);
         if (idx === -1) return;
         lastDeletedDecision = { item: state.decisions.splice(idx, 1)[0], idx };
-        state.selectedDecisionId = state.decisions[0]?.id || null;
         renderAll();
-        showToast(state.lang === 'zh' ? '已销毁该段记录与原声' : 'Note & source clip destroyed', t('undo'), () => {
+        showToast(state.lang === 'zh' ? '已删除该条记录与关联原声' : 'Note & audio deleted', t('undo'), () => {
           if (lastDeletedDecision) {
             state.decisions.splice(lastDeletedDecision.idx, 0, lastDeletedDecision.item);
-            state.selectedDecisionId = lastDeletedDecision.item.id;
             lastDeletedDecision = null;
             renderAll();
           }
         });
       });
     });
-
-    $('#btn-demo-switch-listener', root)?.addEventListener('click', () => {
-      state.currentEmployeeId = 'maya';
-      switchRole('employee', 'today');
-    });
-
-    $('#btn-compare-emp-today', root)?.addEventListener('click', () => {
-      state.currentEmployeeId = 'leo';
-      switchRole('employee', 'today');
-    });
   }
 
-  function bindEmployeeBarEvents(root) {
-    const emp = currentEmployee();
-    $$('[data-stage-view]', root).forEach((b) => {
-      b.addEventListener('click', () => {
-        state.hwStageView = b.dataset.stageView;
-        renderCurrentView();
-      });
-    });
-    $('#btn-stage-mute', root)?.addEventListener('click', () => {
-      emp.barState = emp.barState === 'muted' ? 'online' : 'muted';
-      playSwitchClick(emp.barState === 'muted');
-      renderAll();
-    });
-    $('#emp-lid-switch', root)?.addEventListener('click', () => {
-      emp.lidStandby = !emp.lidStandby;
-      renderCurrentView();
-    });
+  function bindMyVoiceEvents(root) {
+    const me = signedInMember();
+    const myDev = me.deviceId ? deviceById(me.deviceId) : null;
+
     $$('[data-pick-vis]', root).forEach((b) => {
       b.addEventListener('click', () => {
-        setEmployeeVisibility(emp, b.dataset.pickVis, true);
-        if (b.dataset.pickVis === 'self') showPrivacyBanner('peer');
+        me.visibility = b.dataset.pickVis;
+        if (me.visibility === 'self') showGateBanner('peer');
+        else showToast(state.lang === 'zh' ? '已更新声纹识别范围' : 'Updated recognition scope');
+        renderAll();
       });
     });
-    $('#emp-reenroll-btn', root)?.addEventListener('click', () => openEnrollModal(emp.id));
-    $('#emp-test-peer-banner', root)?.addEventListener('click', () => {
-      if (emp.visibility === 'team') showDecisionBanner('dec-launch');
-      else showPrivacyBanner('peer');
+
+    $$('[data-photo-mode]', root).forEach((b) => {
+      b.addEventListener('click', () => { state.hwPhotoMode = b.dataset.photoMode; renderCurrentView(); });
+    });
+
+    $('#btn-toggle-my-mute', root)?.addEventListener('click', () => {
+      if (!myDev) return;
+      myDev.state = myDev.state === 'muted' ? 'online' : 'muted';
+      playSwitchClick(myDev.state === 'muted');
+      renderAll();
+    });
+
+    $('#btn-toggle-my-lid', root)?.addEventListener('click', () => {
+      if (!myDev) return;
+      myDev.lidStandby = !myDev.lidStandby;
+      renderCurrentView();
+    });
+
+    $('#btn-self-recalibrate', root)?.addEventListener('click', () => openEnrollModal(me.id, 'live'));
+    $('#btn-sim-peer-huddle', root)?.addEventListener('click', () => {
+      if (me.visibility === 'team') showDraftBanner('dec-launch');
+      else showGateBanner('peer');
     });
   }
 
@@ -1320,99 +1505,171 @@
       e.preventDefault();
       const val = $('#agent-input', root).value.trim();
       if (!val) return;
+      const ref = sharedMemoryNotes()[0] || state.decisions[0];
       state.agentPreset = null;
-      state.agentApproved = false;
-      const dec = state.decisions[0];
-      state.agentResult = {
-        channel: state.lang === 'zh' ? 'MCP 草稿' : 'MCP Draft',
-        citation: state.lang === 'zh' ? `引用决定：${pick(dec.title)}` : `Cited: ${pick(dec.title)}`,
+      state.agentSent = false;
+      state.agentDraft = {
+        source: state.lang === 'zh' ? `引用团队记忆：${pick(ref.title)}` : `Cited Team Memory: ${pick(ref.title)}`,
+        target: 'MCP · Workspace Agent',
         body: state.lang === 'zh'
-          ? `已根据指令「${val}」结合已确认口头决定生成：\n\n• 事项：${pick(dec.title)}\n• 负责人：${memberById(dec.ownerId)?.name || '待认领'} · 截止：${pick(dec.due)}`
-          : `Draft for "${val}":\n\n• Decision: ${pick(dec.title)}\n• Owner: ${memberById(dec.ownerId)?.name || 'Unassigned'} · Due: ${pick(dec.due)}`
+          ? `已结合已确认的团队记忆处理指令「${val}」：\n\n• 关联结论：${pick(ref.title)}\n• 当前摘要：${pick(ref.summary)}`
+          : `Processed "${val}" using confirmed Team Memory:\n\n• Decision: ${pick(ref.title)}\n• Summary: ${pick(ref.summary)}`
       };
       renderCurrentView();
     });
+
     $$('[data-agent-preset]', root).forEach((b) => {
       b.addEventListener('click', () => {
-        computeAgentPreset(b.dataset.agentPreset);
+        buildAgentDraft(b.dataset.agentPreset);
         renderCurrentView();
       });
     });
-    $('#agent-approve-btn', root)?.addEventListener('click', () => {
-      state.agentApproved = true;
+
+    $('#btn-agent-send', root)?.addEventListener('click', () => {
+      state.agentSent = true;
       renderCurrentView();
-      showToast(state.lang === 'zh' ? '已发出并归档' : 'Sent & logged');
+      showToast(state.lang === 'zh' ? '已执行并写入记录' : 'Executed & logged');
     });
   }
 
-  function bindAdminCircleEvents(root) {
-    const input = $('#vp-search-input', root);
+  function bindAdminMembersEvents(root) {
+    $('#top-add-member', root)?.addEventListener('click', () => openEnrollModal(null, 'invite'));
+
+    $$('[data-m-filter]', root).forEach((b) => {
+      b.addEventListener('click', () => { state.memberFilter = b.dataset.mFilter; renderCurrentView(); });
+    });
+
+    const input = $('#member-search-input', root);
     if (input) {
       input.addEventListener('input', (e) => {
-        state.vpSearch = e.target.value;
+        state.memberSearch = e.target.value;
         const pos = e.target.selectionStart;
         renderCurrentView();
-        const next = $('#vp-search-input');
+        const next = $('#member-search-input');
         if (next) { next.focus(); next.setSelectionRange(pos, pos); }
       });
     }
-    $$('[data-vp-filter]', root).forEach((b) => {
-      b.addEventListener('click', () => { state.vpFilter = b.dataset.vpFilter; renderCurrentView(); });
+
+    $$('[data-select-member]', root).forEach((tr) => {
+      tr.addEventListener('click', () => { state.selectedMemberId = tr.dataset.selectMember; renderCurrentView(); });
     });
-    $$('[data-select-seat]', root).forEach((row) => {
-      row.addEventListener('click', () => { state.selectedSeatId = row.dataset.selectSeat; renderCurrentView(); });
-    });
+
     $$('[data-toggle-member]', root).forEach((sw) => {
       sw.addEventListener('click', () => {
         const m = memberById(sw.dataset.toggleMember);
         if (!m) return;
-        m.active = !m.active;
-        showToast(state.lang === 'zh' ? `${m.name} 声纹已${m.active ? '启用' : '暂停'}` : `${m.name} ${m.active ? 'enabled' : 'paused'}`);
+        m.status = m.status === 'enrolled' ? 'paused' : 'enrolled';
+        showToast(state.lang === 'zh'
+          ? `${m.name} 席位已${m.status === 'enrolled' ? '启用' : '停用'}`
+          : `${m.name} ${m.status === 'enrolled' ? 'enabled' : 'paused'}`);
         renderAll();
       });
     });
-    $$('[data-jump-emp]', root).forEach((b) => {
-      b.addEventListener('click', () => {
-        state.currentEmployeeId = b.dataset.jumpEmp;
-        switchRole('employee', 'my-bar');
-      });
+
+    $$('[data-complete-invite]', root).forEach((b) => {
+      b.addEventListener('click', () => openEnrollModal(b.dataset.completeInvite, 'live'));
     });
-    $$('[data-reenroll-seat]', root).forEach((b) => {
-      b.addEventListener('click', () => openEnrollModal(b.dataset.reenrollSeat));
+
+    $$('[data-calibrate-member]', root).forEach((b) => {
+      b.addEventListener('click', () => openEnrollModal(b.dataset.calibrateMember, 'live'));
     });
-    $$('[data-delete-member]', root).forEach((b) => {
-      b.addEventListener('click', () => openDeleteModal(b.dataset.deleteMember));
+
+    $$('[data-remove-member]', root).forEach((b) => {
+      b.addEventListener('click', () => openDeleteModal(b.dataset.removeMember));
+    });
+
+    $$('[data-impersonate]', root).forEach((b) => {
+      b.addEventListener('click', () => switchAccount(b.dataset.impersonate, 'my-voice'));
     });
   }
 
-  function bindConnectionsEvents(root) {
+  function bindAdminDevicesEvents(root) {
+    $$('[data-pick-dev]', root).forEach((b) => {
+      b.addEventListener('click', () => { state.selectedDeviceId = b.dataset.pickDev; renderCurrentView(); });
+    });
+
+    $$('[data-photo-mode]', root).forEach((b) => {
+      b.addEventListener('click', () => { state.hwPhotoMode = b.dataset.photoMode; renderCurrentView(); });
+    });
+
+    $('#btn-sim-visitor', root)?.addEventListener('click', () => {
+      state.multiBarSync = false;
+      state.visitorGateActive = true;
+      state.droppedUnmatchedToday += 1;
+      renderAll();
+      showGateBanner('visitor');
+    });
+
+    $('#btn-sim-sync', root)?.addEventListener('click', () => {
+      state.multiBarSync = !state.multiBarSync;
+      state.visitorGateActive = false;
+      renderAll();
+    });
+
+    $('#btn-dev-mute', root)?.addEventListener('click', () => {
+      const dev = deviceById(state.selectedDeviceId);
+      if (!dev) return;
+      dev.state = dev.state === 'muted' ? 'online' : 'muted';
+      playSwitchClick(dev.state === 'muted');
+      renderAll();
+    });
+
+    $('#btn-dev-lid', root)?.addEventListener('click', () => {
+      const dev = deviceById(state.selectedDeviceId);
+      if (!dev) return;
+      dev.lidStandby = !dev.lidStandby;
+      renderCurrentView();
+    });
+  }
+
+  function bindAdminWorkspaceEvents(root) {
     $$('[data-toggle-tool]', root).forEach((b) => {
       b.addEventListener('click', () => {
         const tool = state.integrations.find((x) => x.id === b.dataset.toggleTool);
         if (tool) { tool.enabled = !tool.enabled; renderCurrentView(); }
       });
     });
-    $$('[data-toggle-policy]', root).forEach((b) => {
+
+    $$('[data-confirm-policy]', root).forEach((b) => {
       b.addEventListener('click', () => {
-        const p = state.policies.find((x) => x.id === b.dataset.togglePolicy);
-        if (p && !p.locked) { p.enabled = !p.enabled; renderCurrentView(); }
+        state.confirmPolicy = b.dataset.confirmPolicy;
+        showToast(state.lang === 'zh' ? '已更新团队确认规则' : 'Updated confirmation policy');
+        renderCurrentView();
+      });
+    });
+
+    $$('[data-toggle-rule]', root).forEach((b) => {
+      b.addEventListener('click', () => {
+        const r = state.rules.find((x) => x.id === b.dataset.toggleRule);
+        if (r && !r.locked) { r.enabled = !r.enabled; renderCurrentView(); }
       });
     });
   }
 
-  /* ---------- Core Helpers ---------- */
-  function toggleConfirm(decId, memberId, fromBanner) {
+  /* ---------- Core Logic Actions ---------- */
+  function confirmForMember(decId, memberId, forceArchive = false) {
     const dec = state.decisions.find((d) => d.id === decId);
     if (!dec) return;
     const part = dec.participants.find((p) => p.memberId === memberId);
-    if (!part) return;
-    part.confirmed = !part.confirmed;
-    if (dec.participants.every((p) => p.confirmed)) {
+    if (part) part.confirmed = true;
+
+    const shouldArchive = forceArchive || (
+      state.confirmPolicy === 'any'
+        ? dec.participants.some((p) => p.confirmed)
+        : dec.participants.every((p) => p.confirmed)
+    );
+
+    if (shouldArchive) {
       dec.status = 'synced';
-      showToast(state.lang === 'zh' ? '双方已确认，已自动推送至 Linear / Notion / Slack' : 'Confirmed & pushed to Linear, Notion, and Slack');
+      state.selectedMemoryId = dec.id;
+      showToast(state.lang === 'zh' ? '已确认归档至团队记忆，并同步至 Linear / Notion / Slack' : 'Archived to Team Memory & synced to tools');
+      if (state.activeTab === 'inbox' && inboxNotesForCurrentAccount().length === 0) {
+        state.activeTab = 'memory';
+      }
+    } else {
+      showToast(state.lang === 'zh' ? '已记录你的确认，等待另一位在场成员确认' : 'Confirmed—waiting for other participant');
     }
     renderAll();
-    if (fromBanner) showDecisionBanner(decId);
   }
 
   function stopQuotePlayback() {
@@ -1437,79 +1694,112 @@
         const bars = $$('span', wave);
         bars.forEach((b, i) => b.classList.toggle('is-played', (i / bars.length) <= quotePlayPct));
       }
-      if (timeEl && dec) timeEl.textContent = formatClipTime(dec.quoteDuration, quotePlayPct);
+      if (timeEl && dec) timeEl.textContent = formatClipTime(dec.clipDuration, quotePlayPct);
     }, 140);
   }
 
-  function computeAgentPreset(presetId) {
+  function buildAgentDraft(presetId) {
+    const launchSynced = state.decisions.find((d) => d.id === 'dec-launch')?.status === 'synced';
     const map = {
       'client-email': {
         zh: {
-          channel: '邮件草稿 · Apple Mail / Gmail',
-          citation: '引用已确认讨论：上线日期顺延至 12 月 10 日（Maya & Leo · 14:19）',
-          body: 'Hi 各位，\n\n刚与工程侧对齐，为留出完整一周完成最终回归与固件压测，我们将目标上线日由 12 月 3 日顺延至 12 月 10 日。Leo 已同步更新 Linear 里程碑（RUT-48）与发布排期。\n\n如有外部节奏需要协同调整，随时告诉我。\n— Maya'
+          source: launchSynced
+            ? '引用团队记忆：上线日期顺延至 12 月 10 日（Maya、Leo 已确认）'
+            : '引用团队记忆：周五首轮测试采用银色样机（提示：12/10 延期草稿尚未在收件箱确认）',
+          target: '邮件草稿 · Mail',
+          body: launchSynced
+            ? 'Hi 各位，\n\n刚与工程团队对齐，为留出完整一周完成最终回归测试，我们将上线日期由 12 月 3 日调整至 12 月 10 日。Linear 里程碑（RUT-48）及相关排期已同步更新。\n\n如有外部协作节奏需要调整请随时告知。\n— Maya'
+            : 'Hi 测试组同事，\n\n本周五首轮用户测试我们将使用银色款样机，配套固件包将于周四中午前由 Leo 同步发出。\n\n（注：如需引用刚讨论的「12 月 10 日上线延期」，请先由 Leo 在收件箱完成确认归档。）'
         },
         en: {
-          channel: 'Email Draft · Apple Mail / Gmail',
-          citation: 'Cited: Move target launch to Dec 10 (Maya & Leo · 14:19)',
-          body: 'Hi team,\n\nAfter syncing with engineering, we are moving our target launch from Dec 3 to Dec 10 to give final regression testing a clean week. Leo has updated Linear milestone RUT-48 and the release calendar.\n\nLet me know if any external schedules need adjusting.\n— Maya'
+          source: launchSynced
+            ? 'Cited Team Memory: Move launch to Dec 10 (Confirmed by Maya & Leo)'
+            : 'Cited Team Memory: Friday Silver unit test (Note: Dec 10 draft still unconfirmed in Inbox)',
+          target: 'Email Draft · Mail',
+          body: launchSynced
+            ? 'Hi everyone,\n\nAfter syncing with engineering, we are moving our target launch from Dec 3 to Dec 10 to reserve a full week for regression testing. Linear milestone RUT-48 has been updated.\n\n— Maya'
+            : 'Hi team,\n\nWe will bring the Silver unit to Friday’s user test; Leo will share the firmware build by Thursday noon.\n\n(Note: Confirm the Dec 10 launch shift in Inbox first to expose it to MCP Agents.)'
         }
       },
       'linear-task': {
         zh: {
-          channel: '任务单草稿 · Linear',
-          citation: '引用已归档决定：周五首轮测试采用银色样机（Maya & Leo）',
-          body: '[RUT-54] 交付周五银色样机用户测试固件\n负责人：Leo Park · 截止：周四 12:00\n上下文：硬件评审选定银色阳极氧化铝机身，周四中午前同步测试包。'
+          source: '引用团队记忆：周五首轮用户测试采用银色样机（周二 10:42）',
+          target: 'Linear · RUT-54',
+          body: '标题：准备周五银色样机用户测试固件\n负责人：Leo Park · 截止时间：周四 12:00\n背景：设计评审确认首轮外部测试统一使用银色机身，需提前完成固件打包与回归。'
         },
         en: {
-          channel: 'Issue Draft · Linear',
-          citation: 'Cited: Use Silver prototype for Friday test (Maya & Leo)',
-          body: '[RUT-54] Ship Silver prototype firmware build\nOwner: Leo Park · Due: Thu 12:00\nContext: Hardware review selected the Silver shell for Friday’s user test.'
+          source: 'Cited Team Memory: Use Silver unit for Friday test (Tue 10:42)',
+          target: 'Linear · RUT-54',
+          body: 'Title: Prepare Silver prototype test firmware\nAssignee: Leo Park · Due: Thu 12:00\nContext: Design review selected Silver for Friday’s external test session.'
         }
       },
       'why-silver': {
         zh: {
-          channel: '记忆回溯 · MCP',
-          citation: '命中周二硬件评审记录（10:42）',
-          body: '对比四款阳极氧化铝配色后，银色款与 MacBook Air 侧边铝金属机身视觉一体感最强，且 Leo 可在周四中午前优先交付银色测试包（已归档至 Linear RUT-42）。'
+          source: '检索团队记忆：周二 10:42 设计评审',
+          target: '知识问答 · MCP',
+          body: '周二设计评审（Maya、Leo 在场）对比四款阳极氧化铝外壳后，认为银色款与常见银色 MacBook Air 侧边视觉过渡最自然，且周四中午前可率先备妥测试包（关联单号 Linear RUT-42）。'
         },
         en: {
-          channel: 'Context Lookup · MCP',
-          citation: 'Matched Tuesday Hardware Review (10:42)',
-          body: 'Silver blended most seamlessly into the MacBook Air aluminum edge and Leo could deliver the Silver firmware build by Thursday noon (logged in Linear RUT-42).'
+          source: 'Matched Team Memory: Tue 10:42 Design Review',
+          target: 'Q&A · MCP',
+          body: 'During Tuesday’s design review, Maya and Leo compared all four anodized shells and chose Silver because it blended most seamlessly with Silver MacBook Air units (Linear RUT-42).'
         }
       }
     };
-    const chosen = map[presetId]?.[state.lang];
-    if (!chosen) return;
+    const item = map[presetId]?.[state.lang];
+    if (!item) return;
     state.agentPreset = presetId;
-    state.agentApproved = false;
-    state.agentResult = chosen;
+    state.agentSent = false;
+    state.agentDraft = item;
   }
 
-  /* ---------- Enrollment & Delete Sheet Modals ---------- */
-  function openEnrollModal(memberId = null) {
+  /* ---------- Invite / Live Calibration Modal ---------- */
+  function syncEnrollModalMode() {
+    const isInvite = state.enrollMode === 'invite';
+    $$('#enroll-mode-tabs .sm-tab').forEach((b) => b.classList.toggle('is-active', b.dataset.enrollMode === state.enrollMode));
+    $('#enroll-invite-box').hidden = !isInvite;
+    $('#voice-capture-box').hidden = isInvite;
+
+    if (isInvite) {
+      $('#enroll-save').disabled = false;
+      $('#enroll-save').textContent = state.lang === 'zh' ? '发送录入邀请' : 'Send invite';
+    } else {
+      $('#enroll-save').disabled = !sampledVoiceReady;
+      $('#enroll-save').textContent = state.lang === 'zh' ? '完成声纹绑定' : 'Save voiceprint';
+    }
+  }
+
+  function openEnrollModal(memberId = null, mode = 'invite') {
     reenrollMemberId = memberId;
+    state.enrollMode = memberId ? 'live' : mode;
     sampledVoiceReady = false;
     stopVoiceSampling();
     const m = memberId ? memberById(memberId) : null;
 
-    $('#enroll-modal-title').textContent = m ? `${t('enrollTitleReenroll')} · ${m.name}` : t('enrollTitle');
+    $('#enroll-mode-tabs').hidden = Boolean(m);
+    $('#enroll-modal-title').textContent = m
+      ? (state.lang === 'zh' ? `声纹校准 · ${m.name}` : `Calibrate · ${m.name}`)
+      : (state.lang === 'zh' ? '添加团队成员' : 'Add team member');
+    $('#enroll-modal-sub').textContent = m
+      ? (state.lang === 'zh' ? '由成员本人自然朗读一句短语完成声纹生成。' : 'Have the member read one phrase naturally to generate their voiceprint.')
+      : (state.lang === 'zh' ? '发送邀请让成员在本人电脑录入，或在当前 Mac 当面录入。' : 'Send an invite link or calibrate together on this Mac.');
+
     $('#enroll-name').value = m ? m.name : '';
     $('#enroll-role').value = m ? pick(m.role) : '';
     $('#enroll-email').value = m ? m.email : '';
     $('#enroll-name').disabled = Boolean(m);
 
-    const fin = m ? m.finish : 'silver';
-    $$('#enroll-finish-selector .finish-pill').forEach((c) => c.classList.toggle('is-selected', c.dataset.finish === fin));
+    const dev = m?.deviceId ? deviceById(m.deviceId) : null;
+    const fin = dev ? dev.finish : 'none';
+    $$('#enroll-finish-selector .finish-opt').forEach((c) => c.classList.toggle('is-selected', c.dataset.finish === fin));
 
     updateEnrollQuote(m ? m.name : '');
     const box = $('#voice-capture-box');
     box.dataset.state = 'idle';
     $('#vc-status-text').textContent = t('vcIdle');
     $('#btn-sample-label').textContent = t('vcStartBtn');
-    $('#enroll-save').disabled = true;
     $('#vc-wave').innerHTML = Array.from({ length: 28 }, () => '<span></span>').join('');
+    syncEnrollModalMode();
     $('#enroll-modal').hidden = false;
     if (!m) $('#enroll-name').focus();
   }
@@ -1541,19 +1831,19 @@
         ticks += 1;
         if (analyser && arr) analyser.getByteFrequencyData(arr);
         bars.forEach((bar, i) => {
-          const v = arr ? Math.max(5, Math.min(30, (arr[i % arr.length] / 255) * 34)) : 5 + Math.round(Math.random() * 24);
+          const v = arr ? Math.max(5, Math.min(26, (arr[i % arr.length] / 255) * 30)) : 5 + Math.round(Math.random() * 20);
           bar.style.height = `${v}px`;
         });
-        if (ticks >= 22) {
+        if (ticks >= 20) {
           stopVoiceSampling();
           sampledVoiceReady = true;
           box.dataset.state = 'done';
           $('#vc-status-text').textContent = t('vcDone');
           $('#btn-sample-label').textContent = t('vcResampleBtn');
           $('#enroll-save').disabled = false;
-          bars.forEach((bar, i) => { bar.style.height = `${9 + ((i * 17 + 5) % 18)}px`; });
+          bars.forEach((bar, i) => { bar.style.height = `${8 + ((i * 15 + 5) % 16)}px`; });
         }
-      }, 100);
+      }, 95);
     };
 
     if (useRealMic && navigator.mediaDevices?.getUserMedia) {
@@ -1568,7 +1858,7 @@
           run(analyser);
         })
         .catch(() => {
-          showToast(state.lang === 'zh' ? '未获取麦克风权限，已切换模拟采样' : 'Using simulated voice sample');
+          showToast(state.lang === 'zh' ? '未获取麦克风权限，已使用模拟采样' : 'Using simulated sample');
           run(null);
         });
     } else {
@@ -1577,23 +1867,31 @@
   }
 
   function saveEnrolledMember() {
-    if (!sampledVoiceReady) return;
-    const name = $('#enroll-name').value.trim() || (state.lang === 'zh' ? '新成员' : 'New Teammate');
-    const role = $('#enroll-role').value.trim() || (state.lang === 'zh' ? '产品研发' : 'Product');
+    const isInvite = state.enrollMode === 'invite' && !reenrollMemberId;
+    if (!isInvite && !sampledVoiceReady) return;
+
+    const name = $('#enroll-name').value.trim() || (state.lang === 'zh' ? '周宁' : ' Noah Zhou');
+    const role = $('#enroll-role').value.trim() || (state.lang === 'zh' ? '后端工程' : 'Backend Eng');
     const email = $('#enroll-email').value.trim() || `${name.toLowerCase().replace(/[^a-z0-9]/g, '') || 'member'}@northstar.co`;
-    const finish = $('#enroll-finish-selector .finish-pill.is-selected')?.dataset.finish || 'silver';
-    const bars = Array.from({ length: 12 }, () => 36 + Math.round(Math.random() * 58));
+    const finish = $('#enroll-finish-selector .finish-opt.is-selected')?.dataset.finish || 'none';
+    const bars = isInvite ? [] : Array.from({ length: 10 }, () => 38 + Math.round(Math.random() * 54));
+
+    let assignedDevId = null;
+    if (finish !== 'none') {
+      const existingDev = state.devices.find((d) => d.finish === finish);
+      if (existingDev) assignedDevId = existingDev.id;
+    }
 
     if (reenrollMemberId) {
       const m = memberById(reenrollMemberId);
       if (m) {
         m.role = { zh: role, en: role };
         m.email = email;
-        m.finish = finish;
+        m.status = 'enrolled';
         m.bars = bars;
-        m.active = true;
-        m.lastHeard = { zh: '刚刚校准', en: 'Just calibrated' };
-        showToast(state.lang === 'zh' ? `已更新 ${m.name} 的声纹` : `Updated ${m.name}’s voiceprint`);
+        if (assignedDevId) m.deviceId = assignedDevId;
+        m.lastHeard = { zh: '刚刚完成校准', en: 'Calibrated just now' };
+        showToast(state.lang === 'zh' ? `已完成 ${m.name} 的声纹校准` : `Calibrated ${m.name}’s voiceprint`);
       }
     } else {
       const initials = name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'NS';
@@ -1605,18 +1903,20 @@
         role: { zh: role, en: role },
         avatar: null,
         initials,
-        finish,
-        barState: 'online',
+        status: isInvite ? 'invited' : 'enrolled',
+        deviceId: assignedDevId,
         visibility: 'team',
-        requireConfirm: true,
-        lidStandby: true,
-        active: true,
-        lastHeard: { zh: '刚刚加入', en: 'Just enrolled' },
+        lastHeard: isInvite
+          ? { zh: '刚刚发送邀请 · 待本人录入', en: 'Invite sent · Pending' }
+          : { zh: '刚刚当面录入', en: 'Enrolled just now' },
         bars
       });
-      state.selectedSeatId = newId;
-      showToast(state.lang === 'zh' ? `${name} 已加入团队声纹圈` : `Added ${name} to voiceprint circle`);
+      state.selectedMemberId = newId;
+      showToast(isInvite
+        ? (state.lang === 'zh' ? `已向 ${name} 发送声纹录入邀请` : `Sent enrollment invite to ${name}`)
+        : (state.lang === 'zh' ? `已录入 ${name} 的声纹` : `Enrolled ${name}`));
     }
+
     $('#enroll-modal').hidden = true;
     renderAll();
   }
@@ -1625,7 +1925,7 @@
     const m = memberById(memberId);
     if (!m) return;
     pendingDeleteMemberId = memberId;
-    $('#delete-desc').textContent = state.lang === 'zh' ? `确认将 ${m.name} 移出声纹圈并销毁声纹吗？` : `Destroy ${m.name}’s voiceprint?`;
+    $('#delete-desc').textContent = state.lang === 'zh' ? `确定移除 ${m.name} 的席位并注销声纹吗？` : `Remove ${m.name}’s voiceprint?`;
     $('#delete-modal').hidden = false;
   }
 
@@ -1634,8 +1934,8 @@
     const idx = state.members.findIndex((m) => m.id === pendingDeleteMemberId);
     if (idx !== -1) {
       const removed = state.members.splice(idx, 1)[0];
-      if (state.selectedSeatId === removed.id) state.selectedSeatId = state.members[0]?.id || null;
-      showToast(state.lang === 'zh' ? `已销毁 ${removed.name} 的声纹` : `Destroyed ${removed.name}’s voiceprint`);
+      if (state.selectedMemberId === removed.id) state.selectedMemberId = state.members[0]?.id || null;
+      showToast(state.lang === 'zh' ? `已移除 ${removed.name}` : `Removed ${removed.name}`);
     }
     pendingDeleteMemberId = null;
     $('#delete-modal').hidden = true;
@@ -1648,70 +1948,115 @@
     $('#floating-card').hidden = true;
     $('#menubar-popover').hidden = true;
 
-    if (shot === 'scenePeerBlock') {
-      const leo = memberById('leo');
-      if (leo) { leo.active = true; leo.visibility = 'self'; }
-      state.currentEmployeeId = 'leo';
-      switchRole('employee', 'today');
-      showPrivacyBanner('peer');
-    } else if (shot === 'sceneAdminCircle') {
-      state.selectedSeatId = 'maya';
-      switchRole('admin', 'circle');
-    } else if (shot === 'sceneAdminLock') {
-      state.selectedDecisionId = 'dec-silver';
-      switchRole('admin', 'team-flow');
-    } else if (shot === 'sceneA') {
+    if (shot === 'sceneA') {
       const dec = state.decisions.find((d) => d.id === 'dec-launch');
       if (dec) {
         dec.status = 'pending';
         dec.participants[0].confirmed = true;
         dec.participants[1].confirmed = false;
-        state.selectedDecisionId = dec.id;
       }
-      state.currentEmployeeId = 'leo';
-      switchRole('employee', 'today');
-      showDecisionBanner('dec-launch');
+      state.selectedInboxId = 'dec-launch';
+      switchAccount('leo', 'inbox');
+      showDraftBanner('dec-launch');
+    } else if (shot === 'scenePeerBlock') {
+      const leo = memberById('leo');
+      if (leo) leo.visibility = 'self';
+      switchAccount('leo', 'my-voice');
+      showGateBanner('peer');
     } else if (shot === 'sceneC') {
-      state.currentEmployeeId = 'maya';
-      state.selectedDecisionId = 'dec-silver';
-      switchRole('employee', 'today');
+      state.selectedMemoryId = 'dec-silver';
+      switchAccount('maya', 'memory');
       startQuotePlayback('dec-silver');
+    } else if (shot === 'sceneAdminMembers') {
+      state.selectedMemberId = 'linxi';
+      switchAccount('admin', 'members');
     } else if (shot === 'sceneS1') {
-      const maya = memberById('maya');
-      if (maya) maya.barState = 'muted';
-      state.currentEmployeeId = 'maya';
-      state.hwStageView = 'macro';
+      const silverBar = deviceById('bar-silver');
+      if (silverBar) silverBar.state = 'muted';
+      state.hwPhotoMode = 'macro';
       playSwitchClick(true);
-      switchRole('employee', 'my-bar');
+      switchAccount('maya', 'my-voice');
     } else if (shot === 'sceneD') {
       state.multiBarSync = false;
-      state.visitorGateDemo = true;
-      state.blockedToday += 1;
-      switchRole('admin', 'connections');
-      showPrivacyBanner('visitor');
-    } else if (shot === 'sceneE') {
-      state.currentEmployeeId = 'maya';
-      state.selectedDecisionId = 'dec-launch';
-      state.inlineAgentDecId = 'dec-launch';
-      computeAgentPreset('client-email');
-      switchRole('employee', 'today');
+      state.visitorGateActive = true;
+      state.droppedUnmatchedToday += 1;
+      switchAccount('admin', 'devices');
+      showGateBanner('visitor');
     } else if (shot === 'sceneL4') {
       state.multiBarSync = true;
-      state.visitorGateDemo = false;
-      switchRole('admin', 'connections');
+      state.visitorGateActive = false;
+      switchAccount('admin', 'devices');
+    } else if (shot === 'sceneE') {
+      const dec = state.decisions.find((d) => d.id === 'dec-launch');
+      if (dec) {
+        dec.status = 'synced';
+        dec.participants.forEach((p) => { p.confirmed = true; });
+      }
+      buildAgentDraft('client-email');
+      switchAccount('maya', 'agent');
     }
   }
 
   /* ---------- Global Event Listeners ---------- */
   function initGlobalEvents() {
-    $$('.mac-seg-btn').forEach((b) => {
-      b.addEventListener('click', () => switchRole(b.dataset.role));
+    // Account Dropdown
+    const accBtn = $('#account-switcher-btn');
+    const accMenu = $('#account-menu');
+    accBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = accMenu.hidden;
+      accMenu.hidden = !open;
+      accBtn.setAttribute('aria-expanded', String(open));
     });
 
-    $$('.lang-btn').forEach((b) => {
+    // Menu Bar Popover
+    const mbBtn = $('#menubar-rutta-btn');
+    const mbPop = $('#menubar-popover');
+    mbBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = mbPop.hidden;
+      mbPop.hidden = !open;
+      mbBtn.setAttribute('aria-expanded', String(open));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!accMenu.hidden && !accMenu.contains(e.target) && !accBtn.contains(e.target)) {
+        accMenu.hidden = true;
+        accBtn.setAttribute('aria-expanded', 'false');
+      }
+      if (!mbPop.hidden && !mbPop.contains(e.target) && !mbBtn.contains(e.target)) {
+        mbPop.hidden = true;
+        mbBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    $$('#mbp-vis-grid .mp-seg-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        const me = signedInMember();
+        me.visibility = b.dataset.setVis;
+        if (me.visibility === 'self') showGateBanner('peer');
+        renderAll();
+      });
+    });
+
+    $('#mbp-toggle-mute').addEventListener('click', () => {
+      const me = signedInMember();
+      const dev = (me?.deviceId && deviceById(me.deviceId)) || state.devices[0];
+      dev.state = dev.state === 'muted' ? 'online' : 'muted';
+      playSwitchClick(dev.state === 'muted');
+      renderAll();
+    });
+
+    $('#mbp-latest-card').addEventListener('click', () => {
+      mbPop.hidden = true;
+      showDraftBanner('dec-launch');
+    });
+
+    // Language, Zoom & Sidebar Device Strip
+    $$('.lang-link').forEach((b) => {
       b.addEventListener('click', () => {
         state.lang = b.dataset.lang;
-        if (state.agentResult) computeAgentPreset(state.agentPreset || 'client-email');
+        if (state.agentDraft) buildAgentDraft(state.agentPreset || 'client-email');
         renderAll();
       });
     });
@@ -1722,50 +2067,24 @@
     });
 
     $('#rail-device-status').addEventListener('click', () => {
-      state.activeTab = state.roleMode === 'employee' ? 'my-bar' : 'connections';
+      state.activeTab = isAdmin() ? 'devices' : 'my-voice';
       renderAll();
     });
 
-    // Menu Bar Companion Popover
-    const mbBtn = $('#menubar-rutta-btn');
-    const mbPop = $('#menubar-popover');
-    mbBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const open = mbPop.hidden;
-      mbPop.hidden = !open;
-      mbBtn.setAttribute('aria-expanded', String(open));
-    });
-    document.addEventListener('click', (e) => {
-      if (!mbPop.hidden && !mbPop.contains(e.target) && !mbBtn.contains(e.target)) {
-        mbPop.hidden = true;
-        mbBtn.setAttribute('aria-expanded', 'false');
-      }
-    });
-    $$('#mbp-vis-grid .osmp-vis-btn').forEach((b) => {
+    // Enroll & Delete Modals
+    $$('#enroll-mode-tabs .sm-tab').forEach((b) => {
       b.addEventListener('click', () => {
-        setEmployeeVisibility(currentEmployee(), b.dataset.setVis, true);
-        if (b.dataset.setVis === 'self') showPrivacyBanner('peer');
+        state.enrollMode = b.dataset.enrollMode;
+        syncEnrollModalMode();
       });
     });
-    $('#mbp-toggle-mute').addEventListener('click', () => {
-      const emp = currentEmployee();
-      emp.barState = emp.barState === 'muted' ? 'online' : 'muted';
-      playSwitchClick(emp.barState === 'muted');
-      renderAll();
-    });
-    $('#mbp-latest-card').addEventListener('click', () => {
-      mbPop.hidden = true;
-      showDecisionBanner('dec-launch');
-    });
-
-    // Enroll & Delete Sheet Modals
     $('#enroll-close').addEventListener('click', () => { stopVoiceSampling(); $('#enroll-modal').hidden = true; });
     $('#enroll-cancel').addEventListener('click', () => { stopVoiceSampling(); $('#enroll-modal').hidden = true; });
     $('#enroll-modal').addEventListener('click', (e) => { if (e.target === $('#enroll-modal')) { stopVoiceSampling(); $('#enroll-modal').hidden = true; } });
     $('#enroll-name').addEventListener('input', (e) => updateEnrollQuote(e.target.value));
-    $$('#enroll-finish-selector .finish-pill').forEach((c) => {
+    $$('#enroll-finish-selector .finish-opt').forEach((c) => {
       c.addEventListener('click', () => {
-        $$('#enroll-finish-selector .finish-pill').forEach((x) => x.classList.remove('is-selected'));
+        $$('#enroll-finish-selector .finish-opt').forEach((x) => x.classList.remove('is-selected'));
         c.classList.add('is-selected');
       });
     });
@@ -1777,10 +2096,10 @@
     $('#delete-cancel').addEventListener('click', () => { $('#delete-modal').hidden = true; });
     $('#delete-confirm').addEventListener('click', confirmDeleteMember);
 
-    // Director
+    // Shot Director
     $('#director-trigger').addEventListener('click', () => { $('#director-drawer').hidden = !$('#director-drawer').hidden; });
     $('#director-close').addEventListener('click', () => { $('#director-drawer').hidden = true; });
-    $$('.dp-item').forEach((b) => b.addEventListener('click', () => runDirectorShot(b.dataset.shot)));
+    $$('.dp-row').forEach((b) => b.addEventListener('click', () => runDirectorShot(b.dataset.shot)));
     $('#toggle-menubar').addEventListener('change', (e) => { state.showMenubar = e.target.checked; syncChrome(); });
     $('#toggle-zoom').addEventListener('change', (e) => { state.windowZoomed = e.target.checked; syncChrome(); });
     $('#toggle-sound').addEventListener('change', (e) => { state.soundEnabled = e.target.checked; });
@@ -1788,7 +2107,7 @@
       state.cleanShot = true;
       $('#director-drawer').hidden = true;
       syncChrome();
-      showToast(state.lang === 'zh' ? '纯净录屏已开启（按 H 恢复）' : 'Clean screen ON (press H to restore)');
+      showToast(state.lang === 'zh' ? '已进入纯净录屏（按 H 恢复）' : 'Clean frame ON (press H to restore)');
     });
     $('#dd-reset').addEventListener('click', () => {
       const keepLang = state.lang;
@@ -1798,7 +2117,7 @@
       $('#floating-card').hidden = true;
       $('#director-drawer').hidden = true;
       renderAll();
-      showToast(state.lang === 'zh' ? '已重置演示数据' : 'Demo reset');
+      showToast(state.lang === 'zh' ? '已重置演示数据' : 'Data reset');
     });
 
     document.addEventListener('keydown', (e) => {
@@ -1809,6 +2128,7 @@
         $('#director-drawer').hidden = true;
         $('#floating-card').hidden = true;
         $('#menubar-popover').hidden = true;
+        $('#account-menu').hidden = true;
         stopVoiceSampling();
       } else if (e.key.toLowerCase() === 'h') {
         state.cleanShot = !state.cleanShot;
