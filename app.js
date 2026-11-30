@@ -8,7 +8,7 @@
     const roleParam = params.get('role');
     if (roleParam === 'admin') {
       state.currentAccountId = 'maya';
-      state.activeTab = 'members';
+      state.activeTab = 'overview';
     } else if (roleParam === 'maya' || roleParam === 'chloe' || roleParam === 'leo') {
       state.currentAccountId = roleParam;
       if (roleParam === 'chloe') state.selectedNoteId = 'dec-silver';
@@ -37,6 +37,7 @@
     notes: '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="2.2" width="10.8" height="11.6" rx="1.8"/><path d="M5.4 5.6h5.2M5.4 8.2h5.2M5.4 10.8h3.2"/></svg>',
     todo: '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><path d="M5.6 8.1l1.6 1.6 3.3-3.4"/></svg>',
     wave: '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M3 8v0M5.5 5.4v5.2M8 3.2v9.6M10.5 5.4v5.2M13 8v0"/></svg>',
+    chart: '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3.5 12.8V8.4M8 12.8V4M12.5 12.8V6.4"/></svg>',
     users: '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="6.2" cy="5.5" r="2.3"/><path d="M2.3 13c.7-2 2.1-3 3.9-3s3.2 1 3.9 3"/><circle cx="11.4" cy="6" r="1.7"/><path d="M11.6 10.2c1.2.2 2.1 1 2.6 2.5"/></svg>',
     bar: '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="1.8" y="5.3" width="12.4" height="5.4" rx="2"/><circle cx="5" cy="8" r="0.9" fill="currentColor" stroke="none"/><path d="M8.8 8h2.8"/></svg>',
     sliders: '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/><circle cx="5.5" cy="4.5" r="1.5" fill="currentColor" stroke="none"/><circle cx="10.5" cy="8" r="1.5" fill="currentColor" stroke="none"/><circle cx="6.8" cy="11.5" r="1.5" fill="currentColor" stroke="none"/></svg>',
@@ -159,7 +160,7 @@
     const m = memberById(accountId);
     if (preferredTab) {
       state.activeTab = preferredTab;
-    } else if (!m?.isAdmin && ['members', 'devices', 'workspace'].includes(state.activeTab)) {
+    } else if (!m?.isAdmin && ['overview', 'members', 'devices', 'workspace'].includes(state.activeTab)) {
       state.activeTab = 'notes';
     }
 
@@ -390,6 +391,10 @@
 
       ${isAdmin() ? `
         <div class="sb-group-title">${t('grpAdmin')}</div>
+        <button type="button" class="sb-item ${state.activeTab === 'overview' ? 'is-active' : ''}" data-tab="overview">
+          <span class="sb-squircle sq-teal">${ICONS.chart}</span>
+          <span>${t('navOverview')}</span>
+        </button>
         <button type="button" class="sb-item ${state.activeTab === 'members' ? 'is-active' : ''}" data-tab="members">
           <span class="sb-squircle sq-indigo">${ICONS.users}</span>
           <span>${t('navMembers')}</span>
@@ -1145,6 +1150,287 @@
   }
 
   /* =====================================================================
+   * ADMIN VIEW 0: TEAM SPACE OVERVIEW (APPLE SCREEN TIME / HEALTH STYLE)
+   * ===================================================================== */
+  function renderAdminOverviewView() {
+    const isWeek = state.overviewRange === 'week';
+    const syncedBonus = Math.max(0, state.decisions.filter((d) => d.status === 'synced').length - 2);
+    const visitorBonus = Math.max(0, state.droppedUnmatchedToday - 3);
+    const onlineDevs = state.devices.filter((d) => d.state !== 'muted').length;
+    const retLabels = {
+      '24h': state.lang === 'zh' ? '24 小时自动抹除' : '24h auto-purge',
+      '7d': state.lang === 'zh' ? '7 天自动抹除' : '7-day auto-purge',
+      '30d': state.lang === 'zh' ? '30 天自动抹除' : '30-day auto-purge',
+      'text-only': state.lang === 'zh' ? '仅保留结构化文字' : 'Text-only mode'
+    };
+
+    const dataset = isWeek
+      ? {
+          captured: 28,
+          confirmed: 19 + syncedBonus,
+          todos: 14 + syncedBonus,
+          hoursSaved: (4.6 + syncedBonus * 0.2).toFixed(1),
+          mcpCalls: 34 + (state.agentSent ? 1 : 0),
+          deltaCaptured: '+18%',
+          deltaTodos: '92%',
+          deltaMcp: '+26%',
+          visitorBlocked: 18 + visitorBonus,
+          deduped: 6 + (state.multiBarSync ? 1 : 0),
+          maxY: 6,
+          gridLabels: ['6', '3', '0'],
+          avgText: state.lang === 'zh' ? '日均 4.0 场口头讨论 · 68% 确认归档' : 'Avg 4.0 huddles/day · 68% confirmed',
+          bars: [
+            { label: { zh: '周一', en: 'Mon' }, total: 5, confirmed: 4, todos: 3 },
+            { label: { zh: '周二', en: 'Tue' }, total: 4, confirmed: 3, todos: 2 },
+            { label: { zh: '周三', en: 'Wed' }, total: 5, confirmed: 3, todos: 2 },
+            { label: { zh: '周四', en: 'Thu' }, total: 6, confirmed: Math.min(6, 4 + syncedBonus), todos: 3 + syncedBonus },
+            { label: { zh: '周五', en: 'Fri' }, total: 5, confirmed: 3, todos: 3 },
+            { label: { zh: '周六', en: 'Sat' }, total: 2, confirmed: 1, todos: 1 },
+            { label: { zh: '周日', en: 'Sun' }, total: 1, confirmed: 1, todos: 0 }
+          ],
+          flows: [
+            { name: 'Linear', val: 9 + syncedBonus, unit: state.lang === 'zh' ? '条建单' : 'issues', pct: 68, color: '#5856D6' },
+            { name: 'Notion', val: 7 + syncedBonus, unit: state.lang === 'zh' ? '篇归档' : 'docs', pct: 54, color: '#1D1D1F' },
+            { name: 'Slack', val: 5 + syncedBonus, unit: state.lang === 'zh' ? '条简讯' : 'posts', pct: 40, color: '#611F69' },
+            { name: 'MCP / Agent', val: 34 + (state.agentSent ? 1 : 0), unit: state.lang === 'zh' ? '次检索' : 'calls', pct: 92, color: '#007AFF' }
+          ]
+        }
+      : {
+          captured: 114,
+          confirmed: 82 + syncedBonus,
+          todos: 58 + syncedBonus,
+          hoursSaved: (19.2 + syncedBonus * 0.2).toFixed(1),
+          mcpCalls: 142 + (state.agentSent ? 1 : 0),
+          deltaCaptured: '+31%',
+          deltaTodos: '94%',
+          deltaMcp: '+44%',
+          visitorBlocked: 74 + visitorBonus,
+          deduped: 24 + (state.multiBarSync ? 1 : 0),
+          maxY: 36,
+          gridLabels: ['36', '18', '0'],
+          avgText: state.lang === 'zh' ? '周均 28.5 场口头讨论 · 72% 确认归档' : 'Avg 28.5 huddles/wk · 72% confirmed',
+          bars: [
+            { label: { zh: '第 1 周', en: 'Wk 1' }, total: 24, confirmed: 17, todos: 12 },
+            { label: { zh: '第 2 周', en: 'Wk 2' }, total: 29, confirmed: 21, todos: 15 },
+            { label: { zh: '第 3 周', en: 'Wk 3' }, total: 33, confirmed: 25, todos: 17 },
+            { label: { zh: '本周', en: 'This Wk' }, total: 28, confirmed: 19 + syncedBonus, todos: 14 + syncedBonus }
+          ],
+          flows: [
+            { name: 'Linear', val: 38 + syncedBonus, unit: state.lang === 'zh' ? '条建单' : 'issues', pct: 74, color: '#5856D6' },
+            { name: 'Notion', val: 29 + syncedBonus, unit: state.lang === 'zh' ? '篇归档' : 'docs', pct: 58, color: '#1D1D1F' },
+            { name: 'Slack', val: 21 + syncedBonus, unit: state.lang === 'zh' ? '条简讯' : 'posts', pct: 42, color: '#611F69' },
+            { name: 'MCP / Agent', val: 142 + (state.agentSent ? 1 : 0), unit: state.lang === 'zh' ? '次检索' : 'calls', pct: 95, color: '#007AFF' }
+          ]
+        };
+
+    const activeIdx = Math.min(state.selectedChartIdx, dataset.bars.length - 1);
+    const activeBar = dataset.bars[activeIdx] || dataset.bars[0];
+
+    return `
+      <div class="pane-bar">
+        <div class="pb-title">
+          <span>${t('navOverview')}</span>
+          <span class="pb-meta">${state.lang === 'zh'
+            ? 'Northstar 团队价值与隐私边界摘要（脱敏聚合 · 零个人考核）'
+            : 'Team value & privacy boundary summary (aggregate only · zero individual tracking)'}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="apple-seg">
+            <button type="button" class="apple-seg-btn ${isWeek ? 'is-active' : ''}" data-ov-range="week">${state.lang === 'zh' ? '本周' : 'This Week'}</button>
+            <button type="button" class="apple-seg-btn ${!isWeek ? 'is-active' : ''}" data-ov-range="month">${state.lang === 'zh' ? '近 30 天' : 'Last 30 Days'}</button>
+          </div>
+          ${renderHardwareCapsuleHTML()}
+        </div>
+      </div>
+
+      <div class="scroll-y">
+        <div class="ov-wrap">
+          <!-- Row 1: 4 Pure-White Apple Value Metric Cards -->
+          <div class="ov-kpi-grid">
+            <div class="ov-kpi">
+              <div class="ov-kpi-head">
+                <span>${state.lang === 'zh' ? '捕捉口头讨论' : 'Spoken Huddles Captured'}</span>
+                <span class="ov-kpi-delta">${dataset.deltaCaptured}</span>
+              </div>
+              <div class="ov-kpi-val">${dataset.captured}<small>${state.lang === 'zh' ? '场' : ''}</small></div>
+              <div class="ov-kpi-sub">${state.lang === 'zh' ? `经当事人确认归档 ${dataset.confirmed} 条决定` : `${dataset.confirmed} confirmed into Team Memory`}</div>
+            </div>
+
+            <div class="ov-kpi">
+              <div class="ov-kpi-head">
+                <span>${state.lang === 'zh' ? '自动落地待办' : 'Action Items Synced'}</span>
+                <span class="ov-kpi-delta">${dataset.deltaTodos} ${state.lang === 'zh' ? '闭环' : 'synced'}</span>
+              </div>
+              <div class="ov-kpi-val">${dataset.todos}<small>${state.lang === 'zh' ? '项' : ''}</small></div>
+              <div class="ov-kpi-sub">${state.lang === 'zh' ? '已自动流转至 Linear / Notion' : 'Pushed to Linear & Notion automatically'}</div>
+            </div>
+
+            <div class="ov-kpi">
+              <div class="ov-kpi-head">
+                <span>${state.lang === 'zh' ? '预计节省整理时间' : 'Est. Time Saved'}</span>
+              </div>
+              <div class="ov-kpi-val">${dataset.hoursSaved}<small>${state.lang === 'zh' ? '小时' : 'hrs'}</small></div>
+              <div class="ov-kpi-sub">${state.lang === 'zh' ? '替代会后写纪要与反复确认' : 'No manual note-taking or recaps'}</div>
+            </div>
+
+            <div class="ov-kpi">
+              <div class="ov-kpi-head">
+                <span>${state.lang === 'zh' ? 'MCP / Agent 记忆调用' : 'MCP / Agent Queries'}</span>
+                <span class="ov-kpi-delta">${dataset.deltaMcp}</span>
+              </div>
+              <div class="ov-kpi-val">${dataset.mcpCalls}<small>${state.lang === 'zh' ? '次' : ''}</small></div>
+              <div class="ov-kpi-sub">${state.lang === 'zh' ? '基于已确认团队记忆起草与建单' : 'Grounded in confirmed Team Memory'}</div>
+            </div>
+          </div>
+
+          <!-- Row 2: 7-Day Screen Time Trend Chart + Scene & Downstream Flow Breakdown -->
+          <div class="ov-mid-grid">
+            <div class="ov-panel">
+              <div class="ov-panel-head">
+                <div>
+                  <h3>${state.lang === 'zh' ? '口头讨论捕捉与确认归档趋势' : 'Capture & Confirmation Activity'}</h3>
+                  <p>${dataset.avgText}</p>
+                </div>
+                <div class="ov-legend">
+                  <span><i style="background:rgba(0,122,255,0.26);"></i>${state.lang === 'zh' ? '捕捉讨论' : 'Captured'}</span>
+                  <span><i style="background:#007AFF;"></i>${state.lang === 'zh' ? '确认归档' : 'Confirmed'}</span>
+                </div>
+              </div>
+
+              <div class="ov-chart-focus">
+                <span><strong>${esc(pick(activeBar.label))}</strong> · ${state.lang === 'zh'
+                  ? `捕捉 ${activeBar.total} 场讨论，经确认归档 ${activeBar.confirmed} 条团队决定`
+                  : `${activeBar.total} huddles captured, ${activeBar.confirmed} confirmed`}</span>
+                <span class="tag tag-blue">${state.lang === 'zh' ? `落地 ${activeBar.todos} 项待办` : `${activeBar.todos} tasks`}</span>
+              </div>
+
+              <div class="ov-chart-area">
+                <div class="ov-grid-lines">
+                  ${dataset.gridLabels.map((lbl) => `<div class="ov-grid-line"><span>${lbl}</span><i></i></div>`).join('')}
+                </div>
+                <div class="ov-bars-row" style="grid-template-columns:repeat(${dataset.bars.length}, 1fr);">
+                  ${dataset.bars.map((b, idx) => {
+                    const totalPct = Math.max(12, Math.round((b.total / dataset.maxY) * 100));
+                    const confRatio = b.total > 0 ? Math.round((b.confirmed / b.total) * 100) : 0;
+                    return `
+                      <button type="button" class="ov-bar-col ${idx === activeIdx ? 'is-active' : ''}" data-ov-bar="${idx}">
+                        <div class="ov-bar-track">
+                          <div class="ov-bar-total" style="height:${totalPct}%;">
+                            <div class="ov-bar-confirmed" style="height:${confRatio}%;"></div>
+                          </div>
+                        </div>
+                        <span class="ov-bar-label">${esc(pick(b.label))}</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+
+            <div class="ov-panel" style="justify-content:space-between;">
+              <div style="display:flex;flex-direction:column;gap:11px;">
+                <div class="ov-panel-head">
+                  <div>
+                    <h3>${state.lang === 'zh' ? '捕捉场景构成' : 'Where Decisions Happen'}</h3>
+                    <p>${state.lang === 'zh' ? '过半团队决定发生在工位旁 2–5 分钟随口讨论' : 'Over half happen in 2–5 min desk huddles'}</p>
+                  </div>
+                </div>
+                <div class="ov-storage-bar">
+                  <i style="width:54%;background:#007AFF;"></i>
+                  <i style="width:29%;background:#5856D6;"></i>
+                  <i style="width:17%;background:#30B0C7;"></i>
+                </div>
+                <div class="ov-scene-list">
+                  <div class="ov-scene-row">
+                    <span class="ov-scene-left"><span class="ov-scene-dot" style="background:#007AFF;"></span>${state.lang === 'zh' ? '工位旁临场讨论（个人侧插 Bar）' : 'Desk huddles (Personal Bars)'}</span>
+                    <span class="ov-scene-pct">54%</span>
+                  </div>
+                  <div class="ov-scene-row">
+                    <span class="ov-scene-left"><span class="ov-scene-dot" style="background:#5856D6;"></span>${state.lang === 'zh' ? '公共会议室 B（共享 Mac mini）' : 'Shared Room B (Mac mini)'}</span>
+                    <span class="ov-scene-pct">29%</span>
+                  </div>
+                  <div class="ov-scene-row">
+                    <span class="ov-scene-left"><span class="ov-scene-dot" style="background:#30B0C7;"></span>${state.lang === 'zh' ? 'Mac 合盖休眠低功耗拾音' : 'Lid-closed standby capture'}</span>
+                    <span class="ov-scene-pct">17%</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ov-divider"></div>
+
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <div style="font-size:12px;font-weight:620;color:var(--label-3);">${state.lang === 'zh' ? '下游工作流与 Agent 流转分布' : 'Workflow & MCP Distribution'}</div>
+                <div class="ov-flow-list">
+                  ${dataset.flows.map((f) => `
+                    <div class="ov-flow-row">
+                      <span class="ov-flow-name">${esc(f.name)}</span>
+                      <div class="ov-flow-track"><div class="ov-flow-fill" style="width:${f.pct}%;background:${f.color};"></div></div>
+                      <span class="ov-flow-val">${f.val} ${f.unit}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 3: Privacy Gate & Hardware Health Trust Strip -->
+          <div>
+            <div class="apple-section-label">
+              <span>${state.lang === 'zh' ? '隐私门禁与硬件健康实况' : 'Privacy Gate & Hardware Health'}</span>
+              <span class="tag tag-green">${state.lang === 'zh' ? '白名单门禁正常运行' : 'Voiceprint gate active'}</span>
+            </div>
+            <div class="ov-trust-card">
+              <div class="ov-trust-cell">
+                <span class="ov-trust-title"><span class="led-dot is-off"></span>${state.lang === 'zh' ? '未入库访客拦截' : 'Unenrolled Visitors Ignored'}</span>
+                <span class="ov-trust-val">${dataset.visitorBlocked} <small style="font-size:12px;font-weight:500;color:var(--label-3);">${state.lang === 'zh' ? '次' : ''}</small></span>
+                <span class="ov-trust-note">${state.lang === 'zh' ? `顶灯保持熄灭 · 0 留存（今日 ${state.droppedUnmatchedToday} 次）` : `LED dark · 0 saved (${state.droppedUnmatchedToday} today)`}</span>
+              </div>
+              <div class="ov-trust-cell">
+                <span class="ov-trust-title"><span class="led-dot is-speaking"></span>${state.lang === 'zh' ? '多台 Mac 同频去重' : 'Multi-Mac Deduplicated'}</span>
+                <span class="ov-trust-val">${dataset.deduped} <small style="font-size:12px;font-weight:500;color:var(--label-3);">${state.lang === 'zh' ? '场' : ''}</small></span>
+                <span class="ov-trust-note">${state.lang === 'zh' ? '邻近设备自动合并，避免重复建单' : 'Merged nearby opted-in Bars cleanly'}</span>
+              </div>
+              <div class="ov-trust-cell">
+                <span class="ov-trust-title">${ICONS.lock} ${state.lang === 'zh' ? '原声按期销毁率' : 'Audio Auto-Purge'}</span>
+                <span class="ov-trust-val" style="color:var(--apple-green-text);">100%</span>
+                <span class="ov-trust-note">${retLabels[state.audioRetention] || retLabels['7d']}</span>
+              </div>
+              <div class="ov-trust-cell">
+                <span class="ov-trust-title"><span class="led-dot is-ready"></span>${state.lang === 'zh' ? '硬件在线与固件' : 'Hardware & Firmware'}</span>
+                <span class="ov-trust-val">${onlineDevs} / ${state.devices.length}</span>
+                <span class="ov-trust-note">${state.lang === 'zh' ? '全部运行 v1.4.2 稳定固件' : 'All units on firmware v1.4.2'}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="ov-privacy-pledge">
+            ${ICONS.lock}
+            <span>${state.lang === 'zh'
+              ? '脱敏统计声明：空间概览仅聚合团队级效率与隐私门禁状态，系统绝不记录或展示任何成员的个人发言时长、频次或活跃度排名。'
+              : 'Privacy pledge: Overview shows aggregate team value and gate metrics only—individual speaking time or activity rankings are never tracked.'}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindAdminOverviewEvents(root) {
+    $$('[data-ov-range]', root).forEach((b) => {
+      b.addEventListener('click', () => {
+        state.overviewRange = b.dataset.ovRange;
+        state.selectedChartIdx = state.overviewRange === 'week' ? 3 : 3;
+        renderCurrentView();
+      });
+    });
+    $$('[data-ov-bar]', root).forEach((b) => {
+      b.addEventListener('click', () => {
+        state.selectedChartIdx = Number(b.dataset.ovBar);
+        renderCurrentView();
+      });
+    });
+  }
+
+  /* =====================================================================
    * ADMIN VIEWS (PLAUD TEAM ADMIN CONSOLE · VISIBLE TO WORKSPACE ADMIN)
    * ===================================================================== */
   function renderAdminMembersView() {
@@ -1528,6 +1814,9 @@
     } else if (state.activeTab === 'my-bar') {
       root.innerHTML = renderMyBarView();
       bindMyBarEvents(root);
+    } else if (state.activeTab === 'overview') {
+      root.innerHTML = renderAdminOverviewView();
+      bindAdminOverviewEvents(root);
     } else if (state.activeTab === 'members') {
       root.innerHTML = renderAdminMembersView();
       bindAdminMembersEvents(root);
@@ -2190,6 +2479,8 @@
       state.rightPaneMode = 'transcript';
       switchAccount('maya', 'notes');
       startPlayback('dec-silver', 0.14);
+    } else if (shot === 'sceneAdminOverview') {
+      switchAccount('maya', 'overview');
     } else if (shot === 'sceneAdminMembers') {
       state.selectedMemberId = 'linxi';
       switchAccount('maya', 'members');

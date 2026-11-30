@@ -23,6 +23,7 @@ window.RUTTA_I18N = {
     navTodos: '待办清单',
     navMyBar: '我的 Bar 与声纹',
     grpAdmin: '团队管理',
+    navOverview: '空间概览',
     navMembers: '声纹白名单',
     navDevices: '硬件设备池',
     navWorkspace: '隐私与集成',
@@ -100,6 +101,7 @@ window.RUTTA_I18N = {
     navTodos: 'Action Items',
     navMyBar: 'My Bar & Voice',
     grpAdmin: 'Team Admin',
+    navOverview: 'Overview',
     navMembers: 'Voiceprint Roster',
     navDevices: 'Hardware Fleet',
     navWorkspace: 'Privacy & Integrations',
@@ -191,6 +193,10 @@ window.createInitialRuttaState = function () {
 
     // Todos filter
     todoFilter: 'all', // 'all' | 'mine' | 'unassigned' | 'done'
+
+    // Admin Overview analytics state
+    overviewRange: 'week', // 'week' | 'month'
+    selectedChartIdx: 3, // Thu default highlight
 
     // Admin Members / Devices state
     enrollMode: 'invite',
