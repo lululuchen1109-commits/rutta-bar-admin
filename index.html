@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="has-menubar">
-  <!-- Authentic macOS Top Menu Bar (Translucent Glass over Sequoia Wallpaper) -->
+  <!-- Authentic macOS Top Menu Bar -->
   <header class="os-menubar" id="macos-menubar">
     <div class="osm-left">
       <span class="osm-apple" aria-hidden="true"></span>
@@ -23,9 +23,8 @@
       <button type="button" class="osm-bar-trigger" id="menubar-rutta-btn" aria-expanded="false">
         <span class="osm-r-mark">R</span>
         <span class="led-dot is-ready" id="mb-status-dot"></span>
-        <span id="mb-status-label">待机中</span>
+        <span id="mb-status-label">待机呼吸绿灯</span>
       </button>
-      <!-- Authentic macOS System Status Icons -->
       <span class="osm-sys-icons" aria-hidden="true">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.2 6.2a8.4 8.4 0 0111.6 0M4.5 8.8a5.2 5.2 0 017 0M6.8 11.4a2 2 0 012.4 0"/><circle cx="8" cy="13" r="0.8" fill="currentColor" stroke="none"/></svg>
         <svg width="15" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.25"><rect x="1.5" y="2.5" width="13" height="9" rx="2.2"/><rect x="3.2" y="4.2" width="8.6" height="5.6" rx="1" fill="currentColor" stroke="none"/><path d="M16 5.4v3.2" stroke-linecap="round"/></svg>
@@ -34,13 +33,13 @@
       <span class="osm-clock" id="osm-clock">周四 14:22</span>
     </div>
 
-    <!-- Authentic macOS Menu Bar Popover -->
+    <!-- Menu Bar Popover -->
     <div class="osm-popover" id="menubar-popover" hidden>
       <div class="mp-header" id="mp-header"></div>
       <div class="mp-section">
-        <div class="mp-label" data-i18n="visLabel">声纹识别范围</div>
+        <div class="mp-label" data-i18n="visLabel">谁的设备可以收录我</div>
         <div class="apple-seg mp-seg" id="mbp-vis-grid">
-          <button type="button" class="apple-seg-btn" data-set-vis="team" data-i18n="visTeam">同事设备可识别</button>
+          <button type="button" class="apple-seg-btn" data-set-vis="team" data-i18n="visTeam">同团队设备</button>
           <button type="button" class="apple-seg-btn" data-set-vis="self" data-i18n="visSelf">仅本机</button>
           <button type="button" class="apple-seg-btn" data-set-vis="pause30" data-i18n="visPause">暂停 30m</button>
         </div>
@@ -52,13 +51,13 @@
     </div>
   </header>
 
-  <!-- Authentic macOS Top-Right Notification Banner -->
+  <!-- macOS Corner Notification -->
   <aside class="mac-banner" id="floating-card" aria-live="polite" hidden></aside>
 
-  <!-- macOS Sequoia Desktop Backdrop & Floating Vibrancy Window -->
+  <!-- macOS Desktop & Floating Vibrancy App Window -->
   <div class="desk-canvas" id="desktop-stage">
     <div class="app-window" id="mac-window">
-      <!-- Left Source List Sidebar (Apple Vibrancy Glass) -->
+      <!-- Left Source List Sidebar (Apple Vibrancy Glass · Plaud Workspace Shell) -->
       <aside class="pane-sidebar" aria-label="Sidebar">
         <div class="sb-window-controls">
           <div class="traffic-lights">
@@ -68,43 +67,40 @@
           </div>
           <span class="sb-brand-pill">
             <img src="assets/monogram.svg" alt="" width="8" height="10">
-            <span>Northstar</span>
+            <span>Rutta</span>
           </span>
         </div>
 
-        <!-- Account / Perspective Switcher -->
-        <div class="sb-account-wrap">
-          <button type="button" class="sb-account-btn" id="account-switcher-btn" aria-expanded="false">
-            <span id="sb-acc-avatar"></span>
-            <span class="sb-acc-info">
-              <strong id="sb-acc-name">Leo Park</strong>
-              <small id="sb-acc-role">成员 · 系统工程</small>
-            </span>
-            <svg class="sb-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3.5 4.5L6 2l2.5 2.5M3.5 7.5L6 10l2.5-2.5"/></svg>
-          </button>
-
-          <!-- Native macOS Popover Menu -->
-          <div class="acc-menu" id="account-menu" hidden>
-            <div class="acc-menu-label" data-i18n="switchAccountLabel">切换登录身份体验不同视角</div>
-            <div id="account-menu-items"></div>
+        <!-- Plaud-Style Workspace Header (Real Team Workspace Identity, NOT a fake persona box) -->
+        <div class="sb-workspace-head">
+          <div class="sb-ws-badge">N</div>
+          <div class="sb-ws-meta">
+            <strong>Northstar</strong>
+            <small id="sb-ws-sub">团队空间 · 4 台 Bar 在线</small>
           </div>
         </div>
 
-        <!-- Apple Source List Navigation (Colored SF-Symbol Squircle Icons + System Blue Active Pill) -->
+        <!-- Apple Source List Navigation -->
         <nav class="sb-nav" id="rail-nav" aria-label="Primary"></nav>
 
-        <!-- Sidebar Bottom Hardware Dock Card -->
+        <!-- Bottom Profile + Discreet Account Switcher & Shot Controls -->
         <div class="sb-footer">
-          <button type="button" class="sb-bar-strip" id="rail-device-status">
-            <img class="sbs-thumb" id="sidebar-hw-thumb" src="assets/openside-midnight.webp" alt="">
-            <span class="sbs-text">
-              <span class="sbs-title-line">
-                <span class="led-dot is-ready" id="sidebar-led-dot"></span>
-                <strong id="sidebar-hw-label">午夜色 Rutta Bar</strong>
+          <div class="sb-profile-wrap">
+            <button type="button" class="sb-profile-btn" id="account-switcher-btn" aria-expanded="false">
+              <span id="sb-acc-avatar"></span>
+              <span class="sb-acc-info">
+                <strong id="sb-acc-name">Leo Park</strong>
+                <small id="sb-acc-role">系统工程 · 成员</small>
               </span>
-              <small id="sidebar-hw-sub">USB-C 在线 · 同事设备可识别</small>
-            </span>
-          </button>
+              <svg class="sb-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3.5 4.5L6 2l2.5 2.5M3.5 7.5L6 10l2.5-2.5"/></svg>
+            </button>
+
+            <!-- Upward Popover to Switch Demo Accounts (Member vs Admin vs Voice-only) -->
+            <div class="acc-menu" id="account-menu" hidden>
+              <div class="acc-menu-label" data-i18n="switchAccountLabel">切换体验账号（演示用）</div>
+              <div id="account-menu-items"></div>
+            </div>
+          </div>
 
           <div class="sb-util-row">
             <div class="lang-inline" role="group" aria-label="Language">
@@ -119,8 +115,11 @@
         </div>
       </aside>
 
-      <!-- Main App Workspace -->
+      <!-- Main Workspace -->
       <div class="pane-main" id="view-container"></div>
+
+      <!-- Floating DJI + HiDock Quick Hardware Popover (Anchored to Top-Right Toolbar Capsule) -->
+      <div class="hw-quick-popover" id="hw-quick-popover" hidden></div>
 
       <!-- macOS Sheet: Invite or Calibrate Member -->
       <div class="sheet-overlay" id="enroll-modal" hidden>
@@ -160,7 +159,7 @@
             <div class="field">
               <span data-i18n="fieldFinish">硬件分配（可选，无个人硬件亦可加入声纹）</span>
               <div class="finish-opts" id="enroll-finish-selector">
-                <button type="button" class="finish-opt is-selected" data-finish="none"><span data-i18n="finishNone">仅声纹席位</span></button>
+                <button type="button" class="finish-opt is-selected" data-finish="none"><span data-i18n="finishNone">纯声纹席位</span></button>
                 <button type="button" class="finish-opt" data-finish="silver"><i class="swatch sw-silver"></i><span data-i18n="finishSilver">银色</span></button>
                 <button type="button" class="finish-opt" data-finish="sky"><i class="swatch sw-sky"></i><span data-i18n="finishSky">天蓝</span></button>
                 <button type="button" class="finish-opt" data-finish="starlight"><i class="swatch sw-starlight"></i><span data-i18n="finishStarlight">星光</span></button>
@@ -220,7 +219,7 @@
     <div class="dp-top">
       <div>
         <strong data-i18n="ddTitle">宣发拍摄分镜</strong>
-        <span data-i18n="ddSub">一键切换角色与核心镜头 · 按 H 隐藏底部标记</span>
+        <span data-i18n="ddSub">一键切换角色与核心镜头 · 按 H 隐藏演示标记</span>
       </div>
       <button type="button" class="btn-icon" id="director-close" aria-label="Close">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
@@ -229,35 +228,35 @@
     <div class="dp-items">
       <button type="button" class="dp-row" data-shot="sceneA">
         <span class="dp-key">A · F4</span>
-        <div><strong data-i18n="shotATitle">工位改日期 · 本人确认后归档</strong><small data-i18n="shotADesc">Leo 收到右上角通知并确认本人的待办</small></div>
+        <div><strong data-i18n="shotATitle">工位改日期 · 双栏纪要与本人确认</strong><small data-i18n="shotADesc">Leo 收到右上角通知，查看双栏逐字稿并确认归档</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="scenePeerBlock">
         <span class="dp-key">B · 授权</span>
-        <div><strong data-i18n="shotPeerTitle">员工设为「仅本机」防他人收录</strong><small data-i18n="shotPeerDesc">小会时同事设备忽略 Leo 发言，不亮灯不合并</small></div>
+        <div><strong data-i18n="shotPeerTitle">员工设为「仅本机」防他人收录</strong><small data-i18n="shotPeerDesc">打开 DJI/HiDock 风格硬件控制台切换跨设备开关</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="sceneC">
         <span class="dp-key">C · F1</span>
-        <div><strong data-i18n="shotCTitle">谁记错了 · 在场成员听原话</strong><small data-i18n="shotCDesc">对比在场人可听 vs 未在场/管理员原声锁定</small></div>
+        <div><strong data-i18n="shotCTitle">谁记错了 · 点逐字稿秒听原话</strong><small data-i18n="shotCDesc">点击说话人色轨与时间戳核对原声 vs 非在场锁定</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="sceneAdminMembers">
         <span class="dp-key">M · 后台</span>
-        <div><strong data-i18n="shotMembersTitle">管理员 · 成员声纹与邀请流程</strong><small data-i18n="shotMembersDesc">含已录入、无硬件纯声纹席位、待录入邀请</small></div>
+        <div><strong data-i18n="shotAdminMembersTitle">管理者 · 声纹白名单与邀请流程</strong><small data-i18n="shotAdminMembersDesc">Maya 以管理者身份增删声纹、查看无硬件纯声纹席位</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="sceneS1">
         <span class="dp-key">S1</span>
-        <div><strong data-i18n="shotS1Title">物理静音微距 · 露出橙标灭灯</strong><small data-i18n="shotS1Desc">超清微距拨动侧边滑键切断麦克风</small></div>
+        <div><strong data-i18n="shotS1Title">物理静音微距 · 电平归零露橙标</strong><small data-i18n="shotS1Desc">拨下侧边静音滑键，实时 dB 电平归零并亮出橙标</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="sceneD">
         <span class="dp-key">D · L2</span>
-        <div><strong data-i18n="shotDTitle">外部访客开口 · 顶灯不亮</strong><small data-i18n="shotDDesc">未入库人声实时丢弃并弹出未记录提示</small></div>
+        <div><strong data-i18n="shotDTitle">外部访客开口 · 顶灯不亮 0 留存</strong><small data-i18n="shotDDesc">未入库人声实时丢弃，不转写、不入库</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="sceneL4">
         <span class="dp-key">L4</span>
-        <div><strong data-i18n="shotL4Title">多台邻近 Mac 同频亮灯去重</strong><small data-i18n="shotL4Desc">仅合并已开启互通的设备，避免重复建单</small></div>
+        <div><strong data-i18n="shotL4Title">多台邻近 Mac 同频亮灯去重</strong><small data-i18n="shotL4Desc">仅合并开启互通的 3 台设备，自动排除仅本机设备</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="sceneE">
         <span class="dp-key">E · F2</span>
-        <div><strong data-i18n="shotETitle">一句话交给 Agent</strong><small data-i18n="shotEDesc">基于已确认的团队记忆起草客户延期邮件</small></div>
+        <div><strong data-i18n="shotETitle">侧边 Ask Agent · 一句话起草邮件</strong><small data-i18n="shotEDesc">不离开当前记录，右侧直接让 Agent 基于已确认记忆写邮件</small></div>
       </button>
     </div>
     <div class="dp-opts">

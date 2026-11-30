@@ -1,4 +1,4 @@
-/* Rutta for Mac v6 · Coherent Product Data & Restrained Human Copy */
+/* Rutta for Mac v8 · Plaud + HiDock + DJI Mic Interaction Data × Apple macOS HIG */
 
 window.RUTTA_I18N = {
   zh: {
@@ -9,35 +9,30 @@ window.RUTTA_I18N = {
     menuHelp: '帮助',
     simBadge: '概念演示',
     directorBtn: '分镜',
-    switchAccountLabel: '切换当前登录身份',
+    switchAccountLabel: '切换体验账号（演示用）',
 
-    visLabel: '声纹识别范围',
-    visTeam: '同事设备可识别',
+    visLabel: '谁的设备可以收录我',
+    visTeam: '同团队设备',
     visSelf: '仅本机',
     visPause: '暂停 30m',
     mbpMuteBtn: '物理静音',
     mbpLatestBtn: '最近待确认',
 
-    // Sidebar groups & items
-    grpWork: '工作台',
-    navInbox: '收件箱',
-    navMemory: '团队记忆',
-    navAgent: 'Agent 助手',
-    grpPersonal: '个人',
-    navMyVoice: '我的声纹与设备',
-    grpAdmin: '空间管理',
-    navMembers: '成员与声纹',
-    navDevices: '硬件设备',
-    navWorkspace: '集成与规则',
+    grpWork: '工作区',
+    navNotes: '全部记录',
+    navTodos: '待办清单',
+    navMyBar: '我的 Bar 与声纹',
+    grpAdmin: '团队管理',
+    navMembers: '声纹白名单',
+    navDevices: '硬件设备池',
+    navWorkspace: '隐私与集成',
 
-    // Finishes
-    finishNone: '仅声纹席位',
+    finishNone: '纯声纹席位',
     finishSilver: '银色',
     finishSky: '天蓝',
     finishStarlight: '星光',
     finishMidnight: '午夜色',
 
-    // Modal
     modeInvite: '发送声纹录入邀请',
     modeLive: '当前 Mac 当面录入',
     fieldName: '姓名',
@@ -57,25 +52,24 @@ window.RUTTA_I18N = {
     deleteNote: '移除后将立即注销该声纹，团队内所有 Rutta Bar 后续遇到该声音均不亮灯、不保存；已确认归档的团队文字记录保留。',
     deleteConfirmBtn: '确认移除',
 
-    // Director
     ddTitle: '宣发拍摄分镜',
-    ddSub: '一键切换角色与核心镜头 · 按 H 隐藏底部标记',
-    shotATitle: '工位改日期 · 本人确认后归档',
-    shotADesc: 'Leo 收到右上角通知并确认本人的待办',
+    ddSub: '一键切换角色与核心镜头 · 按 H 隐藏演示标记',
+    shotATitle: '工位改日期 · 双栏纪要与本人确认',
+    shotADesc: 'Leo 收到右上角通知，查看双栏逐字稿并确认归档',
     shotPeerTitle: '员工设为「仅本机」防他人收录',
-    shotPeerDesc: '小会时同事设备忽略 Leo 发言，不亮灯不合并',
-    shotCTitle: '谁记错了 · 在场成员听原话',
-    shotCDesc: '对比在场人可听 vs 未在场/管理员原声锁定',
-    shotMembersTitle: '管理员 · 成员声纹与邀请流程',
-    shotMembersDesc: '含已录入、无硬件纯声纹席位、待录入邀请',
-    shotS1Title: '物理静音微距 · 露出橙标灭灯',
-    shotS1Desc: '超清微距拨动侧边滑键切断麦克风',
-    shotDTitle: '外部访客开口 · 顶灯不亮',
-    shotDDesc: '未入库人声实时丢弃并弹出未记录提示',
+    shotPeerDesc: '打开 DJI/HiDock 风格硬件控制台切换跨设备开关',
+    shotCTitle: '谁记错了 · 点逐字稿秒听原话',
+    shotCDesc: '点击说话人色轨与时间戳核对原声 vs 非在场锁定',
+    shotAdminMembersTitle: '管理者 · 声纹白名单与邀请流程',
+    shotAdminMembersDesc: 'Maya 以管理者身份增删声纹、查看无硬件纯声纹席位',
+    shotS1Title: '物理静音微距 · 电平归零露橙标',
+    shotS1Desc: '拨下侧边静音滑键，实时 dB 电平归零并亮出橙标',
+    shotDTitle: '外部访客开口 · 顶灯不亮 0 留存',
+    shotDDesc: '未入库人声实时丢弃，不转写、不入库',
     shotL4Title: '多台邻近 Mac 同频亮灯去重',
-    shotL4Desc: '仅合并已开启互通的设备，避免重复建单',
-    shotETitle: '一句话交给 Agent',
-    shotEDesc: '基于已确认的团队记忆起草客户延期邮件',
+    shotL4Desc: '仅合并开启互通的 3 台设备，自动排除仅本机设备',
+    shotETitle: '侧边 Ask Agent · 一句话起草邮件',
+    shotEDesc: '不离开当前记录，右侧直接让 Agent 基于已确认记忆写邮件',
     ddToggleMenubar: '显示顶部 macOS 菜单栏',
     ddToggleZoom: '窗口铺满视口',
     ddToggleSound: '物理开关音效',
@@ -92,9 +86,9 @@ window.RUTTA_I18N = {
     menuHelp: 'Help',
     simBadge: 'Concept Demo',
     directorBtn: 'Shots',
-    switchAccountLabel: 'Switch signed-in account',
+    switchAccountLabel: 'Switch demo account',
 
-    visLabel: 'Voice recognition scope',
+    visLabel: 'Who can capture my voice',
     visTeam: 'Team Bars',
     visSelf: 'My Mac only',
     visPause: 'Pause 30m',
@@ -102,15 +96,13 @@ window.RUTTA_I18N = {
     mbpLatestBtn: 'Latest draft',
 
     grpWork: 'Workspace',
-    navInbox: 'Inbox',
-    navMemory: 'Team Memory',
-    navAgent: 'Ask Rutta',
-    grpPersonal: 'Personal',
-    navMyVoice: 'My Voice & Bar',
-    grpAdmin: 'Administration',
-    navMembers: 'Members',
-    navDevices: 'Hardware',
-    navWorkspace: 'Integrations & Rules',
+    navNotes: 'Recordings',
+    navTodos: 'Action Items',
+    navMyBar: 'My Bar & Voice',
+    grpAdmin: 'Team Admin',
+    navMembers: 'Voiceprint Roster',
+    navDevices: 'Hardware Fleet',
+    navWorkspace: 'Privacy & Integrations',
 
     finishNone: 'Voice seat only',
     finishSilver: 'Silver',
@@ -124,7 +116,7 @@ window.RUTTA_I18N = {
     fieldRole: 'Role',
     fieldEmail: 'Work email',
     fieldFinish: 'Hardware assignment (optional)',
-    inviteExplain: 'The teammate will receive an invite link to record a 3-second calibration phrase on their own Mac and choose their own recognition scope.',
+    inviteExplain: 'The teammate receives an invite link to record a 3-second calibration phrase on their own Mac and set their own recognition scope.',
     vcPromptLabel: 'Read this calibration line naturally (~3s)',
     vcIdle: 'Ready',
     vcSampling: 'Sampling…',
@@ -134,27 +126,27 @@ window.RUTTA_I18N = {
     vcResampleBtn: 'Resample',
     cancel: 'Cancel',
     deleteTitle: 'Remove voiceprint',
-    deleteNote: 'This voiceprint will be revoked across all Rutta Bars immediately. Confirmed text records in Team Memory remain intact.',
+    deleteNote: 'This voiceprint is revoked across all Rutta Bars immediately. Confirmed text notes in Team Memory remain intact.',
     deleteConfirmBtn: 'Remove',
 
     ddTitle: 'Shot Director',
-    ddSub: '1-click role & scene presets · Press H for clean frame',
-    shotATitle: 'Desk date shift · Self-confirm',
-    shotADesc: 'Leo receives banner and confirms his own item',
+    ddSub: '1-click scene presets · Press H for clean frame',
+    shotATitle: 'Desk date shift · Dual-pane confirm',
+    shotADesc: 'Leo gets banner, checks transcript, and confirms his note',
     shotPeerTitle: 'Set "My Mac only" in huddles',
-    shotPeerDesc: 'Teammates’ Bars ignore Leo’s speech',
-    shotCTitle: 'Who remembered wrong? · Source clip',
-    shotCDesc: 'Participants can play; non-participants stay locked',
-    shotMembersTitle: 'Admin · Voiceprint seats & invites',
-    shotMembersDesc: 'Enrolled, voice-only seat, and pending invite',
-    shotS1Title: 'Macro physical mute · Orange mark',
-    shotS1Desc: 'Slides mechanical switch and turns LED off',
+    shotPeerDesc: 'Opens hardware acoustic console & blocks teammate Bars',
+    shotCTitle: 'Who remembered wrong? · Click-to-play',
+    shotCDesc: 'Click transcript timestamps vs non-participant audio lock',
+    shotAdminMembersTitle: 'Admin · Voiceprint roster & invite',
+    shotAdminMembersDesc: 'Maya manages whitelist, voice-only seats & pending invites',
+    shotS1Title: 'Physical mute · dB drops to -∞',
+    shotS1Desc: 'Slides mechanical mute switch exposing orange marker',
     shotDTitle: 'Visitor speaks · LED stays dark',
-    shotDDesc: 'Unenrolled voice discarded with quiet notice',
+    shotDDesc: 'Unenrolled speech discarded with zero recording',
     shotL4Title: 'Nearby Macs sync & deduplicate',
-    shotL4Desc: 'Merges opted-in Bars into a single note',
-    shotETitle: 'Hand off to Agent',
-    shotEDesc: 'Drafts client update from confirmed Team Memory',
+    shotL4Desc: 'Merges 3 opted-in Bars while excluding My-Mac-only unit',
+    shotETitle: 'Side Ask Agent · Draft client email',
+    shotEDesc: 'Uses contextual right-pane Agent beside confirmed note',
     ddToggleMenubar: 'Show macOS menu bar',
     ddToggleZoom: 'Fill viewport',
     ddToggleSound: 'Switch click sound',
@@ -167,62 +159,82 @@ window.RUTTA_I18N = {
 window.createInitialRuttaState = function () {
   return {
     lang: 'zh',
-    // Accounts: 'leo' | 'maya' | 'chloe' (voice-only member) | 'admin' (workspace admin)
+    // Real Accounts:
+    // 'leo'   -> Member (Systems Eng, Midnight Bar) — sees Workspace only
+    // 'maya'  -> Workspace Admin + Member (Product Design, Silver Bar) — sees Workspace + Team Admin
+    // 'chloe' -> Member without personal Bar (Voiceprint-only seat) — sees Workspace only
     currentAccountId: 'leo',
-    // Views: 'inbox' | 'memory' | 'agent' | 'my-voice' | 'members' | 'devices' | 'workspace'
-    activeTab: 'inbox',
+    // Active views: 'notes' | 'todos' | 'my-bar' | 'members' | 'devices' | 'workspace'
+    activeTab: 'notes',
 
     showMenubar: true,
     windowZoomed: false,
     soundEnabled: true,
     cleanShot: false,
 
-    // Team confirmation rule: 'all' (all present participants) | 'any' (any 1 participant)
+    // Hardware acoustic controls (DJI Mic + HiDock inspired)
+    micCheckActive: true,
+    noiseCancel: 'standard', // 'off' | 'standard' | 'strong'
+    autoLimiter: true,
+    audioRetention: '7d', // '24h' | '7d' | '30d' | 'text-only'
+
+    // Team confirmation rule: 'all' | 'any'
     confirmPolicy: 'all',
 
-    enrollMode: 'invite', // 'invite' | 'live'
-    memberFilter: 'all', // 'all' | 'enrolled' | 'invited'
+    // Notes Workspace state (Plaud + HiDock 3-column layout)
+    noteFilter: 'all', // 'all' | 'pending' | 'synced'
+    noteSearch: '',
+    selectedNoteId: 'dec-launch',
+    rightPaneMode: 'transcript', // 'transcript' | 'agent'
+    speakerFilterId: null, // click a speaker chip in transcript to highlight
+    playbackSpeed: 1,
+
+    // Todos filter
+    todoFilter: 'all', // 'all' | 'mine' | 'unassigned' | 'done'
+
+    // Admin Members / Devices state
+    enrollMode: 'invite',
+    memberFilter: 'all',
     memberSearch: '',
     selectedMemberId: 'leo',
-
-    memoryFilter: 'all', // 'all' | 'synced' | 'followup'
-    memorySearch: '',
-    selectedInboxId: 'dec-launch',
-    selectedMemoryId: 'dec-silver',
-
     selectedDeviceId: 'bar-silver',
     hwPhotoMode: 'mounted', // 'mounted' | 'macro' | 'closed'
     multiBarSync: false,
     visitorGateActive: false,
     droppedUnmatchedToday: 3,
 
+    // Contextual Agent state
     agentPreset: 'client-email',
     agentDraft: null,
     agentSent: false,
 
-    // 6 Team Members (status: 'enrolled' | 'invited' | 'paused')
+    // 6 Team Members
     members: [
       {
         id: 'maya',
         name: 'Maya Lin',
         email: 'maya@northstar.co',
-        role: { zh: '产品设计', en: 'Product Design' },
+        isAdmin: true,
+        color: '#007AFF',
+        role: { zh: '产品设计 · 空间管理员', en: 'Design · Admin' },
         avatar: 'assets/persona-designer-720.webp',
         initials: 'ML',
         status: 'enrolled',
         deviceId: 'bar-silver',
-        visibility: 'team', // 'team' | 'self' | 'pause30'
+        visibility: 'team',
         lastHeard: { zh: '今天 14:19 · 工位旁', en: 'Today 14:19 · Desk' },
-        bars: [42, 76, 92, 58, 84, 50, 94, 66, 78, 44]
+        bars: [44, 76, 92, 58, 84, 50, 94, 66, 78, 46]
       },
       {
         id: 'leo',
         name: 'Leo Park',
         email: 'leo@northstar.co',
+        isAdmin: false,
+        color: '#28A745',
         role: { zh: '系统工程', en: 'Systems Eng' },
         avatar: null,
         initials: 'LP',
-        tint: '#DFE5EC',
+        tint: '#DCE6F2',
         status: 'enrolled',
         deviceId: 'bar-midnight',
         visibility: 'team',
@@ -233,24 +245,28 @@ window.createInitialRuttaState = function () {
         id: 'sam',
         name: 'Sam Rivera',
         email: 'sam@northstar.co',
+        isAdmin: false,
+        color: '#7C5CFF',
         role: { zh: '用户研究', en: 'User Research' },
         avatar: 'assets/persona-researcher-720.webp',
         initials: 'SR',
         status: 'enrolled',
         deviceId: 'bar-sky',
         visibility: 'team',
-        lastHeard: { zh: '今天 13:56 · 会议室 B', en: 'Today 13:56 · Room B' },
+        lastHeard: { zh: '今天 11:32 · 工程工位', en: 'Today 11:32 · Eng desk' },
         bars: [48, 82, 54, 74, 90, 58, 46, 80, 84, 50]
       },
       {
         id: 'chloe',
         name: 'Chloe Wu',
         email: 'chloe@northstar.co',
+        isAdmin: false,
+        color: '#E68A00',
         role: { zh: '内容与增长', en: 'Content & Growth' },
         avatar: 'assets/persona-teacher-720.webp',
         initials: 'CW',
         status: 'enrolled',
-        deviceId: null, // No personal Bar — recognized via Room B or opted-in huddles
+        deviceId: null,
         visibility: 'self',
         lastHeard: { zh: '周一 09:34 · 会议室 B', en: 'Mon 09:34 · Room B' },
         bars: [70, 48, 64, 88, 44, 82, 72, 48, 88, 56]
@@ -259,10 +275,12 @@ window.createInitialRuttaState = function () {
         id: 'linxi',
         name: '林溪 Hannah',
         email: 'hannah@northstar.co',
+        isAdmin: false,
+        color: '#6E7781',
         role: { zh: 'iOS 研发', en: 'iOS Eng' },
         avatar: null,
         initials: 'HL',
-        tint: '#EAE4DA',
+        tint: '#EAE3D8',
         status: 'invited',
         deviceId: null,
         visibility: 'team',
@@ -273,10 +291,12 @@ window.createInitialRuttaState = function () {
         id: 'alex',
         name: 'Alex Chen',
         email: 'alex@northstar.co',
+        isAdmin: false,
+        color: '#8E8E93',
         role: { zh: '外部顾问（已结束）', en: 'Former Contractor' },
         avatar: null,
         initials: 'AC',
-        tint: '#E6E6E3',
+        tint: '#E6E6EA',
         status: 'paused',
         deviceId: null,
         visibility: 'self',
@@ -285,7 +305,7 @@ window.createInitialRuttaState = function () {
       }
     ],
 
-    // 4 Physical Rutta Bar Units ($79/unit — 3 personal + 1 shared conference room)
+    // 4 Physical Rutta Bar Units (3 personal + 1 shared meeting room)
     devices: [
       {
         id: 'bar-silver',
@@ -293,7 +313,8 @@ window.createInitialRuttaState = function () {
         kind: 'personal',
         ownerId: 'maya',
         finish: 'silver',
-        state: 'online', // 'online' | 'muted' | 'lid_closed'
+        firmware: 'v1.4.2',
+        state: 'online',
         lidStandby: true,
         location: { zh: '设计工位区', en: 'Design desk' }
       },
@@ -303,6 +324,7 @@ window.createInitialRuttaState = function () {
         kind: 'personal',
         ownerId: 'leo',
         finish: 'midnight',
+        firmware: 'v1.4.2',
         state: 'online',
         lidStandby: true,
         location: { zh: '工程工位区', en: 'Eng desk' }
@@ -313,6 +335,7 @@ window.createInitialRuttaState = function () {
         kind: 'personal',
         ownerId: 'sam',
         finish: 'sky',
+        firmware: 'v1.4.2',
         state: 'lid_closed',
         lidStandby: true,
         location: { zh: '合盖休眠待机中', en: 'Lid-closed standby' }
@@ -323,158 +346,235 @@ window.createInitialRuttaState = function () {
         kind: 'shared',
         ownerId: null,
         finish: 'starlight',
+        firmware: 'v1.4.2',
         state: 'online',
         lidStandby: true,
         location: { zh: '公共会议室常驻', en: 'Shared meeting room' }
       }
     ],
 
-    // Spoken Notes & Commitments
+    // Chronological Spoken Recordings & Structured Decisions
     decisions: [
       {
         id: 'dec-launch',
-        status: 'pending', // 'pending' (private to participants' Inbox) | 'synced' | 'followup'
+        dayGroup: { zh: '今天', en: 'Today' },
+        status: 'pending',
         deviceId: 'bar-silver',
-        when: { zh: '今天 14:19', en: 'Today 14:19' },
-        place: { zh: '工位旁讨论 · 2 分钟', en: 'Desk huddle · 2m' },
+        when: { zh: '14:19', en: '14:19' },
+        dateFull: { zh: '今天 14:19', en: 'Today 14:19' },
+        duration: '2:14',
+        durationSec: 134,
+        place: { zh: '工位旁讨论', en: 'Desk huddle' },
         title: {
           zh: '把目标上线日期从 12 月 3 日顺延至 12 月 10 日',
           en: 'Move target launch date from Dec 3 to Dec 10'
         },
         summary: {
-          zh: '给最终回归与稳定性测试留出完整一周；由 Leo 更新 Linear 里程碑与关联排期，Maya 同步外部沟通节奏。',
-          en: 'Reserve a full week for final regression testing; Leo updates the Linear milestone and release schedule.'
+          zh: '为最终回归与固件稳定性压测留出完整一周；由 Leo 更新 Linear 里程碑与关联子任务，Maya 同步向试点客户发出排期调整邮件。',
+          en: 'Reserve a full week for final regression and firmware stress tests; Leo updates Linear milestones while Maya notifies pilot customers.'
+        },
+        keyPoints: {
+          zh: [
+            '上线窗口由 12 月 3 日顺延至 12 月 10 日，不再压缩最后一周 QA 时间。',
+            'RUT-48 里程碑下的 3 条固件子任务顺延一周，本日下班前同步完成。',
+            '试点客户沟通邮件需说明延期原因与新版测试包交付时间。'
+          ],
+          en: [
+            'Target launch shifts from Dec 3 to Dec 10 to preserve a full QA week.',
+            'Push Linear milestone RUT-48 and 3 linked firmware issues by one week.',
+            'Send a clear schedule update to pilot customers by tomorrow noon.'
+          ]
         },
         visitorDropped: 0,
         participants: [
-          { memberId: 'maya', confirmed: true },
-          { memberId: 'leo', confirmed: false }
+          { memberId: 'maya', confirmed: true, sharePct: 54 },
+          { memberId: 'leo', confirmed: false, sharePct: 46 }
         ],
         tasks: [
           { id: 't1', done: false, text: { zh: '顺延 Linear 里程碑 RUT-48 及关联的 3 条子任务', en: 'Push Linear milestone RUT-48 and 3 linked issues' }, ownerId: 'leo', due: { zh: '今天 18:00', en: 'Today 18:00' } },
-          { id: 't2', done: false, text: { zh: '向试点客户发送排期更新说明邮件', en: 'Send schedule update note to pilot customers' }, ownerId: 'maya', due: { zh: '明天中午', en: 'Tomorrow noon' } }
+          { id: 't2', done: false, text: { zh: '向试点客户发送 12/10 排期更新说明邮件', en: 'Email pilot customers about Dec 10 launch update' }, ownerId: 'maya', due: { zh: '明天中午', en: 'Tomorrow noon' } }
         ],
         syncedTargets: ['Linear · RUT-48', 'Notion', 'Slack · #product'],
-        clipDuration: '0:12',
-        quotes: [
-          { ts: '14:19:08', speakerId: 'maya', zh: '“上线日期别卡 12 月 3 号了，推到 12 月 10 号留一周回归更稳妥，你觉得呢？”', en: '"Let’s not squeeze Dec 3—pushing launch to Dec 10 gives QA a clean week."' },
-          { ts: '14:19:15', speakerId: 'leo', zh: '“同意，我下午把 Linear 里程碑和那三条关联任务一起顺延一周。”', en: '"Agreed. I’ll shift the Linear milestone and the three linked tasks this afternoon."' }
+        transcript: [
+          { sec: 12, ts: '00:12', speakerId: 'maya', zh: '刚看了下本周固件回归清单，上线日期如果还卡 12 月 3 号，压测只剩两天半，风险有点高。', en: 'Looking at the regression checklist—if we hold Dec 3, we only have two and a half days for stress testing.' },
+          { sec: 34, ts: '00:34', speakerId: 'leo', zh: '确实，尤其是 MacBook 合盖休眠唤醒那块的低功耗重连，我今天刚复现了一次 Wi-Fi 切换延迟。', en: 'Agreed—especially the lid-closed wakeup reconnect path. I just reproduced a Wi-Fi handoff lag this morning.' },
+          { sec: 61, ts: '01:01', speakerId: 'maya', zh: '那直接推到 12 月 10 号吧，留出完整一周做回归测试，你觉得节奏稳吗？', en: 'Let’s move launch to Dec 10 so QA gets a full clean week. Does that feel solid?' },
+          { sec: 84, ts: '01:24', speakerId: 'leo', zh: '完全可以。我下午六点前把 Linear 的 RUT-48 里程碑和关联的三条子任务一起顺延一周。', en: 'Definitely. Before 6 PM I’ll shift Linear milestone RUT-48 and the three linked tasks out by one week.' },
+          { sec: 112, ts: '01:52', speakerId: 'maya', zh: '好，那试点客户那边的排期说明邮件我来起草，明天中午前发出去。', en: 'Great—I’ll draft the schedule update email for pilot customers and send it before tomorrow noon.' }
         ]
       },
       {
         id: 'dec-retry',
+        dayGroup: { zh: '今天', en: 'Today' },
         status: 'pending',
         deviceId: 'bar-midnight',
-        when: { zh: '今天 11:32', en: 'Today 11:32' },
-        place: { zh: '工程工位旁 · 3 分钟', en: 'Eng desk · 3m' },
+        when: { zh: '11:32', en: '11:32' },
+        dateFull: { zh: '今天 11:32', en: 'Today 11:32' },
+        duration: '3:08',
+        durationSec: 188,
+        place: { zh: '工程工位旁', en: 'Eng desk' },
         title: {
           zh: '将弱网离线片段重传间隔由 60 秒收紧至 15 秒',
           en: 'Tighten offline sync retry interval from 60s to 15s'
         },
         summary: {
-          zh: '复现了 MacBook 合盖唤醒瞬间的 Wi-Fi 切换延迟；定下把重传退避上限改为 15 秒，并随周五测试固件一并验证。',
-          en: 'Reproduced Wi-Fi handoff delay on lid wake; cap retry backoff at 15s for Friday’s test build.'
+          zh: 'Sam 与 Leo 复现了会议室开盖瞬间的 Wi-Fi 切换延迟；确定将桌面守护进程重传退避上限从 60 秒缩短到 15 秒，随周五测试包验证。',
+          en: 'Reproduced Room B lid-wake Wi-Fi handoff lag; cap daemon retry backoff at 15s for Friday’s build.'
+        },
+        keyPoints: {
+          zh: [
+            '弱网切换场景下，默认 60 秒重传会导致待办通知体感偏慢。',
+            '退避上限收紧为 15 秒（指数退避 3s → 7s → 15s），兼顾低功耗与实时性。'
+          ],
+          en: [
+            'Default 60s retry feels sluggish when waking a MacBook on flaky Wi-Fi.',
+            'Cap exponential retry backoff at 15s (3s → 7s → 15s) before Friday’s test build.'
+          ]
         },
         visitorDropped: 0,
         participants: [
-          { memberId: 'sam', confirmed: true },
-          { memberId: 'leo', confirmed: false }
+          { memberId: 'sam', confirmed: true, sharePct: 44 },
+          { memberId: 'leo', confirmed: false, sharePct: 56 }
         ],
         tasks: [
-          { id: 't-retry', done: false, text: { zh: '调整桌面守护进程重传退避参数并合并至 RUT-49', en: 'Update daemon retry backoff cap and merge into RUT-49' }, ownerId: 'leo', due: { zh: '今天 17:30', en: 'Today 17:30' } }
+          { id: 't-retry', done: false, text: { zh: '调整桌面守护进程重传上限至 15 秒并合入 RUT-49', en: 'Update daemon retry backoff cap to 15s in RUT-49' }, ownerId: 'leo', due: { zh: '今天 17:30', en: 'Today 17:30' } }
         ],
         syncedTargets: ['Linear · RUT-49', 'Slack · #hardware'],
-        clipDuration: '0:11',
-        quotes: [
-          { ts: '11:32:19', speakerId: 'sam', zh: '“刚在会议室开盖那一秒 Wi-Fi 还没连上，等了整整一分钟才同步出来。”', en: '"Opening the lid in Room B took a full minute to sync while Wi-Fi reconnected."' },
-          { ts: '11:32:26', speakerId: 'leo', zh: '“我把离线重传上限从 60 秒缩到 15 秒，下班前合进周五那个包里。”', en: '"I’ll tighten the retry cap from 60s down to 15s and land it before EOD."' }
+        transcript: [
+          { sec: 18, ts: '00:18', speakerId: 'sam', zh: '刚在会议室 B 讨论完把电脑盖子掀开，Wi-Fi 慢了两秒连上，结果草稿等了快一分钟才弹出来。', en: 'Just opened my MacBook in Room B—Wi-Fi took two seconds to reconnect, and the draft waited nearly a minute to sync.' },
+          { sec: 52, ts: '00:52', speakerId: 'leo', zh: '那是后台队列撞到了 60 秒的固定重传窗口。我把退避改成 3 秒、7 秒、上限 15 秒，体感就会跟瞬时同步差不多。', en: 'That hit the 60-second retry window. If I switch to 3s, 7s, capped at 15s, it’ll feel near-instant.' },
+          { sec: 109, ts: '01:49', speakerId: 'sam', zh: '对，15 秒以内完全能接受，而且记得把这条合进周五要测的那个包里。', en: 'Under 15 seconds feels great—let’s land that in Friday’s user test build.' },
+          { sec: 146, ts: '02:26', speakerId: 'leo', zh: '没问题，今天五点半前提交并挂到 RUT-49 下面。', en: 'On it—will push before 5:30 PM under RUT-49.' }
         ]
       },
       {
-        id: 'dec-quote',
-        status: 'pending',
-        deviceId: 'bar-room-b',
-        when: { zh: '今天 13:56', en: 'Today 13:56' },
-        place: { zh: '会议室 B · 8 分钟', en: 'Room B · 8m' },
+        id: 'dec-arch',
+        dayGroup: { zh: '本周', en: 'This Week' },
+        status: 'synced',
+        deviceId: 'bar-midnight',
+        when: { zh: '周三 16:15', en: 'Wed 16:15' },
+        dateFull: { zh: '周三 16:15', en: 'Wed 16:15' },
+        duration: '4:10',
+        durationSec: 250,
+        place: { zh: '工程评审 · 工位区', en: 'Eng review · Desk' },
         title: {
-          zh: '周一中午前向 Acme 发送 8 人席位修订报价',
-          en: 'Send revised 8-seat quote to Acme before Monday noon'
+          zh: '端侧声纹比对置信度阈值定为 0.86，低于阈值直接丢弃',
+          en: 'Lock on-device voiceprint match threshold at 0.86'
         },
         summary: {
-          zh: '散会前口头定下按 8 人团队年付方案重新报价，由 Sam 起草并在发出前在 Slack 给 Maya 看一眼。',
-          en: 'Agreed before wrapping up to re-quote Acme on the 8-seat annual plan; Sam pings Maya in Slack before sending.'
+          zh: 'Leo 与 Sam 核对实测误触发样本后，定下端侧声纹匹配门禁阈值 0.86：外部访客或背景人声低于该阈值时不亮灯、不落盘，并随固件 v1.4.2 固化出厂。',
+          en: 'After reviewing false-trigger logs, Leo & Sam locked the on-device voiceprint gate at 0.86 in firmware v1.4.2 so bystander voices stay dark and unrecorded.'
         },
-        visitorDropped: 1,
+        keyPoints: {
+          zh: [
+            '端侧声纹门禁置信度锁定 0.86，咖啡厅/访客场景误触发率降至极低。',
+            '未命中白名单的音频片段在内存中实时丢弃，仅累加拦截计数。'
+          ],
+          en: [
+            'On-device voiceprint gate locked at 0.86 to eliminate bystander false triggers.',
+            'Unmatched audio buffers are discarded in RAM with zero disk persistence.'
+          ]
+        },
+        visitorDropped: 2,
         participants: [
-          { memberId: 'maya', confirmed: true },
-          { memberId: 'sam', confirmed: false }
+          { memberId: 'leo', confirmed: true, sharePct: 58 },
+          { memberId: 'sam', confirmed: true, sharePct: 42 }
         ],
         tasks: [
-          { id: 't3', done: false, text: { zh: '整理 8 人席位修订报价单并发给 Acme', en: 'Prepare and send 8-seat revised quote to Acme' }, ownerId: 'sam', due: { zh: '周一 12:00', en: 'Mon 12:00' } }
+          { id: 't-arch', done: true, text: { zh: '将端侧声纹门禁默认阈值固化为 0.86 并发布 v1.4.2', en: 'Ship 0.86 voiceprint gate threshold in firmware v1.4.2' }, ownerId: 'leo', due: { zh: '周三已完成', en: 'Done Wed' } }
         ],
-        syncedTargets: ['Linear · RUT-51', 'Slack · #sales'],
-        clipDuration: '0:16',
-        quotes: [
-          { ts: '13:56:41', speakerId: 'sam', zh: '“Acme 这单我周一中午前把 8 人档位的报价单发过去。”', en: '"I’ll send the updated 8-seat quote over to Acme before Monday noon."' },
-          { ts: '13:56:48', speakerId: 'maya', zh: '“好，发之前在 Slack 发我扫一眼就行。”', en: '"Sounds good—just drop it in Slack before it goes out."' }
+        syncedTargets: ['Linear · RUT-45', 'Notion · 声学规范'],
+        transcript: [
+          { sec: 22, ts: '00:22', speakerId: 'sam', zh: '昨天有两位外部访客路过工位，阈值设 0.78 时偶尔闪了一下灯，调到 0.86 后全程一次没亮。', en: 'When two visitors passed by yesterday, 0.78 flickered once, whereas 0.86 stayed completely dark.' },
+          { sec: 78, ts: '01:18', speakerId: 'leo', zh: '那我们就锁死 0.86 作为出厂默认值，宁可漏掉极轻的叹气声，也绝不能误录外部访客。', en: 'Let’s lock 0.86 as default—we should never accidentally wake up on a visitor.' },
+          { sec: 165, ts: '02:45', speakerId: 'sam', zh: '同意，顺便把「已静默拦截访客次数」做进硬件状态栏，让团队能感知门禁在起作用。', en: 'Agreed—and let’s surface the ignored-visitor counter in the hardware console so the team feels the boundary.' }
         ]
       },
       {
         id: 'dec-silver',
+        dayGroup: { zh: '本周', en: 'This Week' },
         status: 'synced',
         deviceId: 'bar-silver',
         when: { zh: '周二 10:42', en: 'Tue 10:42' },
-        place: { zh: '设计评审 · 14 分钟', en: 'Design review · 14m' },
+        dateFull: { zh: '周二 10:42', en: 'Tue 10:42' },
+        duration: '14:05',
+        durationSec: 845,
+        place: { zh: '设计评审', en: 'Design review' },
         title: {
-          zh: '周五首轮用户测试采用银色（Silver）样机',
+          zh: '周五首轮用户测试统一采用银色（Silver）样机',
           en: 'Use the Silver unit for Friday’s first user test'
         },
         summary: {
-          zh: '对比四款阳极氧化铝外壳后，银色款与常见银色 MacBook Air 侧边过渡最自然；首轮测试统一使用银色样机。',
-          en: 'Compared all four anodized finishes; Silver blended most naturally with Silver MacBook Air units.'
+          zh: '对比四款阳极氧化铝外壳后，银色款与常见银色 MacBook Air 侧边过渡最自然；首轮外部用户测试统一带银色样机，周四中午前备妥配套固件包。',
+          en: 'Compared all four anodized finishes; Silver blended most seamlessly with MacBook Air units and will be used for Friday’s user test.'
+        },
+        keyPoints: {
+          zh: [
+            '四款配色中银色（Silver）与 MacBook Air 机身一体感最强，优先用于首轮外测。',
+            '周四 12:00 前交付银色样机配套稳定固件包（v1.4.2）。'
+          ],
+          en: [
+            'Silver finish offers the cleanest flush blend with standard MacBook Air chassis.',
+            'Deliver firmware build v1.4.2 for Silver prototype by Thursday noon.'
+          ]
         },
         visitorDropped: 0,
         participants: [
-          { memberId: 'maya', confirmed: true },
-          { memberId: 'leo', confirmed: true }
+          { memberId: 'maya', confirmed: true, sharePct: 49 },
+          { memberId: 'leo', confirmed: true, sharePct: 51 }
         ],
         tasks: [
-          { id: 't4', done: true, text: { zh: '交付银色测试样机配套固件包', en: 'Deliver firmware build for the Silver test unit' }, ownerId: 'leo', due: { zh: '周四 12:00', en: 'Thu 12:00' } }
+          { id: 't4', done: true, text: { zh: '交付银色测试样机配套固件包 v1.4.2', en: 'Deliver firmware v1.4.2 for the Silver test unit' }, ownerId: 'leo', due: { zh: '周四 12:00', en: 'Thu 12:00' } }
         ],
         syncedTargets: ['Linear · RUT-42', 'Notion · 硬件决策库', 'Slack · #hardware'],
-        clipDuration: '0:14',
-        quotes: [
-          { ts: '10:42:04', speakerId: 'maya', zh: '“周五给外部测试团队带哪一个颜色过去？”', en: '"Which finish are we bringing to Friday’s user test?"' },
-          { ts: '10:42:09', speakerId: 'leo', zh: '“带银色那台吧，跟他们电脑最搭。我周四中午前把新版发给你。”', en: '"The Silver one—it matches best. I’ll get the build to you by Thursday noon."' }
+        transcript: [
+          { sec: 45, ts: '00:45', speakerId: 'maya', zh: '这四款外壳我都插在 MacBook Air 侧面拍了一轮，周五给外部测试团队带哪一个颜色过去？', en: 'I mounted all four shells on MacBook Air—which finish are we bringing to Friday’s user test?' },
+          { sec: 118, ts: '01:58', speakerId: 'leo', zh: '带银色那台吧，跟我手边这台银色 Air 侧边几乎融为一体，别人第一眼看不出是外接配件。', en: 'Bring the Silver unit—it disappears into the side of the MacBook Air chassis.' },
+          { sec: 260, ts: '04:20', speakerId: 'maya', zh: '我也是这个感觉，那首轮外测就定银色款。配套固件你什么时候能给我？', en: 'My thought too—Silver it is. When can you hand me the stable firmware?' },
+          { sec: 342, ts: '05:42', speakerId: 'leo', zh: '周四中午前把 v1.4.2 刷好发给你，直接插上就能测。', en: 'I’ll have v1.4.2 flashed and ready by Thursday noon.' }
         ]
       },
       {
         id: 'dec-monday',
+        dayGroup: { zh: '本周', en: 'This Week' },
         status: 'followup',
         deviceId: 'bar-room-b',
         when: { zh: '周一 09:34', en: 'Mon 09:34' },
+        dateFull: { zh: '周一 09:34', en: 'Mon 09:34' },
+        duration: '8:42',
+        durationSec: 522,
         place: { zh: '例行晨会 · 会议室 B', en: 'Standup · Room B' },
         title: {
           zh: '补测 MacBook 合盖休眠 10 分钟后的唤醒拾音表现',
           en: 'Test wakeup capture after 10 minutes of lid-closed sleep'
         },
         summary: {
-          zh: '晨会上口头提到需要验证合盖较长时间后的低功耗待机稳定性，当时无人认领，自动归入每周待认领清单。',
-          en: 'Raised during Monday standup without an owner; surfaced in weekly unassigned follow-ups.'
+          zh: '晨会上 Chloe 口头提到需要验证合盖较长时间后的低功耗待机稳定性，当时无人认领，自动汇总进团队待办清单等待认领。',
+          en: 'Raised by Chloe during Monday standup without an owner; automatically surfaced in Action Items for assignment.'
         },
-        visitorDropped: 0,
+        keyPoints: {
+          zh: [
+            '需验证合盖 10 分钟进入深度休眠后，USB-C 供电与声纹唤醒延迟是否达标。',
+            '当前尚未指定负责人，可在待办清单或本页直接认领。'
+          ],
+          en: [
+            'Verify USB-C power draw and voiceprint wake latency after 10 min lid-closed sleep.',
+            'Currently unassigned—claim directly from Action Items or below.'
+          ]
+        },
+        visitorDropped: 1,
         participants: [
-          { memberId: 'maya', confirmed: true },
-          { memberId: 'leo', confirmed: true },
-          { memberId: 'chloe', confirmed: true }
+          { memberId: 'maya', confirmed: true, sharePct: 36 },
+          { memberId: 'leo', confirmed: true, sharePct: 32 },
+          { memberId: 'chloe', confirmed: true, sharePct: 32 }
         ],
         tasks: [
           { id: 't5', done: false, text: { zh: '完成合盖 10 分钟休眠唤醒实测并补充记录', en: 'Run 10-minute lid-closed wakeup test and log results' }, ownerId: null, due: { zh: '本周五前', en: 'By Friday' } }
         ],
         syncedTargets: ['Notion · 周一清单'],
-        clipDuration: '0:09',
-        quotes: [
-          { ts: '09:34:12', speakerId: 'chloe', zh: '“对了，合盖十分钟以后还能不能正常唤醒拾音，这周得有人补测一下。”', en: '"Someone should check if capture wakes cleanly after 10 minutes with the lid closed."' }
+        transcript: [
+          { sec: 92, ts: '01:32', speakerId: 'chloe', zh: '对了，合盖十分钟以后还能不能正常唤醒拾音，这周得有人补测一下，内容部拍合盖镜头要用。', en: 'Quick check—can it still wake cleanly after 10 minutes with the lid closed? We need that verified for the filming shot.' },
+          { sec: 185, ts: '03:05', speakerId: 'maya', zh: '好问题，这条先挂在待认领里，周五拍视频前务必出个实测结论。', en: 'Good catch—let’s keep it in unassigned follow-ups and get results before Friday’s shoot.' }
         ]
       }
     ],
@@ -487,9 +587,9 @@ window.createInitialRuttaState = function () {
     ],
 
     rules: [
-      { id: 'raw-lock', locked: true, enabled: true, title: { zh: '原始录音仅对话在场成员可听', en: 'Source audio restricted to present participants' }, desc: { zh: '未在场同事与空间管理员仅可查阅确认后的文字记录，无法播放原声片段。', en: 'Non-participants and admins can read confirmed text only—never raw audio.' } },
-      { id: 'peer-self', locked: true, enabled: true, title: { zh: '跨设备识别范围由成员本人控制', en: 'Cross-device visibility controlled by each member' }, desc: { zh: '每位成员可随时切为「仅本机」或「暂停识别」，管理员不可代为开启。', en: 'Members can set My Mac only or pause anytime; admins cannot override.' } },
-      { id: 'clip-ttl', locked: false, enabled: true, title: { zh: '确认满 7 天后自动清理原声片段', en: 'Auto-delete source audio clips 7 days after confirm' }, desc: { zh: '保留结构化文字结论与出处时间，自动销毁历史音频降低长期留存风险。', en: 'Keep structured text notes while expiring old audio clips automatically.' } }
+      { id: 'raw-lock', locked: true, enabled: true, title: { zh: '原始录音与逐字稿仅在场参与人可见', en: 'Source audio & transcript restricted to participants' }, desc: { zh: '未在场同事及空间管理员仅可查阅确认后的文字结论，无法播放原声或查看逐字稿。', en: 'Non-participants and admins read confirmed summary text only—never raw audio.' } },
+      { id: 'peer-self', locked: true, enabled: true, title: { zh: '跨设备识别范围由员工本人独占控制', en: 'Cross-device visibility controlled by each member' }, desc: { zh: '每位成员可随时切为「仅本机」或「暂停识别」，管理员不可代为开启。', en: 'Members can set My Mac only or pause anytime; admins cannot override.' } },
+      { id: 'visitor-zero', locked: true, enabled: true, title: { zh: '未入库外部人员 0 留存门禁（阈值 0.86）', en: 'Zero-retention visitor gate (0.86 threshold)' }, desc: { zh: '未匹配团队白名单的声音在端侧内存实时丢弃，顶灯不亮、不转写。', en: 'Unenrolled voices are discarded in RAM with LED dark and zero transcription.' } }
     ]
   };
 };
