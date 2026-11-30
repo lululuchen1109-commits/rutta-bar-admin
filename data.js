@@ -183,12 +183,12 @@ window.createInitialRuttaState = function () {
     // Team confirmation rule: 'all' | 'any'
     confirmPolicy: 'all',
 
-    // Notes Workspace state (Plaud + HiDock 3-column layout)
+    // Notes Workspace state (Visual Voice Stage + On-Demand Transcript/Agent Drawer)
     noteFilter: 'all', // 'all' | 'pending' | 'synced'
     noteSearch: '',
     selectedNoteId: 'dec-launch',
-    rightPaneMode: 'transcript', // 'transcript' | 'agent'
-    speakerFilterId: null, // click a speaker chip in transcript to highlight
+    drawerMode: null, // null (clean wide stage) | 'transcript' | 'agent'
+    speakerFilterId: null,
     playbackSpeed: 1,
 
     // Todos filter
@@ -370,10 +370,22 @@ window.createInitialRuttaState = function () {
         dateFull: { zh: '今天 14:19', en: 'Today 14:19' },
         duration: '2:14',
         durationSec: 134,
+        pinPct: 46,
+        pinLabel: { zh: '01:01 拍板顺延', en: '01:01 Decision' },
+        keyTurnIndices: [2, 3],
+        miniWave: [28, 52, 74, 46, 86, 62, 38, 92, 78, 54, 88, 66, 44, 72, 58, 36, 48, 30],
         place: { zh: '工位旁讨论', en: 'Desk huddle' },
+        shortTitle: { zh: '上线顺延至 12 月 10 日', en: 'Launch → Dec 10' },
         title: {
           zh: '把目标上线日期从 12 月 3 日顺延至 12 月 10 日',
           en: 'Move target launch date from Dec 3 to Dec 10'
+        },
+        visual: {
+          kind: 'diff',
+          kicker: { zh: '目标上线日期变更', en: 'TARGET LAUNCH SHIFT' },
+          from: { zh: '12 月 3 日', en: 'Dec 3' },
+          to: { zh: '12 月 10 日', en: 'Dec 10' },
+          caption: { zh: '留出完整 1 周固件回归与稳定性压测窗口', en: 'Reserves a full QA & firmware regression week' }
         },
         summary: {
           zh: '为最终回归与固件稳定性压测留出完整一周；由 Leo 更新 Linear 里程碑与关联子任务，Maya 同步向试点客户发出排期调整邮件。',
@@ -418,10 +430,22 @@ window.createInitialRuttaState = function () {
         dateFull: { zh: '今天 11:32', en: 'Today 11:32' },
         duration: '3:08',
         durationSec: 188,
+        pinPct: 58,
+        pinLabel: { zh: '01:49 确定 15s', en: '01:49 Set 15s' },
+        keyTurnIndices: [1, 3],
+        miniWave: [34, 62, 48, 84, 70, 56, 90, 64, 42, 76, 82, 50, 68, 40, 74, 52, 36, 26],
         place: { zh: '工程工位旁', en: 'Eng desk' },
+        shortTitle: { zh: '离线重传缩至 15 秒', en: 'Retry Cap → 15s' },
         title: {
           zh: '将弱网离线片段重传间隔由 60 秒收紧至 15 秒',
           en: 'Tighten offline sync retry interval from 60s to 15s'
+        },
+        visual: {
+          kind: 'diff',
+          kicker: { zh: '弱网重传退避上限', en: 'OFFLINE RETRY CAP' },
+          from: { zh: '60 秒', en: '60s' },
+          to: { zh: '15 秒', en: '15s' },
+          caption: { zh: '指数退避 3s → 7s → 15s，合入周五测试固件包', en: 'Backoff 3s → 7s → 15s, landing in Friday’s build' }
         },
         summary: {
           zh: 'Sam 与 Leo 复现了会议室开盖瞬间的 Wi-Fi 切换延迟；确定将桌面守护进程重传退避上限从 60 秒缩短到 15 秒，随周五测试包验证。',
@@ -462,10 +486,24 @@ window.createInitialRuttaState = function () {
         dateFull: { zh: '周三 16:15', en: 'Wed 16:15' },
         duration: '4:10',
         durationSec: 250,
+        pinPct: 32,
+        pinLabel: { zh: '01:18 锁定 0.86', en: '01:18 Lock 0.86' },
+        keyTurnIndices: [0, 1],
+        miniWave: [40, 70, 56, 82, 48, 92, 74, 60, 44, 86, 62, 50, 78, 54, 42, 66, 38, 28],
         place: { zh: '工程评审 · 工位区', en: 'Eng review · Desk' },
+        shortTitle: { zh: '声纹门禁阈值定 0.86', en: 'Voice Gate → 0.86' },
         title: {
           zh: '端侧声纹比对置信度阈值定为 0.86，低于阈值直接丢弃',
           en: 'Lock on-device voiceprint match threshold at 0.86'
+        },
+        visual: {
+          kind: 'gauge',
+          kicker: { zh: '端侧声纹门禁阈值', en: 'ON-DEVICE VOICEPRINT GATE' },
+          value: '0.86',
+          pct: 86,
+          leftLabel: { zh: '访客静默丢弃（0 留存）', en: 'Visitors discarded (0 saved)' },
+          rightLabel: { zh: '白名单亮灯唤醒', en: 'Roster wake' },
+          caption: { zh: '已固化至出厂固件 v1.4.2，杜绝咖啡厅与访客误触发', en: 'Shipped in firmware v1.4.2 to eliminate bystander triggers' }
         },
         summary: {
           zh: 'Leo 与 Sam 核对实测误触发样本后，定下端侧声纹匹配门禁阈值 0.86：外部访客或背景人声低于该阈值时不亮灯、不落盘，并随固件 v1.4.2 固化出厂。',
@@ -505,10 +543,23 @@ window.createInitialRuttaState = function () {
         dateFull: { zh: '周二 10:42', en: 'Tue 10:42' },
         duration: '14:05',
         durationSec: 845,
+        pinPct: 31,
+        pinLabel: { zh: '04:20 选定银色', en: '04:20 Pick Silver' },
+        keyTurnIndices: [1, 2],
+        miniWave: [30, 58, 80, 64, 44, 88, 72, 52, 94, 68, 46, 76, 62, 84, 50, 40, 56, 32],
         place: { zh: '设计评审', en: 'Design review' },
+        shortTitle: { zh: '首轮外测选银色样机', en: 'Test Unit → Silver' },
         title: {
           zh: '周五首轮用户测试统一采用银色（Silver）样机',
           en: 'Use the Silver unit for Friday’s first user test'
+        },
+        visual: {
+          kind: 'hardware',
+          kicker: { zh: '首轮用户测试选定配色', en: 'FIRST USER TEST FINISH' },
+          photo: 'assets/openside-silver.webp',
+          swatch: 'silver',
+          headline: { zh: '银色 Silver', en: 'Anodized Silver' },
+          caption: { zh: '与银色 MacBook Air 侧边一体感最强 · 配套固件 v1.4.2', en: 'Best flush blend on MacBook Air · Firmware v1.4.2' }
         },
         summary: {
           zh: '对比四款阳极氧化铝外壳后，银色款与常见银色 MacBook Air 侧边过渡最自然；首轮外部用户测试统一带银色样机，周四中午前备妥配套固件包。',
@@ -549,10 +600,23 @@ window.createInitialRuttaState = function () {
         dateFull: { zh: '周一 09:34', en: 'Mon 09:34' },
         duration: '8:42',
         durationSec: 522,
+        pinPct: 36,
+        pinLabel: { zh: '01:32 提出补测', en: '01:32 Raised' },
+        keyTurnIndices: [0, 1],
+        miniWave: [26, 48, 66, 82, 54, 40, 74, 62, 86, 52, 44, 70, 58, 42, 64, 48, 34, 24],
         place: { zh: '例行晨会 · 会议室 B', en: 'Standup · Room B' },
+        shortTitle: { zh: '补测合盖休眠唤醒', en: 'Lid-Closed Test' },
         title: {
           zh: '补测 MacBook 合盖休眠 10 分钟后的唤醒拾音表现',
           en: 'Test wakeup capture after 10 minutes of lid-closed sleep'
+        },
+        visual: {
+          kind: 'hardware',
+          kicker: { zh: '待认领实测事项', en: 'UNASSIGNED VERIFICATION' },
+          photo: 'assets/closedside-1200.webp',
+          swatch: 'starlight',
+          headline: { zh: '合盖 10 分钟唤醒', en: '10-Min Lid-Closed Wake' },
+          caption: { zh: '验证深度休眠后 USB-C 低功耗待机与声纹唤醒延迟', en: 'Verify USB-C standby & voiceprint wakeup latency' }
         },
         summary: {
           zh: '晨会上 Chloe 口头提到需要验证合盖较长时间后的低功耗待机稳定性，当时无人认领，自动汇总进团队待办清单等待认领。',

@@ -512,7 +512,7 @@
   }
 
   /* =====================================================================
-   * VIEW 1: PLAUD + HIDOCK 3-COLUMN RECORDINGS & TRANSCRIPT WORKSPACE
+   * VIEW 1: VOICE STAGE + VISUAL DECISION CARDS + ON-DEMAND DRAWER
    * ===================================================================== */
   function renderNotesWorkspace() {
     const visibleAll = visibleNotesForCurrentUser();
@@ -522,6 +522,7 @@
       if (state.noteFilter === 'synced' && d.status === 'pending') return false;
       if (!q) return true;
       return pick(d.title).toLowerCase().includes(q)
+        || pick(d.shortTitle).toLowerCase().includes(q)
         || pick(d.summary).toLowerCase().includes(q)
         || d.transcript.some((tx) => pick(tx).toLowerCase().includes(q));
     });
@@ -529,7 +530,6 @@
     let selected = list.find((d) => d.id === state.selectedNoteId) || list[0] || null;
     if (selected) state.selectedNoteId = selected.id;
 
-    // Group chronological timeline by dayGroup ('今天' / '本周')
     const grouped = [];
     list.forEach((d) => {
       const grp = pick(d.dayGroup);
@@ -537,6 +537,8 @@
       if (!bucket) { bucket = { label: grp, items: [] }; grouped.push(bucket); }
       bucket.items.push(d);
     });
+
+    const hasDrawer = Boolean(state.drawerMode);
 
     return `
       <div class="pane-bar">
@@ -547,17 +549,25 @@
             : `${visibleAll.filter((d) => d.status === 'pending').length} pending · ${sharedMemoryNotes().length} shared`}</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" class="btn ${state.drawerMode === 'transcript' ? 'btn-primary' : 'btn-default'} btn-sm" data-toggle-drawer="transcript">
+            ${ICONS.notes}
+            <span>${state.lang === 'zh' ? '完整逐字稿' : 'Transcript'}</span>
+          </button>
+          <button type="button" class="btn ${state.drawerMode === 'agent' ? 'btn-primary' : 'btn-tinted'} btn-sm" data-toggle-drawer="agent">
+            ${ICONS.spark}
+            <span>Ask Agent</span>
+          </button>
           ${renderHardwareCapsuleHTML()}
         </div>
       </div>
 
-      <div class="notes-tri-grid">
-        <!-- Column 1: Chronological Recordings Timeline -->
+      <div class="notes-stage-grid ${hasDrawer ? 'has-drawer' : ''}">
+        <!-- Column 1: Audio-First Voice Stream (Mini Waveforms + Concise Titles) -->
         <section class="tri-col tri-timeline">
           <div class="col-subbar">
             <div class="search-field">
               ${ICONS.search}
-              <input type="search" id="note-search-input" value="${esc(state.noteSearch)}" placeholder="${state.lang === 'zh' ? '搜索记录或原话…' : 'Search notes or transcript…'}">
+              <input type="search" id="note-search-input" value="${esc(state.noteSearch)}" placeholder="${state.lang === 'zh' ? '搜索语音或决定…' : 'Search recordings…'}">
             </div>
             <div class="apple-seg" style="width:100%;">
               <button type="button" class="apple-seg-btn ${state.noteFilter === 'all' ? 'is-active' : ''}" data-note-filter="all">${state.lang === 'zh' ? '全部' : 'All'}</button>
@@ -570,26 +580,27 @@
             <div class="feed-pad">
               ${grouped.length === 0 ? `
                 <div style="padding:36px 14px;text-align:center;color:var(--label-3);font-size:12px;">
-                  ${state.lang === 'zh' ? '没有匹配的对话记录' : 'No matching recordings'}
+                  ${state.lang === 'zh' ? '没有匹配的语音记录' : 'No matching recordings'}
                 </div>
               ` : grouped.map((g) => `
                 <div class="day-head">${esc(g.label)}</div>
                 ${g.items.map((d) => {
                   const dotCls = d.status === 'pending' ? 'is-speaking' : 'is-ready';
-                  const spkDots = d.participants.map((p) => {
-                    const m = memberById(p.memberId);
-                    return `<span class="spk-dot" style="background:${m?.color || '#007AFF'}"></span>`;
-                  }).join('');
+                  const spkColors = d.participants.map((p) => memberById(p.memberId)?.color || '#007AFF');
+                  const avatars = d.participants.map((p) => renderAvatar(memberById(p.memberId), 'sm')).join('');
+                  const waveArr = d.miniWave || [32, 56, 78, 44, 88, 60, 42, 74, 52, 84, 66, 38, 70, 48, 62, 40, 50, 30];
                   return `
                     <button type="button" class="note-row ${selected && selected.id === d.id ? 'is-selected' : ''}" data-pick-note="${d.id}">
                       <div class="nr-meta">
-                        <span style="display:inline-flex;align-items:center;gap:5px;"><span class="led-dot ${dotCls}"></span>${esc(pick(d.when))}</span>
+                        <span style="display:inline-flex;align-items:center;gap:5px;"><span class="led-dot ${dotCls}"></span>${esc(pick(d.when))} · ${esc(pick(d.place))}</span>
                         <span class="nr-dur">${esc(d.duration)}</span>
                       </div>
-                      <div class="nr-title">${esc(pick(d.title))}</div>
-                      <div class="nr-sub">
-                        <span class="spk-dots">${spkDots}</span>
-                        <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(pick(d.place))}</span>
+                      <div class="nr-title">${esc(pick(d.shortTitle || d.title))}</div>
+                      <div class="nr-audio-row">
+                        <span class="mini-wave">
+                          ${waveArr.map((h, i) => `<span style="height:${Math.max(22, h)}%;background:${spkColors[i % spkColors.length]};"></span>`).join('')}
+                        </span>
+                        <span class="avatar-stack">${avatars}</span>
                       </div>
                     </button>
                   `;
@@ -599,58 +610,113 @@
           </div>
         </section>
 
-        <!-- Column 2: Structured AI Summary & Action Items (Plaud Center Workspace) -->
-        <section class="tri-col tri-summary">
-          <div class="col-subbar-row">
-            <span style="font-size:12px;font-weight:600;color:var(--label-2);">${state.lang === 'zh' ? 'AI 结论与待办' : 'AI Summary & Actions'}</span>
-            ${selected ? `<span class="tag ${selected.status === 'pending' ? 'tag-amber' : 'tag-green'}">${selected.status === 'pending' ? (state.lang === 'zh' ? '私密草稿 · 待确认' : 'Private draft') : (state.lang === 'zh' ? '已归档 · 团队可见' : 'Team Memory')}</span>` : ''}
-          </div>
+        <!-- Main Stage: Visual Decision Card + Wide Dual-Track Voiceprint Stage -->
+        <section class="tri-col tri-stage">
           <div class="scroll-y">
-            ${selected ? renderSummaryColumn(selected) : ''}
+            ${selected ? renderMainVisualStage(selected) : ''}
           </div>
         </section>
 
-        <!-- Column 3: Contextual Right Pane — Voiceprint Transcript | Ask Agent (Plaud / HiDock / Limitless) -->
-        <section class="tri-col tri-transcript">
-          <div class="col-subbar-row">
-            <div class="apple-seg" style="width:100%;">
-              <button type="button" class="apple-seg-btn ${state.rightPaneMode === 'transcript' ? 'is-active' : ''}" data-right-mode="transcript">
-                ${state.lang === 'zh' ? '声纹逐字稿与原声' : 'Transcript & Audio'}
-              </button>
-              <button type="button" class="apple-seg-btn ${state.rightPaneMode === 'agent' ? 'is-active' : ''}" data-right-mode="agent">
-                ${state.lang === 'zh' ? 'Ask Agent' : 'Ask Agent'}
-              </button>
+        <!-- On-Demand Slide-Out Right Drawer (Full Transcript OR Ask Agent) -->
+        ${hasDrawer ? `
+          <aside class="tri-col tri-drawer">
+            <div class="col-subbar-row">
+              <div class="apple-seg" style="flex:1;">
+                <button type="button" class="apple-seg-btn ${state.drawerMode === 'transcript' ? 'is-active' : ''}" data-set-drawer="transcript">
+                  ${state.lang === 'zh' ? '完整逐字稿' : 'Transcript'}
+                </button>
+                <button type="button" class="apple-seg-btn ${state.drawerMode === 'agent' ? 'is-active' : ''}" data-set-drawer="agent">
+                  Ask Agent
+                </button>
+              </div>
+              <button type="button" class="btn-icon" id="btn-close-drawer" aria-label="Close drawer">${ICONS.close}</button>
             </div>
-          </div>
-          ${state.rightPaneMode === 'transcript'
-            ? (selected ? renderTranscriptColumn(selected) : '')
-            : renderSideAgentColumn(selected)}
-        </section>
+            ${state.drawerMode === 'transcript'
+              ? (selected ? renderDrawerTranscript(selected) : '')
+              : renderSideAgentColumn(selected)}
+          </aside>
+        ` : ''}
       </div>
     `;
   }
 
-  function renderSummaryColumn(dec) {
+  function renderVisualPayload(dec) {
+    const v = dec.visual;
+    if (!v) return '';
+    if (v.kind === 'diff') {
+      return `
+        <div class="vis-diff-box">
+          <span class="dh-kicker">${esc(pick(v.kicker))}</span>
+          <div class="vis-diff-row">
+            <span class="vis-from">${esc(pick(v.from))}</span>
+            <span class="vis-arrow" aria-hidden="true">→</span>
+            <span class="vis-to">${esc(pick(v.to))}</span>
+          </div>
+          <p class="vis-caption">${esc(pick(v.caption))}</p>
+        </div>
+      `;
+    }
+    if (v.kind === 'gauge') {
+      return `
+        <div class="vis-gauge-box">
+          <div class="vis-gauge-top">
+            <span class="dh-kicker">${esc(pick(v.kicker))}</span>
+            <span class="vis-gauge-num">${esc(v.value)}</span>
+          </div>
+          <div class="vis-gauge-track">
+            <div class="vis-gauge-active" style="width:${100 - v.pct}%;"></div>
+            <div class="vis-gauge-pin" style="left:${v.pct}%;"></div>
+          </div>
+          <div class="vis-gauge-labels">
+            <span>${esc(pick(v.leftLabel))} (&lt; ${esc(v.value)})</span>
+            <span style="color:var(--apple-green-text);font-weight:580;">${esc(pick(v.rightLabel))} (≥ ${esc(v.value)})</span>
+          </div>
+          <p class="vis-caption">${esc(pick(v.caption))}</p>
+        </div>
+      `;
+    }
+    return `
+      <div class="vis-hw-box">
+        <img class="vis-hw-thumb ${v.photo.includes('closed') ? 'is-closed' : ''}" src="${esc(v.photo)}" alt="">
+        <div style="min-width:0;flex:1;">
+          <span class="dh-kicker">${esc(pick(v.kicker))}</span>
+          <div class="vis-hw-title">
+            ${v.swatch ? `<i class="swatch sw-${v.swatch}" style="width:14px;height:14px;"></i>` : ''}
+            <span>${esc(pick(v.headline))}</span>
+          </div>
+          <p class="vis-caption" style="margin-top:4px;">${esc(pick(v.caption))}</p>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderMainVisualStage(dec) {
     const dev = deviceById(dec.deviceId);
+    const canPlay = canPlayAudioAndTranscript(dec);
     const myPart = dec.participants.find((p) => p.memberId === state.currentAccountId);
-    const canDel = canPlayAudioAndTranscript(dec);
-    const points = pick(dec.keyPoints) || [];
+    const partNames = dec.participants.map((p) => memberById(p.memberId)?.name.split(' ')[0]).filter(Boolean).join('、');
+    const isPlaying = playingNoteId === dec.id;
+    const spkColors = dec.participants.map((p) => memberById(p.memberId)?.color || '#007AFF');
+    const keyIndices = dec.keyTurnIndices || [0, 1];
+    const keyTurns = keyIndices.map((idx) => ({ idx, turn: dec.transcript[idx] })).filter((x) => x.turn);
 
     return `
-      <div class="summary-pad">
-        <article class="doc-sheet">
-          <header>
-            <div class="doc-byline">
+      <div class="stage-pad">
+        <!-- HERO CARD 1: Visual Decision Card + Action Outcome Tiles -->
+        <article class="decision-hero">
+          <div class="dh-top">
+            <div class="dh-byline">
               <span>${esc(pick(dec.dateFull))}</span>
               <span>·</span>
               <span>${esc(pick(dec.place))}</span>
-              <span>·</span>
-              <span>${esc(dec.duration)}</span>
-              ${dev ? `<span>·</span><span style="display:inline-flex;align-items:center;gap:4px;"><i class="swatch sw-${dev.finish}"></i>${esc(pick(dev.name))}</span>` : ''}
+              ${dev ? `<span>·</span><span style="display:inline-flex;align-items:center;gap:5px;"><i class="swatch sw-${dev.finish}"></i>${esc(pick(dev.name))}</span>` : ''}
             </div>
-            <h1 class="doc-title">${esc(pick(dec.title))}</h1>
-            <p class="doc-summary">${esc(pick(dec.summary))}</p>
-          </header>
+            <span class="tag ${dec.status === 'pending' ? 'tag-amber' : 'tag-green'}">
+              ${dec.status === 'pending' ? (state.lang === 'zh' ? '私密草稿 · 待本人确认' : 'Private draft') : (state.lang === 'zh' ? '已归档团队记忆' : 'Team Memory')}
+            </span>
+          </div>
+
+          ${renderVisualPayload(dec)}
 
           ${dec.status === 'pending' ? `
             <div class="draft-gate-bar">
@@ -665,10 +731,10 @@
                   `;
                 }).join('')}
               </div>
-              <div style="display:flex;align-items:center;gap:6px;">
+              <div style="display:flex;align-items:center;gap:7px;">
                 ${myPart && !myPart.confirmed ? `
                   <button type="button" class="btn btn-default btn-sm" data-confirm-and-agent="${dec.id}">${state.lang === 'zh' ? '确认并问 Agent' : 'Confirm & Ask'}</button>
-                  <button type="button" class="btn btn-primary btn-sm" data-confirm-self="${dec.id}">${state.lang === 'zh' ? '我已确认归档' : 'Confirm'}</button>
+                  <button type="button" class="btn btn-primary btn-sm" data-confirm-self="${dec.id}">${state.lang === 'zh' ? '我已确认归档' : 'Confirm & share'}</button>
                 ` : `
                   <button type="button" class="btn btn-default btn-sm" id="btn-nudge-peer">${state.lang === 'zh' ? '提醒对方确认' : 'Remind peer'}</button>
                 `}
@@ -676,116 +742,161 @@
             </div>
           ` : `
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-              <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                 ${dec.syncedTargets.map((tg) => `<span class="tag tag-blue">✓ ${esc(tg)}</span>`).join('')}
               </div>
-              <button type="button" class="btn btn-tinted btn-sm" data-open-side-agent="${dec.id}">${state.lang === 'zh' ? '在右侧问 Agent →' : 'Ask Agent →'}</button>
+              <button type="button" class="btn btn-tinted btn-sm" data-open-side-agent="${dec.id}">${ICONS.spark}<span>${state.lang === 'zh' ? '交给 Agent 跟进 →' : 'Ask Agent →'}</span></button>
             </div>
           `}
 
-          <section class="doc-section">
-            <div class="ds-label"><span>${state.lang === 'zh' ? '关键结论摘要' : 'Key Takeaways'}</span></div>
-            <ul class="bullet-list">
-              ${points.map((pt) => `<li>${esc(pt)}</li>`).join('')}
-            </ul>
-          </section>
-
-          <section class="doc-section">
-            <div class="ds-label">
-              <span>${state.lang === 'zh' ? '提取的待办事项' : 'Action Items'}</span>
-              <span style="font-weight:450;">${state.lang === 'zh' ? '自动汇总至待办清单' : 'Synced to Action Items'}</span>
-            </div>
-            <div class="task-list">
-              ${dec.tasks.map((task) => {
-                const owner = memberById(task.ownerId);
-                return `
-                  <div class="task-item">
-                    <div class="ti-left">
-                      <button type="button" class="ti-check ${task.done ? 'is-checked' : ''}" data-toggle-task="${dec.id}:${task.id}" aria-label="Toggle task">${task.done ? '✓' : ''}</button>
-                      <span class="ti-text ${task.done ? 'is-done' : ''}">${esc(pick(task.text))}</span>
-                    </div>
-                    <div class="ti-right">
-                      ${!owner ? `
-                        <select class="btn btn-default btn-sm" style="height:23px;padding:0 6px;font-size:11px;" data-assign-task="${dec.id}:${task.id}">
-                          <option value="">${state.lang === 'zh' ? '认领…' : 'Assign…'}</option>
-                          ${state.members.filter((m) => m.status === 'enrolled').map((m) => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}
-                        </select>
-                      ` : `
-                        <span style="display:inline-flex;align-items:center;gap:4px;">${renderAvatar(owner, 'sm')}<span>${esc(owner.name.split(' ')[0])}</span></span>
-                      `}
-                      <span style="color:var(--label-3);font-family:var(--mono);font-size:10.5px;">${esc(pick(task.due))}</span>
-                    </div>
+          <!-- Action Outcome Tiles (Compact Visual Cards instead of Wordy Lists) -->
+          <div class="outcome-grid">
+            ${dec.tasks.map((task) => {
+              const owner = memberById(task.ownerId);
+              return `
+                <div class="outcome-tile">
+                  <div class="ot-top">
+                    <button type="button" class="ti-check ${task.done ? 'is-checked' : ''}" data-toggle-task="${dec.id}:${task.id}" aria-label="Toggle task">${task.done ? '✓' : ''}</button>
+                    <span class="ti-text ${task.done ? 'is-done' : ''}">${esc(pick(task.text))}</span>
                   </div>
+                  <div class="ot-foot">
+                    ${!owner ? `
+                      <select class="btn btn-default btn-sm" style="height:22px;padding:0 6px;font-size:11px;" data-assign-task="${dec.id}:${task.id}">
+                        <option value="">${state.lang === 'zh' ? '认领或指派…' : 'Assign…'}</option>
+                        ${state.members.filter((m) => m.status === 'enrolled').map((m) => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}
+                      </select>
+                    ` : `
+                      <span style="display:inline-flex;align-items:center;gap:5px;">${renderAvatar(owner, 'sm')}<span>${esc(owner.name.split(' ')[0])}</span></span>
+                    `}
+                    <span style="font-family:var(--mono);font-size:11px;">${esc(pick(task.due))}</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </article>
+
+        <!-- HERO CARD 2: Wide Dual-Track Voiceprint Waveform Stage -->
+        <section class="voice-stage-card">
+          ${canPlay ? `
+            <div class="vs-controls">
+              <div class="vs-play-cluster">
+                <button type="button" class="audio-play" data-play-note="${dec.id}" aria-label="Play audio">
+                  ${isPlaying ? ICONS.pause : ICONS.play}
+                </button>
+                <div>
+                  <div class="audio-time" id="qd-time-${dec.id}">${isPlaying ? formatSec(Math.round(dec.durationSec * quotePlayPct)) : '00:00'} / ${esc(dec.duration)}</div>
+                  <div style="font-size:11px;color:var(--label-3);">${state.lang === 'zh' ? '双轨声纹原声 · 仅在场成员可回放' : 'Dual-track source audio · Participants only'}</div>
+                </div>
+                <button type="button" class="speed-pill" id="btn-speed">${state.playbackSpeed}x</button>
+              </div>
+
+              <div class="talk-chips">
+                ${dec.participants.map((p) => {
+                  const m = memberById(p.memberId);
+                  return `
+                    <span class="spk-filter-chip">
+                      ${renderAvatar(m, 'sm')}
+                      <span style="color:${m?.color || 'var(--label)'};font-weight:600;">${esc(m ? m.name.split(' ')[0] : '?')}</span>
+                      <span>${p.sharePct}%</span>
+                    </span>
+                  `;
+                }).join('')}
+                ${dec.visitorDropped > 0 ? `<span class="tag tag-neutral">${state.lang === 'zh' ? `已滤 ${dec.visitorDropped} 访客` : `${dec.visitorDropped} ignored`}</span>` : ''}
+                <button type="button" class="btn btn-default btn-sm" data-open-transcript="1">
+                  ${state.lang === 'zh' ? `全部逐字稿 (${dec.transcript.length})` : `Transcript (${dec.transcript.length})`}
+                </button>
+              </div>
+            </div>
+
+            <!-- Wide 84-Bar Interactive Waveform + Anchored Decision Pin -->
+            <div class="wide-wave-box">
+              ${dec.pinLabel ? `
+                <button type="button" class="wave-pin" style="left:${dec.pinPct || 45}%;" data-jump-pin="${dec.id}:${(dec.pinPct || 45) / 100}">
+                  <span>★ ${esc(pick(dec.pinLabel))}</span>
+                </button>
+              ` : ''}
+              <div class="wide-wave-bars" id="qd-wave-${dec.id}" data-scrub-note="${dec.id}">
+                ${Array.from({ length: 84 }, (_, i) => {
+                  const h = 22 + ((i * 41 + 19) % 74);
+                  const played = isPlaying ? (i / 84) <= quotePlayPct : (i / 84) <= ((dec.pinPct || 45) / 100);
+                  const color = spkColors[Math.floor((i / 84) * spkColors.length)] || '#007AFF';
+                  return `<span class="${played ? 'is-played' : ''}" style="height:${h}%;background:${color};"></span>`;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Focused 2-Line Key Decisive Quotes (No Text Wall!) -->
+            <div class="key-quotes">
+              ${keyTurns.map(({ idx, turn }) => {
+                const spk = memberById(turn.speakerId);
+                const isAct = isPlaying && activeTurnIdx === idx;
+                return `
+                  <button type="button" class="kq-card ${isAct ? 'is-active' : ''}" data-seek-turn="${dec.id}:${idx}">
+                    <div class="kq-head">
+                      <span style="display:inline-flex;align-items:center;gap:6px;color:${spk?.color || 'var(--apple-blue)'};">
+                        <span class="spk-dot" style="background:${spk?.color || 'var(--apple-blue)'}"></span>
+                        <span>${esc(spk ? spk.name.split(' ')[0] : '')}</span>
+                      </span>
+                      <span class="tx-ts">${esc(turn.ts)}</span>
+                    </div>
+                    <div class="kq-body">“${esc(pick(turn))}”</div>
+                  </button>
                 `;
               }).join('')}
             </div>
-          </section>
 
-          ${canDel ? `
-            <div style="display:flex;justify-content:flex-end;padding-top:2px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--label-3);">
+              <span style="display:inline-flex;align-items:center;gap:5px;">${ICONS.lock} ${state.lang === 'zh' ? '点波形书签或原话可秒听核对 · 7 天后自动抹除音频' : 'Click waveform pin or quote to verify · Auto-purges in 7d'}</span>
               <button type="button" class="btn btn-ghost btn-sm" style="color:var(--apple-red);" data-delete-dec="${dec.id}">
-                ${state.lang === 'zh' ? '删除此条记录与原声' : 'Delete note & audio'}
+                ${state.lang === 'zh' ? '删除记录与原声' : 'Delete audio'}
               </button>
             </div>
-          ` : ''}
-        </article>
+          ` : `
+            <!-- Frosted Blurred Locked Waveform Stage (Dramatic Visual Proof of Zero Admin Surveillance!) -->
+            <div class="locked-wave-stage locked-audio-line">
+              <div class="locked-wave-bg" aria-hidden="true">
+                ${Array.from({ length: 56 }, (_, i) => `<span style="height:${24 + ((i * 37 + 13) % 72)}%;"></span>`).join('')}
+              </div>
+              <div class="locked-wave-fg">
+                <div class="locked-icon-circle">${ICONS.lock}</div>
+                <strong style="font-size:13.5px;color:var(--label);">${state.lang === 'zh' ? '原声波形与逐字稿仅对在场成员开放' : 'Source audio locked to present participants'}</strong>
+                <p style="font-size:12px;color:var(--label-3);line-height:1.52;">
+                  ${isAdmin()
+                    ? (state.lang === 'zh'
+                        ? `你未参与本场讨论：即使作为空间管理员，也仅可查阅上方已确认的团队决定，无权解锁 ${partNames} 的原始录音。`
+                        : `Not present: even as Workspace Admin, raw audio stays locked to ${partNames}.`)
+                    : (state.lang === 'zh'
+                        ? `你未参与本场讨论：上方团队决定对你公开，原始波形与逐字稿仅对在场的 ${partNames} 开放。`
+                        : `Not present: confirmed decision is visible, audio is restricted to ${partNames}.`)}
+                </p>
+                <button type="button" class="btn btn-default btn-sm" data-switch-present="${dec.participants[0]?.memberId || 'leo'}">
+                  ${state.lang === 'zh' ? `切到在场人 (${memberById(dec.participants[0]?.memberId)?.name.split(' ')[0] || 'Leo'}) 试听原声` : 'Switch to participant'}
+                </button>
+              </div>
+            </div>
+          `}
+        </section>
       </div>
     `;
   }
 
-  function renderTranscriptColumn(dec) {
+  function renderDrawerTranscript(dec) {
     const canPlay = canPlayAudioAndTranscript(dec);
     const partNames = dec.participants.map((p) => memberById(p.memberId)?.name.split(' ')[0]).filter(Boolean).join('、');
 
     if (!canPlay) {
-      const firstPresent = dec.participants[0]?.memberId || 'leo';
-      const firstName = memberById(firstPresent)?.name.split(' ')[0] || 'Leo';
       return `
-        <div class="scroll-y">
-          <div class="locked-pane-card locked-audio-line">
-            <div class="locked-icon-circle">${ICONS.lock}</div>
-            <strong style="font-size:13.5px;color:var(--label);">${state.lang === 'zh' ? '原声与逐字稿仅对在场成员开放' : 'Audio & transcript restricted to participants'}</strong>
-            <p style="font-size:12px;color:var(--label-3);line-height:1.58;">
-              ${isAdmin()
-                ? (state.lang === 'zh'
-                    ? `你未参与本场对话：即使作为空间管理员，也仅可查阅左侧已确认的文字结论，无权调取 ${partNames} 的原始录音与逐字稿。`
-                    : `You were not present: even as Workspace Admin, raw audio & transcript remain locked to ${partNames}.`)
-                : (state.lang === 'zh'
-                    ? `你未参与本场对话：左侧团队文字结论对你公开，原声与逐字稿仅对当时在场的 ${partNames} 开放。`
-                    : `You were not present in this huddle: summary text is shared, while audio is locked to ${partNames}.`)}
-            </p>
-            <button type="button" class="btn btn-default btn-sm" data-switch-present="${firstPresent}">
-              ${state.lang === 'zh' ? `切到在场人 (${firstName}) 试听原声` : `Switch to ${firstName} to play`}
-            </button>
-          </div>
+        <div class="scroll-y" style="padding:20px 16px;text-align:center;color:var(--label-3);font-size:12px;line-height:1.6;">
+          <div style="margin-bottom:8px;">${ICONS.lock}</div>
+          ${state.lang === 'zh' ? `完整逐字稿仅对当时在场的 ${partNames} 开放。` : `Full transcript restricted to ${partNames}.`}
         </div>
       `;
     }
 
     const isPlaying = playingNoteId === dec.id;
-    const spkColors = dec.participants.map((p) => memberById(p.memberId)?.color || '#007AFF');
-
     return `
-      <!-- Top Audio Player + HiDock Speaker Talk-Time Breakdown -->
-      <div class="player-dock">
-        <div class="audio-strip">
-          <button type="button" class="audio-play" data-play-note="${dec.id}" aria-label="Play audio">
-            ${isPlaying ? ICONS.pause : ICONS.play}
-          </button>
-          <div class="audio-bars" id="qd-wave-${dec.id}" data-scrub-note="${dec.id}">
-            ${Array.from({ length: 48 }, (_, i) => {
-              const h = 24 + ((i * 37 + 15) % 72);
-              const played = isPlaying ? (i / 48) <= quotePlayPct : (activeTurnIdx > 0 ? (i / 48) <= (dec.transcript[activeTurnIdx]?.sec || 0) / dec.durationSec : i < 10);
-              const color = spkColors[Math.floor((i / 48) * spkColors.length)] || '#007AFF';
-              return `<span class="${played ? 'is-played' : ''}" style="height:${h}%;background:${color};"></span>`;
-            }).join('')}
-          </div>
-          <div class="audio-meta-col">
-            <span class="audio-time" id="qd-time-${dec.id}">${isPlaying ? formatSec(Math.round(dec.durationSec * quotePlayPct)) : '00:00'} / ${esc(dec.duration)}</span>
-            <button type="button" class="speed-pill" id="btn-speed">${state.playbackSpeed}x</button>
-          </div>
-        </div>
-
+      <div style="padding:10px 12px;border-bottom:0.5px solid var(--sep);background:#FAFAFC;">
         <div class="talk-bar-wrap">
           <div class="talk-bar">
             ${dec.participants.map((p) => {
@@ -804,12 +915,10 @@
                 </button>
               `;
             }).join('')}
-            ${dec.visitorDropped > 0 ? `<span class="tag tag-neutral" style="font-size:10.5px;">${state.lang === 'zh' ? `已过滤 ${dec.visitorDropped} 位访客` : `${dec.visitorDropped} visitor filtered`}</span>` : ''}
           </div>
         </div>
       </div>
 
-      <!-- Click-to-Seek Full Timestamped Transcript -->
       <div class="scroll-y">
         <div class="transcript-list">
           ${dec.transcript.map((turn, idx) => {
@@ -1872,10 +1981,37 @@
       });
     });
 
-    $$('[data-right-mode]', root).forEach((b) => {
+    $$('[data-toggle-drawer]', root).forEach((b) => {
       b.addEventListener('click', () => {
-        state.rightPaneMode = b.dataset.rightMode;
+        const mode = b.dataset.toggleDrawer;
+        state.drawerMode = state.drawerMode === mode ? null : mode;
         renderCurrentView();
+      });
+    });
+
+    $$('[data-set-drawer]', root).forEach((b) => {
+      b.addEventListener('click', () => {
+        state.drawerMode = b.dataset.setDrawer;
+        renderCurrentView();
+      });
+    });
+
+    $('#btn-close-drawer', root)?.addEventListener('click', () => {
+      state.drawerMode = null;
+      renderCurrentView();
+    });
+
+    $$('[data-open-transcript]', root).forEach((b) => {
+      b.addEventListener('click', () => {
+        state.drawerMode = 'transcript';
+        renderCurrentView();
+      });
+    });
+
+    $$('[data-jump-pin]', root).forEach((b) => {
+      b.addEventListener('click', () => {
+        const [nid, pctStr] = b.dataset.jumpPin.split(':');
+        startPlayback(nid, Number(pctStr) || 0.45);
       });
     });
 
@@ -1887,7 +2023,7 @@
       b.addEventListener('click', () => {
         confirmForMember(b.dataset.confirmAndAgent, state.currentAccountId, true);
         buildAgentDraft('client-email');
-        state.rightPaneMode = 'agent';
+        state.drawerMode = 'agent';
         renderAll();
       });
     });
@@ -1899,7 +2035,7 @@
     $$('[data-open-side-agent]', root).forEach((b) => {
       b.addEventListener('click', () => {
         buildAgentDraft(b.dataset.openSideAgent === 'dec-silver' ? 'linear-task' : 'client-email');
-        state.rightPaneMode = 'agent';
+        state.drawerMode = 'agent';
         renderCurrentView();
       });
     });
@@ -2466,7 +2602,7 @@
       const dec = state.decisions.find((d) => d.id === 'dec-launch');
       if (dec) { dec.status = 'pending'; dec.participants[0].confirmed = true; dec.participants[1].confirmed = false; }
       state.selectedNoteId = 'dec-launch';
-      state.rightPaneMode = 'transcript';
+      state.drawerMode = null;
       switchAccount('leo', 'notes');
       showDraftBanner('dec-launch');
     } else if (shot === 'scenePeerBlock') {
@@ -2476,9 +2612,9 @@
       showGateBanner('peer');
     } else if (shot === 'sceneC') {
       state.selectedNoteId = 'dec-silver';
-      state.rightPaneMode = 'transcript';
+      state.drawerMode = 'transcript';
       switchAccount('maya', 'notes');
-      startPlayback('dec-silver', 0.14);
+      startPlayback('dec-silver', 0.31);
     } else if (shot === 'sceneAdminOverview') {
       switchAccount('maya', 'overview');
     } else if (shot === 'sceneAdminMembers') {
@@ -2504,7 +2640,7 @@
       const dec = state.decisions.find((d) => d.id === 'dec-launch');
       if (dec) { dec.status = 'synced'; dec.participants.forEach((p) => { p.confirmed = true; }); }
       state.selectedNoteId = 'dec-launch';
-      state.rightPaneMode = 'agent';
+      state.drawerMode = 'agent';
       buildAgentDraft('client-email');
       switchAccount('maya', 'notes');
     }
