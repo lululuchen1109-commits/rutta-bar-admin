@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="has-menubar">
-  <!-- Subtle macOS Top Menu Bar -->
+  <!-- Authentic macOS Top Menu Bar (Translucent Glass over Sequoia Wallpaper) -->
   <header class="os-menubar" id="macos-menubar">
     <div class="osm-left">
       <span class="osm-apple" aria-hidden="true"></span>
@@ -21,38 +21,44 @@
     </div>
     <div class="osm-right">
       <button type="button" class="osm-bar-trigger" id="menubar-rutta-btn" aria-expanded="false">
-        <img src="assets/monogram.svg" alt="" width="9" height="12">
+        <span class="osm-r-mark">R</span>
         <span class="led-dot is-ready" id="mb-status-dot"></span>
         <span id="mb-status-label">待机中</span>
       </button>
+      <!-- Authentic macOS System Status Icons -->
+      <span class="osm-sys-icons" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.2 6.2a8.4 8.4 0 0111.6 0M4.5 8.8a5.2 5.2 0 017 0M6.8 11.4a2 2 0 012.4 0"/><circle cx="8" cy="13" r="0.8" fill="currentColor" stroke="none"/></svg>
+        <svg width="15" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.25"><rect x="1.5" y="2.5" width="13" height="9" rx="2.2"/><rect x="3.2" y="4.2" width="8.6" height="5.6" rx="1" fill="currentColor" stroke="none"/><path d="M16 5.4v3.2" stroke-linecap="round"/></svg>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2.2" y="3" width="11.6" height="4.2" rx="2.1"/><circle cx="11.5" cy="5.1" r="1.3" fill="currentColor" stroke="none"/><rect x="2.2" y="8.8" width="11.6" height="4.2" rx="2.1"/><circle cx="4.5" cy="10.9" r="1.3" fill="currentColor" stroke="none"/></svg>
+      </span>
       <span class="osm-clock" id="osm-clock">周四 14:22</span>
     </div>
 
-    <!-- Menu Bar Popover -->
+    <!-- Authentic macOS Menu Bar Popover -->
     <div class="osm-popover" id="menubar-popover" hidden>
       <div class="mp-header" id="mp-header"></div>
       <div class="mp-section">
         <div class="mp-label" data-i18n="visLabel">声纹识别范围</div>
-        <div class="mp-seg" id="mbp-vis-grid">
-          <button type="button" class="mp-seg-btn" data-set-vis="team" data-i18n="visTeam">同事设备可识别</button>
-          <button type="button" class="mp-seg-btn" data-set-vis="self" data-i18n="visSelf">仅本机</button>
-          <button type="button" class="mp-seg-btn" data-set-vis="pause30" data-i18n="visPause">暂停 30m</button>
+        <div class="apple-seg mp-seg" id="mbp-vis-grid">
+          <button type="button" class="apple-seg-btn" data-set-vis="team" data-i18n="visTeam">同事设备可识别</button>
+          <button type="button" class="apple-seg-btn" data-set-vis="self" data-i18n="visSelf">仅本机</button>
+          <button type="button" class="apple-seg-btn" data-set-vis="pause30" data-i18n="visPause">暂停 30m</button>
         </div>
       </div>
       <div class="mp-footer">
         <button type="button" class="btn btn-default btn-sm" id="mbp-toggle-mute" data-i18n="mbpMuteBtn">物理静音</button>
-        <button type="button" class="btn btn-default btn-sm" id="mbp-latest-card" data-i18n="mbpLatestBtn">最近待确认</button>
+        <button type="button" class="btn btn-primary btn-sm" id="mbp-latest-card" data-i18n="mbpLatestBtn">最近待确认</button>
       </div>
     </div>
   </header>
 
-  <!-- macOS Corner Notification -->
+  <!-- Authentic macOS Top-Right Notification Banner -->
   <aside class="mac-banner" id="floating-card" aria-live="polite" hidden></aside>
 
-  <!-- Studio Desk Backdrop & Native macOS Split-View Window -->
+  <!-- macOS Sequoia Desktop Backdrop & Floating Vibrancy Window -->
   <div class="desk-canvas" id="desktop-stage">
     <div class="app-window" id="mac-window">
-      <!-- Pane 1: Native macOS Sidebar -->
+      <!-- Left Source List Sidebar (Apple Vibrancy Glass) -->
       <aside class="pane-sidebar" aria-label="Sidebar">
         <div class="sb-window-controls">
           <div class="traffic-lights">
@@ -60,7 +66,10 @@
             <button type="button" class="tl tl-min" tabindex="-1" aria-label="Minimize"></button>
             <button type="button" class="tl tl-max" id="tl-zoom" title="切换全屏窗口"></button>
           </div>
-          <span class="sb-workspace-tag">Northstar</span>
+          <span class="sb-brand-pill">
+            <img src="assets/monogram.svg" alt="" width="8" height="10">
+            <span>Northstar</span>
+          </span>
         </div>
 
         <!-- Account / Perspective Switcher -->
@@ -69,27 +78,30 @@
             <span id="sb-acc-avatar"></span>
             <span class="sb-acc-info">
               <strong id="sb-acc-name">Leo Park</strong>
-              <small id="sb-acc-role">成员视角 · 系统工程</small>
+              <small id="sb-acc-role">成员 · 系统工程</small>
             </span>
-            <svg class="sb-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3.5 4.5L6 2l2.5 2.5M3.5 7.5L6 10l2.5-2.5"/></svg>
+            <svg class="sb-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3.5 4.5L6 2l2.5 2.5M3.5 7.5L6 10l2.5-2.5"/></svg>
           </button>
 
-          <!-- Clean Account / Role Dropdown Menu -->
+          <!-- Native macOS Popover Menu -->
           <div class="acc-menu" id="account-menu" hidden>
             <div class="acc-menu-label" data-i18n="switchAccountLabel">切换登录身份体验不同视角</div>
             <div id="account-menu-items"></div>
           </div>
         </div>
 
-        <!-- Navigation Tree -->
+        <!-- Apple Source List Navigation (Colored SF-Symbol Squircle Icons + System Blue Active Pill) -->
         <nav class="sb-nav" id="rail-nav" aria-label="Primary"></nav>
 
-        <!-- Sidebar Bottom Local Bar Status + Language/Director -->
+        <!-- Sidebar Bottom Hardware Dock Card -->
         <div class="sb-footer">
           <button type="button" class="sb-bar-strip" id="rail-device-status">
-            <span class="led-dot is-ready" id="sidebar-led-dot"></span>
+            <img class="sbs-thumb" id="sidebar-hw-thumb" src="assets/openside-midnight.webp" alt="">
             <span class="sbs-text">
-              <strong id="sidebar-hw-label">午夜色 Rutta Bar</strong>
+              <span class="sbs-title-line">
+                <span class="led-dot is-ready" id="sidebar-led-dot"></span>
+                <strong id="sidebar-hw-label">午夜色 Rutta Bar</strong>
+              </span>
               <small id="sidebar-hw-sub">USB-C 在线 · 同事设备可识别</small>
             </span>
           </button>
@@ -97,7 +109,6 @@
           <div class="sb-util-row">
             <div class="lang-inline" role="group" aria-label="Language">
               <button type="button" class="lang-link is-active" data-lang="zh">中文</button>
-              <span>/</span>
               <button type="button" class="lang-link" data-lang="en">EN</button>
             </div>
             <span class="concept-mark" data-i18n="simBadge">概念演示</span>
@@ -108,10 +119,10 @@
         </div>
       </aside>
 
-      <!-- Main Split Content Area (Renders 2-column split or clean full pane per view) -->
+      <!-- Main App Workspace -->
       <div class="pane-main" id="view-container"></div>
 
-      <!-- Window-Scoped Sheet: Invite or Calibrate Member -->
+      <!-- macOS Sheet: Invite or Calibrate Member -->
       <div class="sheet-overlay" id="enroll-modal" hidden>
         <div class="sheet-dialog" role="dialog" aria-modal="true" aria-labelledby="enroll-modal-title">
           <div class="sheet-top">
@@ -120,13 +131,15 @@
               <p id="enroll-modal-sub">发送邀请让成员在自己电脑上录入声纹，或在当前 Mac 当面录入。</p>
             </div>
             <button type="button" class="btn-icon" id="enroll-close" aria-label="Close">
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
             </button>
           </div>
 
-          <div class="sheet-mode-bar" id="enroll-mode-tabs">
-            <button type="button" class="sm-tab is-active" data-enroll-mode="invite" data-i18n="modeInvite">发送声纹录入邀请</button>
-            <button type="button" class="sm-tab" data-enroll-mode="live" data-i18n="modeLive">当前 Mac 当面录入</button>
+          <div class="sheet-mode-wrap">
+            <div class="apple-seg" id="enroll-mode-tabs">
+              <button type="button" class="apple-seg-btn is-active" data-enroll-mode="invite" data-i18n="modeInvite">发送声纹录入邀请</button>
+              <button type="button" class="apple-seg-btn" data-enroll-mode="live" data-i18n="modeLive">当前 Mac 当面录入</button>
+            </div>
           </div>
 
           <div class="sheet-content">
@@ -151,16 +164,14 @@
                 <button type="button" class="finish-opt" data-finish="silver"><i class="swatch sw-silver"></i><span data-i18n="finishSilver">银色</span></button>
                 <button type="button" class="finish-opt" data-finish="sky"><i class="swatch sw-sky"></i><span data-i18n="finishSky">天蓝</span></button>
                 <button type="button" class="finish-opt" data-finish="starlight"><i class="swatch sw-starlight"></i><span data-i18n="finishStarlight">星光</span></button>
-                <button type="button" class="finish-opt" data-finish="midnight"><i class="swatch sw-midnight"></i><span data-i18n="finishMidnight">午夜</span></button>
+                <button type="button" class="finish-opt" data-finish="midnight"><i class="swatch sw-midnight"></i><span data-i18n="finishMidnight">午夜色</span></button>
               </div>
             </div>
 
-            <!-- Invite explanation box -->
             <div class="invite-note-box" id="enroll-invite-box">
               <p data-i18n="inviteExplain">成员收到邮件后，将在其本人 Mac 上朗读一句校准短语完成声纹生成，并自行选择是否允许同事设备在小会时识别自己。</p>
             </div>
 
-            <!-- Live voice calibration box -->
             <div class="sampler-box" id="voice-capture-box" data-state="idle" hidden>
               <div class="sb-top-line">
                 <span data-i18n="vcPromptLabel">请本人自然朗读以下短语（约 3 秒）</span>
@@ -176,19 +187,19 @@
           </div>
 
           <div class="sheet-actions">
-            <button type="button" class="btn btn-ghost" id="enroll-cancel" data-i18n="cancel">取消</button>
+            <button type="button" class="btn btn-default" id="enroll-cancel" data-i18n="cancel">取消</button>
             <button type="button" class="btn btn-primary" id="enroll-save">发送邀请</button>
           </div>
         </div>
       </div>
 
-      <!-- Window-Scoped Sheet: Remove Member -->
+      <!-- macOS Alert Sheet: Remove Member -->
       <div class="sheet-overlay" id="delete-modal" hidden>
         <div class="sheet-dialog sheet-sm" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
           <div class="sheet-top">
             <h2 id="delete-modal-title" data-i18n="deleteTitle">移除成员声纹</h2>
             <button type="button" class="btn-icon" id="delete-close" aria-label="Close">
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
             </button>
           </div>
           <div class="sheet-content">
@@ -196,7 +207,7 @@
             <p class="del-note" data-i18n="deleteNote">移除后将立即注销该声纹，团队内所有 Rutta Bar 后续遇到该声音均不亮灯、不保存；已确认归档的团队文字记录保留。</p>
           </div>
           <div class="sheet-actions">
-            <button type="button" class="btn btn-ghost" id="delete-cancel" data-i18n="cancel">取消</button>
+            <button type="button" class="btn btn-default" id="delete-cancel" data-i18n="cancel">取消</button>
             <button type="button" class="btn btn-danger" id="delete-confirm" data-i18n="deleteConfirmBtn">确认移除</button>
           </div>
         </div>
@@ -212,7 +223,7 @@
         <span data-i18n="ddSub">一键切换角色与核心镜头 · 按 H 隐藏底部标记</span>
       </div>
       <button type="button" class="btn-icon" id="director-close" aria-label="Close">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
       </button>
     </div>
     <div class="dp-items">
