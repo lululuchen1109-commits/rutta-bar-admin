@@ -183,11 +183,11 @@ window.createInitialRuttaState = function () {
     // Team confirmation rule: 'all' | 'any'
     confirmPolicy: 'all',
 
-    // Notes Workspace state (Visual Voice Stage + On-Demand Transcript/Agent Drawer)
+    // Notes Workspace state (3-Column Visual Decision + Audio Transcript / Ask Agent)
     noteFilter: 'all', // 'all' | 'pending' | 'synced'
     noteSearch: '',
     selectedNoteId: 'dec-launch',
-    drawerMode: null, // null (clean wide stage) | 'transcript' | 'agent'
+    rightPaneMode: 'transcript', // 'transcript' | 'agent'
     speakerFilterId: null,
     playbackSpeed: 1,
 
