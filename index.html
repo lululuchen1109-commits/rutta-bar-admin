@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rutta Bar R1 · 24h 语音数据源与工作流分发控制台</title>
   <link rel="icon" type="image/svg+xml" href="assets/monogram.svg">
-  <link rel="stylesheet" href="styles.css?v=16">
+  <link rel="stylesheet" href="styles.css?v=17">
 </head>
 <body class="has-menubar">
   <!-- Authentic macOS Top Menu Bar (Primary Lightweight 24h Ambient Entry) -->
@@ -121,6 +121,24 @@
 
       <!-- Floating R1 Quick Control Popover -->
       <div class="hw-quick-popover" id="hw-quick-popover" hidden></div>
+
+      <!-- macOS Sheet: V17 3-Channel Connection Wizard & Raw Event Subscription Hub -->
+      <div class="sheet-overlay" id="connect-wizard-modal" hidden>
+        <div class="sheet-dialog connect-wizard-dialog" role="dialog" aria-modal="true" aria-labelledby="cw-modal-title">
+          <div class="sheet-top">
+            <div>
+              <h2 id="cw-modal-title">连接终点 App 与事件订阅舱</h2>
+              <p id="cw-modal-sub">3 种自由接入方式（Rutta 连接 Agent / 复制指令给 Claude·OpenClaw / 手动逐个授权），每步最小权限透明可控。</p>
+            </div>
+            <button type="button" class="btn-icon" id="cw-close" aria-label="Close">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+            </button>
+          </div>
+          <div class="cw-tabs" id="cw-tabs"></div>
+          <div class="sheet-content cw-body" id="cw-body"></div>
+          <div class="sheet-actions" id="cw-actions"></div>
+        </div>
+      </div>
 
       <!-- macOS Sheet: 10-Second First-Plug Stack Picker (Zero Blank Canvas Onboarding) -->
       <div class="sheet-overlay" id="stack-modal" hidden>
@@ -251,6 +269,14 @@
         <span class="dp-key">圆弧</span>
         <div><strong>首屏 · 科技圆弧分发中枢（Claude 实时光束）</strong><small>真机 3D R1 为核，动态光束丝滑投递至海外主流 App</small></div>
       </button>
+      <button type="button" class="dp-row" data-shot="shotConnectWizard">
+        <span class="dp-key">3通道连</span>
+        <div><strong>连接配置舱 · 3 种一键接入与最小权限透明授权</strong><small>Rutta 连接 Agent、复制指令给 Claude/OpenClaw、手动 OAuth 与事件订阅</small></div>
+      </button>
+      <button type="button" class="dp-row" data-shot="shotNotionCrud">
+        <span class="dp-key">CRUD</span>
+        <div><strong>Notion 多路结构化 CRUD + 一句话规则编译试跑</strong><small>待办 Create / 排期 Update / 决策 Append，支持自然语言编排并 Dry-Run 预览</small></div>
+      </button>
       <button type="button" class="dp-row" data-shot="shotHubNudge">
         <span class="dp-key">即将发</span>
         <div><strong>圆弧轻推 · 琥珀虚线弧待点亮 Gmail 草稿</strong><small>聚焦即将分发的 Gmail 节点，一键发射光束生成报价草稿</small></div>
@@ -293,7 +319,7 @@
 
   <div class="toast-layer" id="toast-stack" aria-live="polite"></div>
 
-  <script src="data.js?v=16"></script>
-  <script src="app.js?v=16"></script>
+  <script src="data.js?v=17"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>
