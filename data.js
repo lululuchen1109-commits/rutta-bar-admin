@@ -24,8 +24,8 @@ window.RUTTA_I18N = {
     mbpPullbackBtn: '近 5 分钟转私密',
 
     grpWork: '个人与工作流',
-    navAssets: '24h 语音资产',
-    navPlaybooks: '分发配方与连接器',
+    navHub: '分发中枢',
+    navAssets: '24h 语音时间轴',
     navMyR1: '我的 R1 与声纹',
     grpAdmin: '团队管道治理',
     navOverview: '管道与流转总览',
@@ -87,8 +87,8 @@ window.RUTTA_I18N = {
     mbpPullbackBtn: 'Make last 5m private',
 
     grpWork: 'Voice & Flow',
-    navAssets: '24h Voice Assets',
-    navPlaybooks: 'Playbooks & Apps',
+    navHub: 'Live Flow Hub',
+    navAssets: '24h Voice Timeline',
     navMyR1: 'My R1 & Voice',
     grpAdmin: 'Team Governance',
     navOverview: 'Pipeline Overview',
@@ -140,10 +140,14 @@ window.createInitialRuttaState = function () {
     // 'maya'  -> Founder / Project Lead + Workspace Admin (Silver R1)
     // 'chloe' -> Growth & Content (Voiceprint-only seat, no personal R1)
     currentAccountId: 'leo',
-    // Slimmed Navigation:
-    // Member: 'assets' | 'playbooks' | 'my-r1'
+    // Default First Screen: 'hub' (High-Tech Orbital Distribution Arc Stage)
+    // Member: 'hub' | 'assets' (24h Ambient Timeline) | 'my-r1'
     // Admin : + 'overview' | 'members' | 'devices' | 'governance'
-    activeTab: 'assets',
+    activeTab: 'hub',
+    selectedHubApp: 'claude',
+    liveFlowPulse: false,
+    connectingAppId: null,
+    timelineDay: 'today', // 'today' | 'week'
 
     showMenubar: true,
     windowZoomed: false,
@@ -363,7 +367,7 @@ window.createInitialRuttaState = function () {
         apps: ['gmail', 'gcal'],
         title: { zh: '嘴上一说，邮箱与日历兜底', en: 'Spoken Promise → Gmail Draft & Calendar' },
         trigger: { zh: '口头承诺「晚点发邮件给你 / 下周约个时间」', en: 'Saying "I’ll email you later" or "Let’s meet Tuesday"' },
-        action: { zh: '按你原话生成 Gmail 草稿箱草稿 + Google Calendar 预占日程', en: 'Prepares a Gmail Draft & Google Calendar hold in your exact words' },
+        action: { zh: '按你原话生成 Gmail 草稿 + Google Calendar 预占日程', en: 'Prepares a Gmail Draft & Google Calendar hold in your exact words' },
         safety: { zh: '仅存草稿箱等待你点击发送，绝不替你自动外发邮件', en: 'Drafts only — never sends emails automatically' },
         deliveriesToday: 0,
         lastTriggered: { zh: '待启用 · 刚命中 1 条口头报价承诺', en: 'Ready · Matched 1 spoken quote promise' }
@@ -436,6 +440,9 @@ window.createInitialRuttaState = function () {
     assets: [
       {
         id: 'asset-claude-pos',
+        timelineDay: 'today',
+        hourPos: 14.33,
+        stitchFromHour: 10.25,
         dayGroup: { zh: '今天 · 24h 连续拾音流', en: 'Today · 24h Ambient Stream' },
         visibility: 'team', // 'team' | 'private'
         playbookId: 'pb-claude',
@@ -501,6 +508,8 @@ window.createInitialRuttaState = function () {
       },
       {
         id: 'asset-gmail-nudge',
+        timelineDay: 'today',
+        hourPos: 11.25,
         dayGroup: { zh: '今天 · 24h 连续拾音流', en: 'Today · 24h Ambient Stream' },
         visibility: 'team',
         playbookId: 'pb-gmail',
@@ -543,6 +552,8 @@ window.createInitialRuttaState = function () {
       },
       {
         id: 'asset-hubspot-debrief',
+        timelineDay: 'today',
+        hourPos: 15.06,
         dayGroup: { zh: '今天 · 24h 连续拾音流', en: 'Today · 24h Ambient Stream' },
         visibility: 'team',
         playbookId: 'pb-hubspot',
@@ -602,6 +613,8 @@ window.createInitialRuttaState = function () {
       },
       {
         id: 'asset-private-solo',
+        timelineDay: 'today',
+        hourPos: 9.70,
         dayGroup: { zh: '今天 · 24h 连续拾音流', en: 'Today · 24h Ambient Stream' },
         visibility: 'private', // STRICTLY LEO ONLY — INVISIBLE TO ADMIN MAYA & CHLOE!
         playbookId: 'pb-apple-solo',
@@ -668,6 +681,8 @@ window.createInitialRuttaState = function () {
       },
       {
         id: 'asset-notion-shift',
+        timelineDay: 'week',
+        hourPos: 16.66,
         dayGroup: { zh: '本周 · 已流转资产', en: 'This Week · Delivered' },
         visibility: 'team',
         playbookId: 'pb-notion-team',
@@ -738,6 +753,8 @@ window.createInitialRuttaState = function () {
       },
       {
         id: 'asset-private-1v1',
+        timelineDay: 'week',
+        hourPos: 11.53,
         dayGroup: { zh: '本周 · 已流转资产', en: 'This Week · Delivered' },
         visibility: 'private', // STRICTLY MAYA & LEO ONLY — ZERO EXTERNAL CRM/TEAM PUSH!
         playbookId: null,
@@ -774,6 +791,8 @@ window.createInitialRuttaState = function () {
       },
       {
         id: 'asset-acoustics',
+        timelineDay: 'week',
+        hourPos: 16.25,
         dayGroup: { zh: '本周 · 已流转资产', en: 'This Week · Delivered' },
         visibility: 'team', // Leo & Sam only — Admin Maya CANNOT unlock raw audio!
         playbookId: 'pb-dev-mcp',

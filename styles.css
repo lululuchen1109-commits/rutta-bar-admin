@@ -977,3 +977,543 @@ body:not(.has-menubar) .desk-canvas.is-zoomed { padding-top: 0; }
   .desk-canvas { height: auto; padding: 30px 0 0; }
   .app-window { grid-template-columns: 1fr; border-radius: 0; height: auto; }
 }
+
+
+/* =====================================================================
+ * V16 PRECISION SCI-FI HARDWARE-SOFTWARE STAGE (ORBITAL ARC HUB + 24H TIMELINE)
+ * Apple Aerospace Precision × Official bar.rutta.io Deep Midnight-Navy Panels
+ * ===================================================================== */
+
+/* ---------- TAB 1: HIGH-TECH ORBITAL ARC DISTRIBUTION HUB ---------- */
+.orbital-hero {
+  position: relative;
+  border-radius: 16px;
+  background:
+    radial-gradient(48% 80% at 22% 52%, rgba(47, 149, 160, 0.22) 0%, transparent 66%),
+    radial-gradient(46% 68% at 86% 24%, rgba(217, 119, 87, 0.12) 0%, transparent 62%),
+    linear-gradient(148deg, #071226 0%, #0A1931 52%, #060F20 100%);
+  box-shadow:
+    0 18px 42px rgba(5, 12, 27, 0.22),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: #F4F7FA;
+  display: grid;
+  grid-template-columns: 1.24fr 0.76fr;
+  overflow: hidden;
+  min-height: 416px;
+}
+
+.orbital-stage-col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 15px 16px 14px;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  min-width: 0;
+}
+
+.os-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  z-index: 4;
+}
+.os-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+  font-size: 11px;
+  font-weight: 580;
+  color: rgba(255, 255, 255, 0.92);
+}
+.os-live-badge code {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: #67DFE9;
+}
+.os-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.66);
+}
+.os-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.os-legend i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
+.os-btn-pulse {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 25px; padding: 0 10px; border-radius: 999px;
+  background: rgba(47, 149, 160, 0.22);
+  box-shadow: inset 0 0 0 0.5px rgba(71, 205, 217, 0.45);
+  color: #8CF0F7; font-size: 11px; font-weight: 600;
+  transition: background 0.14s, transform 0.1s;
+}
+.os-btn-pulse:hover { background: rgba(47, 149, 160, 0.36); color: #FFFFFF; }
+
+.orbital-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 332px;
+  margin-top: 6px;
+}
+.orbital-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Flowing Light Packets Along Tech Arcs */
+.arc-beam-base {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.08);
+  stroke-width: 1.25;
+}
+.arc-beam-active {
+  fill: none;
+  stroke: rgba(71, 205, 217, 0.36);
+  stroke-width: 1.7;
+  transition: stroke 0.2s, stroke-width 0.2s;
+}
+.arc-beam-active.is-selected {
+  stroke: rgba(103, 223, 233, 0.85);
+  stroke-width: 2.3;
+}
+.arc-beam-flow {
+  fill: none;
+  stroke: #7EF2FC;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-dasharray: 12 110;
+  animation: arc-packet 2.6s linear infinite;
+  filter: drop-shadow(0 0 4px rgba(103, 223, 233, 0.85));
+}
+.arc-beam-flow.is-fast {
+  stroke-dasharray: 22 66;
+  animation-duration: 1.05s;
+}
+.arc-beam-pending {
+  fill: none;
+  stroke: rgba(245, 158, 11, 0.68);
+  stroke-width: 1.8;
+  stroke-dasharray: 5 6;
+  animation: arc-pending-march 1.6s linear infinite;
+}
+.arc-beam-private {
+  fill: none;
+  stroke: rgba(148, 163, 184, 0.45);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 4;
+}
+.arc-beam-private-flow {
+  fill: none;
+  stroke: #CBD5E1;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 8 92;
+  animation: arc-packet 3.2s linear infinite;
+}
+
+@keyframes arc-packet {
+  from { stroke-dashoffset: 122; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes arc-pending-march {
+  from { stroke-dashoffset: 22; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* Suspended Real 3D R1 Core */
+.orbital-r1-core {
+  position: absolute;
+  left: 23.5%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 164px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  z-index: 3;
+  pointer-events: none;
+}
+.r1-core-halo {
+  position: relative;
+  width: 146px;
+  height: 82px;
+  display: grid;
+  place-items: center;
+}
+.r1-core-halo::before {
+  content: '';
+  position: absolute;
+  inset: -12px 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(71, 205, 217, 0.34) 0%, rgba(47, 149, 160, 0.08) 54%, transparent 74%);
+  animation: core-breathe 4s ease-in-out infinite;
+}
+.r1-core-halo.is-muted::before {
+  background: radial-gradient(circle, rgba(232, 93, 34, 0.34) 0%, transparent 70%);
+}
+.r1-core-halo img {
+  position: relative;
+  z-index: 2;
+  width: 144px;
+  max-height: 76px;
+  object-fit: contain;
+  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.58));
+}
+.r1-core-meta {
+  text-align: center;
+  background: rgba(7, 18, 38, 0.78);
+  backdrop-filter: blur(10px);
+  padding: 3.5px 10px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16);
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.90);
+  white-space: nowrap;
+}
+.r1-core-meta small {
+  font-family: var(--mono);
+  color: #67DFE9;
+  margin-left: 5px;
+}
+@keyframes core-breathe {
+  0%, 100% { transform: scale(1); opacity: 0.95; }
+  50% { transform: scale(1.08); opacity: 0.55; }
+}
+
+/* Interactive Destination Nodes Along The Tech Arc */
+.orbital-node {
+  position: absolute;
+  transform: translate(0, -50%);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 11px 6px 7px;
+  border-radius: 999px;
+  background: rgba(13, 28, 52, 0.86);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34), inset 0 0 0 0.75px rgba(255, 255, 255, 0.15);
+  color: #FFFFFF;
+  transition: transform 0.15s var(--ease), box-shadow 0.15s, background 0.15s;
+  white-space: nowrap;
+}
+.orbital-node:hover {
+  transform: translate(3px, -50%);
+  background: rgba(19, 39, 71, 0.96);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42), inset 0 0 0 1px rgba(103, 223, 233, 0.55);
+}
+.orbital-node.is-selected {
+  background: rgba(20, 48, 78, 0.98);
+  box-shadow: 0 0 0 1.5px #67DFE9, 0 0 22px rgba(71, 205, 217, 0.38);
+}
+.orbital-node.is-pending {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32), inset 0 0 0 1px rgba(245, 158, 11, 0.62);
+}
+.orbital-node.is-pending.is-selected {
+  box-shadow: 0 0 0 1.5px #F59E0B, 0 0 22px rgba(245, 158, 11, 0.35);
+}
+.on-text { text-align: left; }
+.on-text strong { display: block; font-size: 12px; font-weight: 630; line-height: 1.15; color: #FFFFFF; }
+.on-text small { display: block; font-size: 10px; color: rgba(255, 255, 255, 0.62); margin-top: 1px; }
+.on-text small.is-live { color: #67DFE9; }
+.on-text small.is-pending { color: #FBBF24; }
+
+/* Right Column Inside Dark Hero: Live Destination Payload Inspector */
+.orbital-inspector {
+  background: rgba(11, 25, 48, 0.72);
+  backdrop-filter: blur(20px);
+  padding: 15px 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  min-width: 0;
+}
+.oi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.oi-pill-live {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2.5px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 600;
+  background: rgba(47, 149, 160, 0.24); color: #7EF2FC;
+  box-shadow: inset 0 0 0 0.5px rgba(103, 223, 233, 0.35);
+}
+.oi-pill-pending {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2.5px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 600;
+  background: rgba(245, 158, 11, 0.22); color: #FCD34D;
+  box-shadow: inset 0 0 0 0.5px rgba(245, 158, 11, 0.40);
+}
+.oi-payload-box {
+  padding: 12px 13px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.045);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.10);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.oi-dest-title {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.65);
+}
+.oi-line {
+  font-size: 12px;
+  line-height: 1.54;
+  color: rgba(255, 255, 255, 0.90);
+  padding-left: 9px;
+  border-left: 2px solid rgba(103, 223, 233, 0.55);
+}
+.oi-prompt {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(217, 119, 87, 0.16);
+  box-shadow: inset 0 0 0 0.5px rgba(217, 119, 87, 0.36);
+  font-size: 11.5px;
+  line-height: 1.48;
+  color: #FBD3C5;
+}
+.oi-telemetry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.62);
+}
+.oi-telemetry code {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: #67DFE9;
+}
+.oi-btn-glow {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 31px; padding: 0 14px; border-radius: 999px;
+  background: #FFFFFF; color: #091324; font-size: 12px; font-weight: 650;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  transition: transform 0.1s, background 0.12s;
+}
+.oi-btn-glow:hover { background: #E9F9FA; }
+.oi-btn-amber {
+  background: linear-gradient(135deg, #F59E0B, #EA580C); color: #FFFFFF;
+  box-shadow: 0 4px 18px rgba(245, 158, 11, 0.38);
+}
+.oi-btn-amber:hover { filter: brightness(1.06); }
+.oi-btn-ghost {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  height: 30px; padding: 0 11px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.88);
+  font-size: 11.5px; font-weight: 540;
+}
+.oi-btn-ghost:hover { background: rgba(255, 255, 255, 0.15); color: #FFFFFF; }
+
+/* ---------- TECH-FORWARD MAGNETIC CONNECTION DOCK ---------- */
+.tech-connect-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.tech-connect-card {
+  background: #FFFFFF;
+  border-radius: 13px;
+  padding: 13px 15px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 0 0 0.5px rgba(17, 18, 20, 0.09);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.tcc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tcc-proto {
+  font-family: var(--mono); font-size: 10px; font-weight: 700;
+  padding: 2px 7px; border-radius: 5px; background: #0B1931; color: #67DFE9;
+}
+.tcc-title { font-family: var(--display); font-size: 13.5px; font-weight: 670; color: var(--ink); }
+.tcc-desc { font-size: 11.5px; color: var(--label-3); line-height: 1.46; }
+.tcc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.mag-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 27px; padding: 0 9px 0 5px; border-radius: 999px;
+  background: var(--canvas); box-shadow: inset 0 0 0 0.5px var(--sep-strong);
+  font-size: 11.5px; font-weight: 560; color: var(--label-2); transition: all 0.15s;
+}
+.mag-chip:hover { box-shadow: inset 0 0 0 1px var(--teal); color: var(--ink); }
+.mag-chip.is-live { background: var(--teal-surface); color: var(--teal-hover); box-shadow: inset 0 0 0 0.8px var(--teal-border); }
+.mag-chip.is-handshaking { background: var(--amber-tint); color: var(--amber-text); box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.5); }
+
+.mcp-cmd-pill {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 8px 6px 10px; border-radius: 8px;
+  background: #0A1830; color: #7EF2FC;
+  font-family: var(--mono); font-size: 11px;
+}
+
+/* 3-Column Compact Playbook Grid Under Orbital Hub */
+.playbook-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+}
+.playbook-grid-3 .playbook-card { padding: 12px 13px; gap: 8px; }
+.playbook-grid-3 .pc-title { font-size: 13.5px; }
+
+/* ---------- TAB 2: TRUE 24H CONTINUOUS AMBIENT ACOUSTIC TIMELINE ---------- */
+.timeline-24h-deck {
+  border-radius: 15px;
+  background:
+    radial-gradient(50% 90% at 62% 50%, rgba(47, 149, 160, 0.18) 0%, transparent 70%),
+    linear-gradient(155deg, #071226 0%, #0C1B33 60%, #071021 100%);
+  box-shadow: 0 14px 34px rgba(5, 12, 27, 0.20), inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+  padding: 14px 18px 15px;
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tl24-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+.tl24-track-wrap {
+  position: relative;
+  height: 158px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.035);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.10);
+  overflow: hidden;
+  padding: 0 14px;
+}
+.tl24-sleep-zone {
+  position: absolute; left: 0; top: 0; bottom: 24px; width: 35.4%;
+  background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.02) 6px, transparent 6px, transparent 12px);
+  border-right: 1px dashed rgba(255, 255, 255, 0.12);
+}
+.tl24-sleep-label {
+  position: absolute; left: 14px; top: 10px;
+  font-size: 10px; font-family: var(--mono); color: rgba(255, 255, 255, 0.45);
+}
+.tl24-future-zone {
+  position: absolute; right: 0; top: 0; bottom: 24px;
+  background: linear-gradient(90deg, rgba(34, 197, 94, 0.05), rgba(255, 255, 255, 0.01));
+  pointer-events: none;
+}
+.tl24-future-label {
+  position: absolute; right: 14px; top: 10px;
+  font-size: 10px; font-family: var(--mono); color: rgba(134, 239, 172, 0.55);
+}
+.tl24-baseline {
+  position: absolute; left: 0; right: 0; top: 76px; height: 1.5px;
+  background: linear-gradient(90deg, rgba(148, 163, 184, 0.24) 0%, rgba(103, 223, 233, 0.65) 64%, rgba(34, 197, 94, 0.32) 65%, rgba(255, 255, 255, 0.09) 100%);
+}
+.tl24-noise-tick {
+  position: absolute; top: 69px; width: 2px; height: 15px; border-radius: 1px;
+  background: rgba(148, 163, 184, 0.34); pointer-events: none;
+}
+.tl24-stitch-svg {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2;
+}
+.tl24-stitch-tag {
+  position: absolute; top: 59px; transform: translateX(-50%); z-index: 3;
+  padding: 1px 6px; border-radius: 999px;
+  background: rgba(7, 18, 38, 0.94); box-shadow: inset 0 0 0 0.5px rgba(103, 223, 233, 0.45);
+  font-family: var(--mono); font-size: 9px; color: #7EF2FC; white-space: nowrap; pointer-events: none;
+}
+.tl24-now-line {
+  position: absolute; top: 0; bottom: 24px; width: 1.5px;
+  background: linear-gradient(180deg, #22C55E, #67DFE9);
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.75);
+  z-index: 4;
+}
+.tl24-now-pill {
+  position: absolute; top: 6px; transform: translateX(-50%);
+  padding: 1.5px 8px; border-radius: 999px;
+  background: rgba(16, 185, 129, 0.24); box-shadow: inset 0 0 0 0.5px rgba(52, 211, 153, 0.7);
+  font-family: var(--mono); font-size: 9.5px; font-weight: 700; color: #86EFAC; white-space: nowrap;
+}
+.tl24-stem {
+  position: absolute; width: 1.5px; transform: translateX(-50%);
+  background: rgba(103, 223, 233, 0.45); pointer-events: none; z-index: 3;
+}
+.tl24-stem.is-nudge { background: rgba(245, 158, 11, 0.6); }
+.tl24-stem.is-private { background: rgba(148, 163, 184, 0.5); }
+.tl24-anchor-dot {
+  position: absolute; top: 72px; width: 9px; height: 9px; border-radius: 50%;
+  transform: translateX(-50%); background: #67DFE9;
+  box-shadow: 0 0 8px rgba(103, 223, 233, 0.85); pointer-events: none; z-index: 4;
+}
+.tl24-anchor-dot.is-nudge { background: #F59E0B; box-shadow: 0 0 8px rgba(245, 158, 11, 0.85); }
+.tl24-anchor-dot.is-private { background: #CBD5E1; box-shadow: 0 0 6px rgba(203, 213, 225, 0.6); }
+
+.tl24-node {
+  position: absolute; transform: translateX(-50%); z-index: 5;
+  height: 28px; padding: 0 8px; border-radius: 999px;
+  background: rgba(15, 36, 66, 0.95);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42), inset 0 0 0 1px rgba(103, 223, 233, 0.55);
+  display: inline-flex; align-items: center; gap: 5px;
+  color: #FFFFFF; font-size: 10.5px; font-weight: 600; white-space: nowrap;
+  transition: transform 0.14s, box-shadow 0.14s;
+}
+.tl24-node:hover { transform: translateX(-50%) scale(1.05); }
+.tl24-node.is-selected {
+  background: #2F95A0;
+  box-shadow: 0 0 0 2px #8CF0F7, 0 0 20px rgba(71, 205, 217, 0.55);
+}
+.tl24-node.is-nudge { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(245, 158, 11, 0.8); }
+.tl24-node.is-nudge.is-selected { background: #D97706; box-shadow: 0 0 0 2px #FDE68A, 0 0 18px rgba(245, 158, 11, 0.5); }
+.tl24-node.is-private { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(148, 163, 184, 0.65); }
+.tl24-node.is-private.is-selected { background: #334155; box-shadow: 0 0 0 2px #CBD5E1; }
+
+.tl24-ruler {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 24px;
+  border-top: 0.5px solid rgba(255, 255, 255, 0.08);
+  display: flex; align-items: center; justify-content: space-between; padding: 0 14px;
+  font-family: var(--mono); font-size: 10px; color: rgba(255, 255, 255, 0.44);
+}
+
+.tl24-chip-bar {
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+}
+.tl24-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.78); font-size: 11.5px; transition: all 0.12s;
+}
+.tl24-chip:hover { background: rgba(255, 255, 255, 0.12); color: #FFFFFF; }
+.tl24-chip.is-selected {
+  background: rgba(47, 149, 160, 0.30); color: #FFFFFF; font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(103, 223, 233, 0.65);
+}
+
+/* Airy 2-Column Detail Stage Below 24h Ribbon (ZERO cramped 3-column text wall!) */
+.tl-detail-grid {
+  display: grid;
+  grid-template-columns: 1.04fr 0.96fr;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1140px) {
+  .orbital-hero, .tech-connect-grid, .playbook-grid-3, .tl-detail-grid { grid-template-columns: 1fr; }
+  .orbital-stage-col { border-right: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+}

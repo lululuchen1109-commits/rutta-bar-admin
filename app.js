@@ -14,11 +14,12 @@
       state.activeTab = 'overview';
     } else if (roleParam === 'chloe') {
       state.currentAccountId = 'chloe';
-      state.activeTab = 'assets';
+      state.activeTab = 'hub';
       state.selectedAssetId = 'asset-notion-shift';
+      state.timelineDay = 'week';
     } else if (roleParam === 'maya' || roleParam === 'leo') {
       state.currentAccountId = roleParam;
-      state.activeTab = 'assets';
+      state.activeTab = 'hub';
       state.selectedAssetId = 'asset-claude-pos';
     }
   } catch (_) {}
@@ -363,7 +364,10 @@
     if (preferredTab) {
       state.activeTab = preferredTab;
     } else if (!m?.isAdmin && ['overview', 'members', 'devices', 'governance'].includes(state.activeTab)) {
-      state.activeTab = 'assets';
+      state.activeTab = 'hub';
+    }
+    if (accountId !== 'leo' && state.selectedHubApp === 'apple') {
+      state.selectedHubApp = 'claude';
     }
 
     const vis = visibleAssetsForCurrentUser();
@@ -547,10 +551,10 @@
       ? (state.lang === 'zh' ? r1StateMeta(dev.state).shortZh : r1StateMeta(dev.state).shortEn)
       : (me.visibility === 'self' ? selfVisShort(me) : (state.lang === 'zh' ? '声纹' : 'Voice'));
 
-    // Slimmed-down 3-item Workspace Nav + 4-item Admin Governance Nav
+    // V16 Priority Navigation: Tab 1 = Live Flow Hub (Default!), Tab 2 = 24h Voice Timeline, Tab 3 = My R1
     const workItems = [
-      { id: 'assets', icon: ICONS.assets, label: t('navAssets'), count: nudgeCount || visAssets.length, unread: nudgeCount > 0 },
-      { id: 'playbooks', icon: ICONS.playbooks, label: t('navPlaybooks'), count: `${activePlaybooks}/${state.playbooks.length}` },
+      { id: 'hub', icon: ICONS.playbooks, label: t('navHub'), count: nudgeCount ? `${activePlaybooks}/${state.playbooks.length}` : `${activePlaybooks}/${state.playbooks.length}`, unread: nudgeCount > 0 },
+      { id: 'assets', icon: ICONS.assets, label: t('navAssets'), count: visAssets.length },
       { id: 'my-r1', icon: ICONS.r1, label: t('navMyR1'), count: r1StatusShort }
     ];
 
@@ -688,74 +692,529 @@
   }
 
   /* =====================================================================
-   * VIEW 1: 24H VOICE ASSETS & WHERE IT LANDED (3-STAGE VISUAL SPINE)
+   * VIEW 1 (DEFAULT HOME!): 分发中枢 — HIGH-TECH ORBITAL ARC DISTRIBUTION HUB
+   * ===================================================================== */
+  function getOrbitalNodeConfig() {
+    const isLeo = state.currentAccountId === 'leo';
+    const pbClaude = state.playbooks.find((p) => p.id === 'pb-claude');
+    const pbGmail = state.playbooks.find((p) => p.id === 'pb-gmail');
+    const pbNotion = state.playbooks.find((p) => p.id === 'pb-notion-team');
+    const pbHubspot = state.playbooks.find((p) => p.id === 'pb-hubspot');
+    const pbApple = state.playbooks.find((p) => p.id === 'pb-apple-solo');
+    const pbDev = state.playbooks.find((p) => p.id === 'pb-dev-mcp');
+
+    const gmailAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
+    const gmailLive = Boolean(pbGmail?.enabled && (!gmailAsset || !gmailAsset.nudge));
+
+    // Exact grand circular arc centered at (116, 182), radius R=316 inside viewBox 660x364
+    return [
+      {
+        id: 'claude',
+        name: 'Claude',
+        x: 400, y: 46,
+        mode: pbClaude?.enabled ? 'active' : 'pending',
+        statusZh: pbClaude?.enabled ? '14:32 记忆已注入' : '待开启同步',
+        statusEn: pbClaude?.enabled ? '14:32 Memory live' : 'Ready to sync',
+        assetId: 'asset-claude-pos',
+        playbookId: 'pb-claude'
+      },
+      {
+        id: 'gmail',
+        name: state.lang === 'zh' ? 'Gmail & 日历' : 'Gmail & Cal',
+        x: 422, y: 100,
+        mode: gmailLive ? 'active' : 'pending',
+        statusZh: gmailLive ? '草稿与日程已就绪' : '即将分发 · 命中报价',
+        statusEn: gmailLive ? 'Draft & hold ready' : 'Pending · 1 quote match',
+        assetId: 'asset-gmail-nudge',
+        playbookId: 'pb-gmail'
+      },
+      {
+        id: 'notion',
+        name: 'Notion',
+        x: 432, y: 155,
+        mode: pbNotion?.enabled ? 'active' : 'pending',
+        statusZh: pbNotion?.enabled ? '已同步排期与待办' : '待开启同步',
+        statusEn: pbNotion?.enabled ? 'Roadmap & tasks live' : 'Paused',
+        assetId: 'asset-notion-shift',
+        playbookId: 'pb-notion-team'
+      },
+      {
+        id: 'hubspot',
+        name: 'HubSpot',
+        x: 432, y: 210,
+        mode: pbHubspot?.enabled ? 'active' : 'pending',
+        statusZh: pbHubspot?.enabled ? '15:08 桌边真话回写' : '待开启同步',
+        statusEn: pbHubspot?.enabled ? '15:08 Post-Zoom note' : 'Paused',
+        assetId: 'asset-hubspot-debrief',
+        playbookId: 'pb-hubspot'
+      },
+      {
+        id: 'slack',
+        name: 'Slack',
+        x: 422, y: 264,
+        mode: pbNotion?.enabled ? 'active' : 'pending',
+        statusZh: pbNotion?.enabled ? '远程队友已播报' : '待开启同步',
+        statusEn: pbNotion?.enabled ? 'Remote team synced' : 'Paused',
+        assetId: 'asset-notion-shift',
+        playbookId: 'pb-notion-team'
+      },
+      isLeo ? {
+        id: 'apple',
+        name: 'Apple Notes',
+        x: 400, y: 318,
+        mode: pbApple?.enabled ? 'private' : 'pending',
+        statusZh: '🔒 本机私密 0ms 直连',
+        statusEn: '🔒 Private 0ms local',
+        assetId: 'asset-private-solo',
+        playbookId: 'pb-apple-solo'
+      } : {
+        id: 'cursor',
+        name: 'Cursor / MCP',
+        x: 400, y: 318,
+        mode: pbDev?.enabled ? 'active' : 'pending',
+        statusZh: 'Local MCP 上下文就绪',
+        statusEn: 'Local MCP ready',
+        assetId: 'asset-acoustics',
+        playbookId: 'pb-dev-mcp'
+      }
+    ];
+  }
+
+  function renderHubView(root) {
+    const dev = myDevice();
+    const isMuted = dev?.state === 'muted';
+    const r1Img = dev ? (isMuted ? 'assets/switch-photo-mute.webp' : heroFinishPhoto(dev.finish)) : 'assets/hero-silver.webp';
+    const nodes = getOrbitalNodeConfig();
+    if (!nodes.some((n) => n.id === state.selectedHubApp)) state.selectedHubApp = nodes[0].id;
+    const focusNode = nodes.find((n) => n.id === state.selectedHubApp) || nodes[0];
+    const focusAsset = visibleAssetsForCurrentUser().find((a) => a.id === focusNode.assetId) || visibleAssetsForCurrentUser()[0];
+    const focusDelivery = focusAsset?.deliveries?.find((d) => d.appId === focusNode.id) || focusAsset?.deliveries?.[0] || null;
+    const isFocusGmailNudge = focusNode.id === 'gmail' && focusAsset?.nudge;
+
+    // Build Precision Orbital SVG
+    const coreX = 155;
+    const coreY = 182;
+    const svgBeams = nodes.map((nd) => {
+      const sel = nd.id === focusNode.id;
+      const dPath = `M ${coreX + 52} ${coreY} C 282 ${coreY}, 318 ${nd.y}, ${nd.x} ${nd.y}`;
+      if (nd.mode === 'pending') {
+        return `
+          <path d="${dPath}" class="arc-beam-pending" style="${sel ? 'stroke-width:2.4;stroke:#FBBF24;' : ''}"/>
+          <circle cx="${nd.x}" cy="${nd.y}" r="${sel ? 5 : 3.5}" fill="#F59E0B"/>
+        `;
+      }
+      if (nd.mode === 'private') {
+        return `
+          <path d="${dPath}" class="arc-beam-private" style="${sel ? 'stroke:#CBD5E1;stroke-width:2;' : ''}"/>
+          <path d="${dPath}" class="arc-beam-private-flow ${state.liveFlowPulse ? 'is-fast' : ''}"/>
+          <circle cx="${nd.x}" cy="${nd.y}" r="${sel ? 5 : 3.5}" fill="#CBD5E1"/>
+        `;
+      }
+      return `
+        <path d="${dPath}" class="arc-beam-active ${sel ? 'is-selected' : ''}"/>
+        <path d="${dPath}" class="arc-beam-flow ${state.liveFlowPulse || sel ? 'is-fast' : ''}"/>
+        <circle cx="${nd.x}" cy="${nd.y}" r="${sel ? 5 : 3.5}" fill="#67DFE9"/>
+      `;
+    }).join('');
+
+    // Right-side Dark Precision Inspector inside Hero
+    let inspectorBody = '';
+    if (isFocusGmailNudge) {
+      inspectorBody = `
+        <div class="oi-head">
+          <div style="display:flex;align-items:center;gap:8px;">
+            ${renderToolMark('gmail')}
+            <div>
+              <strong style="display:block;font-size:13.5px;color:#FFFFFF;">${state.lang === 'zh' ? 'Gmail & Google Calendar' : 'Gmail & Calendar'}</strong>
+              <small style="font-size:11px;color:rgba(255,255,255,0.58);">${state.lang === 'zh' ? '事后轻推 · 命中 11:15 报价承诺' : 'Contextual Nudge · Matched 11:15 quote'}</small>
+            </div>
+          </div>
+          <span class="oi-pill-pending">◌ ${state.lang === 'zh' ? '即将分发' : 'Pending'}</span>
+        </div>
+        <div class="oi-payload-box">
+          <div class="oi-dest-title">${state.lang === 'zh' ? '刚在工位旁捕捉到 45 秒口头承诺：' : 'Captured 45s verbal promise:'}</div>
+          <div class="oi-line" style="border-left-color:#F59E0B;">${state.lang === 'zh' ? '“今晚发 10 台 R1 早鸟报价（$79/台 + 首 3 月 $7.20/人）给 Acme 的 Sarah，并约下周二 15:00 拉 Alex 对齐。”' : '"Email Sarah the 10-unit early-access quote tonight & book Tuesday 3 PM with Alex."'}</div>
+          <div style="font-size:11.5px;color:rgba(255,255,255,0.68);line-height:1.5;">
+            ${ICONS.lock} ${state.lang === 'zh' ? '点亮此条圆弧后，仅在 Gmail 草稿箱生成邮件并预占日历，绝不自动替你发送。' : 'Lighting up this arc creates drafts only — never sends emails automatically.'}
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:7px;margin-top:auto;">
+          <button type="button" class="oi-btn-glow oi-btn-amber" id="btn-hub-fire-gmail">⚡ ${state.lang === 'zh' ? '点亮圆弧并立即生成 Gmail 草稿' : 'Light Up Arc & Draft in Gmail'}</button>
+          <button type="button" class="oi-btn-ghost" data-hub-open-timeline="${focusAsset.id}">${state.lang === 'zh' ? '在 24h 时间轴回放原声 →' : 'Inspect on 24h Timeline →'}</button>
+        </div>
+      `;
+    } else if (focusDelivery) {
+      inspectorBody = `
+        <div class="oi-head">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            ${renderToolMark(focusNode.id)}
+            <div style="min-width:0;">
+              <strong style="display:block;font-size:13.5px;color:#FFFFFF;">${esc(focusDelivery.appName)}</strong>
+              <small style="display:block;font-size:11px;color:rgba(255,255,255,0.58);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(focusDelivery.destTitle)}</small>
+            </div>
+          </div>
+          <span class="oi-pill-live">● ${esc(pick(focusDelivery.badge))}</span>
+        </div>
+        <div class="oi-payload-box">
+          <div class="oi-dest-title">${state.lang === 'zh' ? '已丝滑投递的真实内容切片：' : 'Delivered payload preview:'}</div>
+          ${focusDelivery.bodyLines.map((ln) => `<div class="oi-line">${esc(pick(ln))}</div>`).join('')}
+          ${focusDelivery.promptHint ? `<div class="oi-prompt">${esc(pick(focusDelivery.promptHint))}</div>` : ''}
+        </div>
+        <div class="oi-telemetry">
+          <span>${esc(pick(focusAsset.stitchedSpan))}</span>
+          <code>${focusNode.mode === 'private' ? 'LOCAL IPC · 0ms' : ['claude', 'cursor', 'chatgpt'].includes(focusNode.id) ? 'MCP · 12ms' : 'OAUTH · LIVE'}</code>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;">
+          <button type="button" class="oi-btn-glow" style="flex:1;" data-hub-ext="${esc(focusDelivery.appName)}" data-hub-dest="${esc(focusDelivery.destTitle)}">${esc(pick(focusDelivery.ctaLabel))}</button>
+          <button type="button" class="oi-btn-ghost" data-hub-open-timeline="${focusAsset.id}">${state.lang === 'zh' ? '原声出处 →' : 'Source →'}</button>
+        </div>
+      `;
+    } else {
+      inspectorBody = `
+        <div class="oi-head">
+          <div style="display:flex;align-items:center;gap:8px;">${renderToolMark(focusNode.id)}<strong style="color:#FFFFFF;">${esc(focusNode.name)}</strong></div>
+          <span class="oi-pill-pending">${state.lang === 'zh' ? '待激活' : 'Standby'}</span>
+        </div>
+        <div class="oi-payload-box">
+          <div class="oi-line">${state.lang === 'zh' ? '开启对应配方后，24h 语音资产将自动按语境流入此工具。' : 'Enable the matching Playbook to stream 24h voice context here.'}</div>
+        </div>
+      `;
+    }
+
+    const mcpApps = ['claude', 'chatgpt', 'cursor'];
+    const oauthApps = ['gmail', 'gcal', 'notion', 'slack', 'hubspot'];
+    const localApps = ['apple', 'linear'];
+
+    const chipShortLabels = {
+      claude: 'Claude', chatgpt: 'ChatGPT', cursor: 'Cursor',
+      gmail: 'Gmail', gcal: 'Calendar', notion: 'Notion',
+      slack: 'Slack', hubspot: 'HubSpot', apple: 'Apple Notes', linear: 'Linear'
+    };
+    const renderMagChips = (ids) => ids.map((id) => {
+      const c = connectorById(id);
+      if (!c) return '';
+      const handshaking = state.connectingAppId === id;
+      return `
+        <button type="button" class="mag-chip ${handshaking ? 'is-handshaking' : c.connected ? 'is-live' : ''}" data-mag-conn="${id}">
+          ${renderToolMark(id, true)}
+          <span>${esc(chipShortLabels[id] || c.name)}</span>
+          <span style="font-family:var(--mono);font-size:9.5px;">${handshaking ? '⚡…' : c.connected ? '●' : '+'}</span>
+        </button>
+      `;
+    }).join('');
+
+    const filteredPbs = state.playbooks.filter((p) => state.playbookScopeFilter === 'all' || p.scope === state.playbookScopeFilter);
+
+    root.innerHTML = `
+      <header class="pane-bar">
+        <div class="pb-title">
+          <span>${esc(t('navHub'))}</span>
+          <span class="pb-meta">${state.lang === 'zh' ? 'R1 24h 语音数据源 ➔ 实时丝滑流向日常工作流与 AI Agent' : 'R1 24h Voice Source ➔ Live flow into daily apps & AI Agents'}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-open-stack-picker">${ICONS.spark} ${state.lang === 'zh' ? '10 秒选日常工具' : '10s Stack Picker'}</button>
+          ${renderHardwareCapsuleHTML()}
+        </div>
+      </header>
+
+      <div class="scroll-y">
+        <div class="page-wrap">
+          <!-- HIGH-TECH ORBITAL ARC DISTRIBUTION HERO STAGE -->
+          <section class="orbital-hero">
+            <div class="orbital-stage-col">
+              <div class="os-topbar">
+                <div class="os-live-badge">
+                  <span class="led-dot ${isMuted ? 'is-muted' : 'is-ready'}"></span>
+                  <span>${isMuted ? (state.lang === 'zh' ? 'R1 物理静音断电' : 'R1 Muted') : (state.lang === 'zh' ? '24h 静默分发中' : '24h Live Flow')}</span>
+                  <code>0.86 GATE · ${state.filteredNoiseToday} DROPPED</code>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div class="os-legend">
+                    <span><i style="background:#67DFE9;"></i>${state.lang === 'zh' ? '正在/已分发' : 'Active'}</span>
+                    <span><i style="background:#F59E0B;"></i>${state.lang === 'zh' ? '即将分发' : 'Pending'}</span>
+                    <span><i style="background:#CBD5E1;"></i>${state.lang === 'zh' ? '本机私密' : 'Local'}</span>
+                  </div>
+                  <button type="button" class="os-btn-pulse" id="btn-fire-pulse">⚡ ${state.lang === 'zh' ? '触发光束分发' : 'Pulse Flow'}</button>
+                </div>
+              </div>
+
+              <div class="orbital-canvas">
+                <svg class="orbital-svg" viewBox="0 0 660 364" preserveAspectRatio="none" aria-hidden="true">
+                  <!-- Concentric Aerospace Precision Radar Rings -->
+                  <circle cx="${coreX}" cy="${coreY}" r="74" fill="none" stroke="rgba(103,223,233,0.16)" stroke-width="1"/>
+                  <circle cx="${coreX}" cy="${coreY}" r="118" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="1" stroke-dasharray="3 5"/>
+                  <circle cx="${coreX}" cy="${coreY}" r="168" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+                  <!-- Sweeping Outer Tech Arc Connecting All 6 Destinations (center 116,182 R=316) -->
+                  <path d="M 374 14 A 316 316 0 0 1 374 350" fill="none" stroke="rgba(103,223,233,0.24)" stroke-width="1.2" stroke-dasharray="2 4"/>
+                  <path d="M 356 32 A 296 296 0 0 1 356 332" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+                  ${svgBeams}
+                </svg>
+
+                <!-- Suspended Real 3D Rutta Bar R1 Core -->
+                <div class="orbital-r1-core">
+                  <div class="r1-core-halo ${isMuted ? 'is-muted' : ''}">
+                    <img src="${r1Img}" alt="Rutta Bar R1 Core">
+                  </div>
+                  <div class="r1-core-meta">
+                    <strong>${dev ? `${finishLabel(dev.finish)} R1` : 'Rutta R1'}</strong>
+                    <small>${isMuted ? 'MUTED' : '24H SOURCE'}</small>
+                  </div>
+                </div>
+
+                <!-- Interactive Destination App Nodes Along The Tech Arc -->
+                ${nodes.map((nd) => `
+                  <button type="button"
+                    class="orbital-node ${nd.id === focusNode.id ? 'is-selected' : ''} ${nd.mode === 'pending' ? 'is-pending' : ''}"
+                    style="left:${(nd.x / 660 * 100).toFixed(2)}%;top:${(nd.y / 364 * 100).toFixed(2)}%;"
+                    data-hub-node="${nd.id}">
+                    ${renderToolMark(nd.id, true)}
+                    <span class="on-text">
+                      <strong>${esc(nd.name)}</strong>
+                      <small class="${nd.mode === 'pending' ? 'is-pending' : nd.mode === 'active' ? 'is-live' : ''}">${esc(state.lang === 'zh' ? nd.statusZh : nd.statusEn)}</small>
+                    </span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Live Payload Inspector Right Beside The Arc -->
+            <aside class="orbital-inspector">${inspectorBody}</aside>
+          </section>
+
+          <!-- TECH-FORWARD MAGNETIC CONNECTION DOCK -->
+          <div>
+            <div class="apple-section-label">
+              <span>${state.lang === 'zh' ? '磁吸接入舱 · 3 种无感连接方式（点击芯片即时握手点亮上方光弧）' : 'Magnetic Connection Dock · Click Any Chip to Pair & Light Up Arc'}</span>
+            </div>
+            <section class="tech-connect-grid">
+              <div class="tech-connect-card">
+                <div class="tcc-head">
+                  <span class="tcc-proto">MCP · LOCAL PROTOCOL</span>
+                  <span class="tag tag-green" style="height:19px;font-size:10px;">12 ms</span>
+                </div>
+                <div class="tcc-title">${state.lang === 'zh' ? 'AI Agent 记忆直连' : 'AI Agent Memory Link'}</div>
+                <div class="tcc-desc">${state.lang === 'zh' ? '无需搬运提示词，Claude / ChatGPT / Cursor 通过本地 MCP 自动读取刚刚的语境。' : 'Zero copy-pasting — Agents pull fresh voice context natively via local MCP.'}</div>
+                <div class="tcc-chips">${renderMagChips(mcpApps)}</div>
+                <div class="mcp-cmd-pill">
+                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">claude mcp add rutta-r1 --local</span>
+                  <button type="button" class="btn btn-tinted btn-sm" style="height:21px;font-size:10.5px;padding:0 8px;" id="btn-copy-mcp">${state.lang === 'zh' ? '复制' : 'Copy'}</button>
+                </div>
+              </div>
+
+              <div class="tech-connect-card">
+                <div class="tcc-head">
+                  <span class="tcc-proto">OAUTH · SILENT PUSH</span>
+                  <span class="tag tag-teal" style="height:19px;font-size:10px;">${state.lang === 'zh' ? '按配方触发' : 'Rule-based'}</span>
+                </div>
+                <div class="tcc-title">${state.lang === 'zh' ? '日常办公软件一键磁吸' : '1-Click Everyday App Sync'}</div>
+                <div class="tcc-desc">${state.lang === 'zh' ? '点亮 Gmail 草稿、日历、Notion、Slack 与 HubSpot，口头承诺与桌边复盘自动归位。' : 'Snap on Gmail Drafts, Calendar, Notion, Slack & HubSpot in one click.'}</div>
+                <div class="tcc-chips">${renderMagChips(oauthApps)}</div>
+              </div>
+
+              <div class="tech-connect-card">
+                <div class="tcc-head">
+                  <span class="tcc-proto">MACOS IPC · 0 MS LOCAL</span>
+                  <span class="tag tag-neutral" style="height:19px;font-size:10px;">🔒 ${state.lang === 'zh' ? '不出本机' : 'On-device'}</span>
+                </div>
+                <div class="tcc-title">${state.lang === 'zh' ? '本机原生桥接 & 快速选栈' : 'macOS Native Bridge & Quick Stack'}</div>
+                <div class="tcc-desc">${state.lang === 'zh' ? '独处灵感直接写入本机 Apple Notes / Reminders，零云端经手；支持 10 秒自动配对。' : 'Solo thoughts route locally into Apple Notes & Reminders with zero cloud hop.'}</div>
+                <div class="tcc-chips">${renderMagChips(localApps)}</div>
+                <button type="button" class="btn btn-default btn-sm" style="align-self:flex-start;" id="btn-dock-stack">${ICONS.spark} ${state.lang === 'zh' ? '10 秒按我的日常工具自动配对' : 'Auto-match my daily tools'}</button>
+              </div>
+            </section>
+          </div>
+
+          <!-- COMPACT 3×2 BENCHMARK PLAYBOOKS DECK -->
+          <div>
+            <div class="apple-section-label">
+              <span>${state.lang === 'zh' ? '海外高频标杆配方（开关即刻联动上方科技圆弧）' : 'Ready-to-Use Benchmark Playbooks (Live-Synced with Arc Above)'}</span>
+              <div class="apple-seg">
+                ${[
+                  { k: 'all', zh: '全部 (6)', en: 'All' },
+                  { k: 'personal', zh: '个人私密', en: 'Personal' },
+                  { k: 'team', zh: '团队协作', en: 'Team' }
+                ].map((f) => `<button type="button" class="apple-seg-btn ${state.playbookScopeFilter === f.k ? 'is-active' : ''}" data-pb-scope="${f.k}">${state.lang === 'zh' ? f.zh : f.en}</button>`).join('')}
+              </div>
+            </div>
+            <section class="playbook-grid-3">
+              ${filteredPbs.map((pb) => {
+                const relatedAsset = visibleAssetsForCurrentUser().find((a) => a.playbookId === pb.id);
+                return `
+                  <article class="playbook-card ${pb.enabled ? 'is-on' : ''}">
+                    <div class="pc-top">
+                      <div style="min-width:0;">
+                        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                          <span class="pc-apps">${pb.apps.slice(0, 3).map((aid) => renderToolMark(aid, true)).join('')}</span>
+                          <span class="tag ${pb.scope === 'personal' ? 'tag-neutral' : 'tag-teal'}" style="height:19px;font-size:10px;">${pb.scope === 'personal' ? (state.lang === 'zh' ? '🔒 私密' : '🔒 Private') : (state.lang === 'zh' ? '团队' : 'Team')}</span>
+                        </div>
+                        <h3 class="pc-title">${esc(pick(pb.title))}</h3>
+                      </div>
+                      <button type="button" class="switch" data-toggle-pb="${pb.id}" role="switch" aria-checked="${pb.enabled}"></button>
+                    </div>
+                    <div class="pc-flow" style="padding:7px 9px;font-size:11.5px;">
+                      <div class="pc-flow-row"><span class="pc-flow-k">${state.lang === 'zh' ? '送达' : 'FLOW'}</span><span style="color:var(--ink);font-weight:520;">${esc(pick(pb.action))}</span></div>
+                    </div>
+                    <div class="pc-foot" style="padding-top:7px;">
+                      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(pick(pb.lastTriggered))}</span>
+                      ${relatedAsset ? `<button type="button" class="btn btn-tinted btn-sm" style="height:23px;font-size:11px;" data-pb-jump="${relatedAsset.id}">${state.lang === 'zh' ? '时间轴 →' : 'Timeline →'}</button>` : ''}
+                    </div>
+                  </article>
+                `;
+              }).join('')}
+            </section>
+          </div>
+        </div>
+      </div>
+    `;
+
+    wireHardwareCapsule(root);
+
+    $('#btn-open-stack-picker', root)?.addEventListener('click', openStackModal);
+    $('#btn-dock-stack', root)?.addEventListener('click', openStackModal);
+    $('#btn-copy-mcp', root)?.addEventListener('click', () => {
+      navigator.clipboard?.writeText('claude mcp add rutta-r1 --local').catch(() => {});
+      showToast(state.lang === 'zh' ? '已复制本地 MCP 磁吸接入命令' : 'Copied local MCP command');
+    });
+
+    // Click any node on the orbital arc -> focus beam & live payload!
+    $$('[data-hub-node]', root).forEach((btn) => btn.addEventListener('click', () => {
+      state.selectedHubApp = btn.dataset.hubNode;
+      renderView();
+    }));
+
+    // Fire live pulse animation along all active arcs!
+    $('#btn-fire-pulse', root)?.addEventListener('click', () => {
+      playSwitchClick(false);
+      state.liveFlowPulse = true;
+      renderView();
+      showAmbientBanner({
+        kicker: state.lang === 'zh' ? 'Rutta R1 · 实时光束投递完成' : 'Rutta R1 · Live Beam Delivered',
+        title: state.lang === 'zh' ? '刚捕获的语境已沿圆弧送达 Claude 与 Notion' : 'Fresh voice context beamed to Claude & Notion',
+        desc: state.lang === 'zh' ? '无需打开 Rutta 后台，打开 Claude 即可免前情接着讨论，原声安全留存本机 Mac。' : 'Continue directly in Claude with zero backstory; raw audio stays on Mac.',
+        secondaryLabel: state.lang === 'zh' ? '近 5 分钟转私密' : 'Make 5m private',
+        onSecondary: pullbackRecent5mToPrivate,
+        primaryLabel: state.lang === 'zh' ? '打开 Claude ↗' : 'Open Claude ↗',
+        onPrimary: () => showToast(state.lang === 'zh' ? '已唤起 Claude · Project「R1 Product Core」' : 'Opening Claude')
+      });
+      setTimeout(() => { state.liveFlowPulse = false; if (state.activeTab === 'hub') renderView(); }, 2400);
+    });
+
+    // Light up Gmail pending arc directly from Hub inspector!
+    $('#btn-hub-fire-gmail', root)?.addEventListener('click', () => {
+      const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
+      if (gmAsset) {
+        state.liveFlowPulse = true;
+        activateGmailNudgeForAsset(gmAsset);
+        setTimeout(() => { state.liveFlowPulse = false; if (state.activeTab === 'hub') renderView(); }, 2200);
+      }
+    });
+
+    $$('[data-hub-ext]', root).forEach((b) => b.addEventListener('click', () => {
+      showToast(state.lang === 'zh' ? `正在唤起 ${b.dataset.hubExt} → ${b.dataset.hubDest}` : `Opening ${b.dataset.hubExt}`);
+    }));
+
+    $$('[data-hub-open-timeline]', root).forEach((b) => b.addEventListener('click', () => {
+      const target = state.assets.find((a) => a.id === b.dataset.hubOpenTimeline);
+      if (target) {
+        state.selectedAssetId = target.id;
+        state.timelineDay = target.timelineDay || 'today';
+      }
+      state.activeTab = 'assets';
+      renderAll();
+    }));
+
+    // Magnetic handshake chip connection!
+    $$('[data-mag-conn]', root).forEach((btn) => btn.addEventListener('click', () => {
+      const id = btn.dataset.magConn;
+      const c = connectorById(id);
+      if (!c) return;
+      if (id === 'gmail' && !c.connected) {
+        const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
+        if (gmAsset && gmAsset.nudge) {
+          state.connectingAppId = id;
+          renderView();
+          setTimeout(() => {
+            state.connectingAppId = null;
+            state.selectedHubApp = 'gmail';
+            activateGmailNudgeForAsset(gmAsset);
+          }, 520);
+          return;
+        }
+      }
+      state.connectingAppId = id;
+      renderView();
+      setTimeout(() => {
+        state.connectingAppId = null;
+        c.connected = !c.connected;
+        state.playbooks.forEach((pb) => { if (pb.apps[0] === id) pb.enabled = c.connected; });
+        renderAll();
+        showToast(state.lang === 'zh' ? `${c.name} 磁吸握手${c.connected ? '成功（已点亮圆弧）' : '已断开'}` : `${c.name} ${c.connected ? 'connected' : 'disconnected'}`);
+      }, 480);
+    }));
+
+    $$('[data-pb-scope]', root).forEach((b) => b.addEventListener('click', () => { state.playbookScopeFilter = b.dataset.pbScope; renderView(); }));
+    $$('[data-toggle-pb]', root).forEach((sw) => sw.addEventListener('click', () => {
+      const pb = state.playbooks.find((p) => p.id === sw.dataset.togglePb);
+      if (!pb) return;
+      if (pb.id === 'pb-gmail' && !pb.enabled) {
+        const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
+        if (gmAsset && gmAsset.nudge) { state.selectedHubApp = 'gmail'; activateGmailNudgeForAsset(gmAsset); return; }
+      }
+      pb.enabled = !pb.enabled;
+      if (pb.enabled) pb.apps.forEach((aid) => { const c = connectorById(aid); if (c) c.connected = true; });
+      renderAll();
+      showToast(state.lang === 'zh' ? `配方「${pick(pb.title)}」已${pb.enabled ? '点亮运行' : '暂停'}` : `Playbook ${pb.enabled ? 'enabled' : 'paused'}`);
+    }));
+    $$('[data-pb-jump]', root).forEach((b) => b.addEventListener('click', () => {
+      const target = state.assets.find((a) => a.id === b.dataset.pbJump);
+      if (target) { state.selectedAssetId = target.id; state.timelineDay = target.timelineDay || 'today'; }
+      state.activeTab = 'assets';
+      renderAll();
+    }));
+  }
+
+  /* =====================================================================
+   * VIEW 2: 24h 语音时间轴 — TRUE CONTINUOUS 24-HOUR ALWAYS-ON ACOUSTIC RIBBON
    * ===================================================================== */
   function renderAssetsView(root) {
     const me = signedInMember();
     const vis = visibleAssetsForCurrentUser();
-    const query = state.assetSearch.trim().toLowerCase();
-
-    const filtered = vis.filter((a) => {
-      if (state.assetFilter === 'delivered' && !(a.deliveries && a.deliveries.length > 0)) return false;
-      if (state.assetFilter === 'nudge' && !a.nudge) return false;
-      if (state.assetFilter === 'private' && a.visibility !== 'private') return false;
-      if (!query) return true;
-      return (pick(a.title) + pick(a.shortTitle) + pick(a.stitchedSpan) + a.deliveries.map((d) => d.appName).join(' ')).toLowerCase().includes(query);
-    });
-
-    if (!filtered.some((a) => a.id === state.selectedAssetId)) {
-      state.selectedAssetId = filtered[0]?.id || vis[0]?.id || null;
+    const dayAssets = vis.filter((a) => (a.timelineDay || 'today') === state.timelineDay);
+    const activePool = dayAssets.length ? dayAssets : vis;
+    if (!activePool.some((a) => a.id === state.selectedAssetId)) {
+      state.selectedAssetId = activePool[0]?.id || vis[0]?.id || null;
     }
-    const asset = vis.find((a) => a.id === state.selectedAssetId) || null;
+    const asset = vis.find((a) => a.id === state.selectedAssetId) || activePool[0] || null;
     const isEditing = Boolean(asset && state.editingAssetId === asset.id && state.editDraft);
 
-    // Left 24h Ambient Stream HTML
-    const groupedHTML = (() => {
-      if (!filtered.length) {
-        return `<div style="padding:28px 14px;text-align:center;color:var(--label-3);font-size:12px;">${state.lang === 'zh' ? '当前筛选下暂无可见语音资产' : 'No voice assets match this filter'}</div>`;
+    // Position nodes gracefully on the 00:00 — 24:00 continuous ribbon with zero overlap
+    const isToday = state.timelineDay === 'today';
+    const noiseHours = [8.7, 9.1, 10.0, 10.6, 10.9, 11.8, 12.4, 12.8, 13.2, 13.6, 13.9, 14.6, 14.8, 15.0];
+    const sortedDay = [...activePool].sort((a, b) => (a.hourPos || 12) - (b.hourPos || 12));
+
+    // TRUE chronological 24h positioning with alternating upper/lower lanes around the y=76px baseline (zero collisions!)
+    const nodePlots = sortedDay.map((a, idx) => {
+      let pct = Math.max(12, Math.min(88, ((a.hourPos || 12) / 24) * 100));
+      let lane = idx % 2 === 0 ? 'lower' : 'upper';
+      if (isToday) {
+        if (a.id === 'asset-private-solo') { pct = 40.4; lane = 'lower'; }      // 09:42
+        else if (a.id === 'asset-gmail-nudge') { pct = 46.9; lane = 'upper'; }  // 11:15
+        else if (a.id === 'asset-claude-pos') { pct = 59.7; lane = 'lower'; }   // 14:20 (stitched from 10:15)
+        else if (a.id === 'asset-hubspot-debrief') { pct = 64.2; lane = 'upper'; } // 15:04
+      } else {
+        pct = 24 + idx * 26;
+        lane = idx % 2 === 0 ? 'lower' : 'upper';
       }
-      const groups = new Map();
-      filtered.forEach((a) => {
-        const g = pick(a.dayGroup);
-        if (!groups.has(g)) groups.set(g, []);
-        groups.get(g).push(a);
-      });
-      let html = '';
-      groups.forEach((list, gName) => {
-        html += `<div class="day-head">${esc(gName)}</div>`;
-        list.forEach((a) => {
-          const avatars = a.participants.slice(0, 4).map((p) => renderAvatar(memberById(p.memberId), 'sm')).join('');
-          const uniqueAppIds = [...new Set(a.deliveries.map((d) => d.appId))];
-          const destDots = a.nudge
-            ? `<span class="tag tag-teal">${ICONS.spark} ${state.lang === 'zh' ? '可生成草稿' : 'Nudge'}</span>`
-            : uniqueAppIds.length
-              ? `<span class="ar-dest-dots">${uniqueAppIds.slice(0, 3).map((aid) => renderToolMark(aid, true)).join('')}</span>`
-              : `<span class="tag tag-neutral">${ICONS.lock} ${state.lang === 'zh' ? '仅本机私密' : 'Private'}</span>`;
-          html += `
-            <button type="button" class="asset-row ${asset?.id === a.id ? 'is-selected' : ''}" data-select-asset="${a.id}">
-              <div class="ar-meta">
-                <span>${esc(pick(a.when))} · ${a.visibility === 'private' ? (state.lang === 'zh' ? '🔒 私密' : '🔒 Private') : (a.capturedBars.length > 1 ? `${a.capturedBars.length} 台 R1` : '本机 R1')}</span>
-                <span style="font-family:var(--mono);font-size:10px;">${esc(a.duration)}</span>
-              </div>
-              <div class="ar-title">${esc(pick(a.shortTitle))}</div>
-              <div class="ar-foot">
-                <span class="avatar-stack">${avatars}</span>
-                ${destDots}
-              </div>
-            </button>
-          `;
-        });
-      });
-      return html;
-    })();
+      const rowTop = lane === 'upper' ? 28 : 94;
+      return { asset: a, pct, lane, rowTop };
+    });
 
-    // Center Column: Lightweight Source Record + Compact Local Audio + Audit Trail
-    let centerHTML = '';
-    let rightHTML = '';
+    const hasClaudeToday = isToday && nodePlots.some((p) => p.asset.id === 'asset-claude-pos');
+    const claudePlot = nodePlots.find((p) => p.asset.id === 'asset-claude-pos');
 
-    if (!asset) {
-      centerHTML = `<div style="padding:48px 24px;text-align:center;color:var(--label-3);">${state.lang === 'zh' ? '请选择左侧一条 24h 语音资产' : 'Select a 24h voice asset'}</div>`;
-    } else {
+    let leftColHTML = '';
+    let rightColHTML = '';
+    if (asset) {
       const canEdit = canEditAsset(asset);
       const canAudio = canAccessRawAudio(asset);
       const scopeTag = asset.visibility === 'private'
@@ -764,20 +1223,11 @@
 
       const editBoxHTML = isEditing ? `
         <div class="inline-edit-box">
-          <div class="ie-head">${ICONS.edit} ${state.lang === 'zh' ? '修正底账事实（保存后自动记入溯源日志并同步刷新下游）' : 'Clarify Source Record (appends to audit log & refreshes destinations)'}</div>
-          <label class="ie-field">
-            <span>${state.lang === 'zh' ? '语音资产摘要标题' : 'Asset Summary Title'}</span>
-            <input type="text" id="ie-title" value="${esc(state.editDraft.title)}">
-          </label>
+          <div class="ie-head">${ICONS.edit} ${state.lang === 'zh' ? '修正底账事实（保存后自动记入溯源日志并同步刷新下游）' : 'Clarify Source Record (appends to audit log)'}</div>
+          <label class="ie-field"><span>${state.lang === 'zh' ? '摘要标题' : 'Title'}</span><input type="text" id="ie-title" value="${esc(state.editDraft.title)}"></label>
           <div class="ie-grid">
-            <label class="ie-field">
-              <span>${state.lang === 'zh' ? '关键结论 / 日期' : 'Key Outcome / Date'}</span>
-              <input type="text" id="ie-after" value="${esc(state.editDraft.after)}">
-            </label>
-            <label class="ie-field">
-              <span>${state.lang === 'zh' ? '补充说明' : 'Note'}</span>
-              <input type="text" id="ie-note" value="${esc(state.editDraft.note)}">
-            </label>
+            <label class="ie-field"><span>${state.lang === 'zh' ? '关键结论 / 日期' : 'Key Outcome'}</span><input type="text" id="ie-after" value="${esc(state.editDraft.after)}"></label>
+            <label class="ie-field"><span>${state.lang === 'zh' ? '补充说明' : 'Note'}</span><input type="text" id="ie-note" value="${esc(state.editDraft.note)}"></label>
           </div>
           <div class="ie-actions">
             <button type="button" class="btn btn-default btn-sm" id="btn-ie-cancel">${t('cancel')}</button>
@@ -786,7 +1236,6 @@
         </div>
       ` : '';
 
-      // Compact Local Audio & Verbatim Quotes inside Center Source Sheet
       let audioBlockHTML = '';
       if (!canAudio) {
         audioBlockHTML = `
@@ -794,9 +1243,9 @@
             <div class="locked-pane-card">
               <div class="locked-icon-circle">${ICONS.lock}</div>
               <strong style="font-size:13px;">${state.lang === 'zh' ? '仅在场当事人可回放本机原声与逐字稿' : 'Local Raw Audio Locked to Present Attendees'}</strong>
-              <p style="font-size:11.5px;color:var(--label-3);line-height:1.55;max-width:300px;">
+              <p style="font-size:11.5px;color:var(--label-3);line-height:1.55;max-width:340px;">
                 ${state.lang === 'zh'
-                  ? `你当前身份为 ${me.name}（${me.isAdmin ? '空间管理员' : '成员'}），未参与本场对话。原声 100% 留存在当事人的本地 Mac，管理员亦无法调取。右侧可查阅已同步至团队工具的结构化结论。`
+                  ? `你当前身份为 ${me.name}（${me.isAdmin ? '空间管理员' : '成员'}），未参与本场对话。原声 100% 留存在当事人的本地 Mac，管理员亦无法调取。右侧可查阅已送达团队工具的结论卡片。`
                   : `You (${me.name}) were not present. Raw audio stays on attendees’ Macs and is unreachable even by Admins.`}
               </p>
             </div>
@@ -819,9 +1268,7 @@
             </div>
             <div class="player-dock">
               <div class="audio-strip">
-                <button type="button" class="audio-play" id="btn-audio-play" aria-label="Play/Pause">
-                  ${playingAssetId === asset.id ? ICONS.pause : ICONS.play}
-                </button>
+                <button type="button" class="audio-play" id="btn-audio-play" aria-label="Play/Pause">${playingAssetId === asset.id ? ICONS.pause : ICONS.play}</button>
                 <div class="audio-bars" id="audio-bars">${barsHTML}</div>
                 <div class="audio-meta-col">
                   <span class="audio-time" id="audio-time-label">${formatSec((quotePlayPct / 100) * asset.durationSec)} / ${esc(asset.duration)}</span>
@@ -832,12 +1279,7 @@
                 <button type="button" class="spk-filter-chip ${!state.speakerFilterId ? 'is-active' : ''}" data-filter-spk="">${state.lang === 'zh' ? '全部原声' : 'All'}</button>
                 ${asset.participants.map((p) => {
                   const pm = memberById(p.memberId);
-                  return `
-                    <button type="button" class="spk-filter-chip ${state.speakerFilterId === p.memberId ? 'is-active' : ''}" data-filter-spk="${p.memberId}">
-                      <i class="spk-dot" style="background:${pm?.color || '#2F95A0'};"></i>
-                      <span>${esc(pm?.name.split(' ')[0] || p.memberId)} ${p.sharePct}%</span>
-                    </button>
-                  `;
+                  return `<button type="button" class="spk-filter-chip ${state.speakerFilterId === p.memberId ? 'is-active' : ''}" data-filter-spk="${p.memberId}"><i class="spk-dot" style="background:${pm?.color || '#2F95A0'};"></i><span>${esc(pm?.name.split(' ')[0] || p.memberId)} ${p.sharePct}%</span></button>`;
                 }).join('')}
                 <button type="button" class="audio-pin-chip" id="btn-jump-pin">⌖ ${esc(pick(asset.pinLabel))}</button>
               </div>
@@ -862,82 +1304,50 @@
       }
 
       const logs = asset.auditLogs || [];
-      centerHTML = `
-        <div class="col-subbar-row">
-          <div style="display:flex;align-items:center;gap:7px;">
-            ${scopeTag}
-            <span style="font-size:11.5px;color:var(--label-3);">${state.lang === 'zh' ? '真实数据源底账' : 'Source Record'}</span>
+      leftColHTML = `
+        <article class="source-sheet">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:7px;">${scopeTag}<span class="doc-byline">${esc(pick(asset.dateFull))} · ${esc(retentionLabel())}</span></div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              ${canEdit ? `<button type="button" class="btn btn-default btn-sm" id="btn-toggle-edit">${ICONS.edit} ${isEditing ? (state.lang === 'zh' ? '收起' : 'Close') : (state.lang === 'zh' ? '修正底账' : 'Clarify')}</button>` : ''}
+              ${canEdit ? `<button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-priv">${asset.visibility === 'private' ? (state.lang === 'zh' ? '开放至团队流转' : 'Share to Team') : (state.lang === 'zh' ? '撤回为私密' : 'Make Private')}</button>` : ''}
+            </div>
           </div>
-          <div style="display:flex;align-items:center;gap:6px;">
-            ${canEdit ? `<button type="button" class="btn btn-default btn-sm" id="btn-toggle-edit">${ICONS.edit} ${isEditing ? (state.lang === 'zh' ? '收起' : 'Close') : (state.lang === 'zh' ? '修正底账' : 'Clarify')}</button>` : ''}
-            ${canEdit ? `<button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-priv">${asset.visibility === 'private' ? (state.lang === 'zh' ? '开放至团队流转' : 'Share to Team') : (state.lang === 'zh' ? '撤回为私密' : 'Make Private')}</button>` : ''}
+          <h1 class="doc-title" style="margin-top:0;">${esc(pick(asset.title))}</h1>
+          <div class="sync-provenance ${asset.visibility === 'private' ? 'is-private' : ''}">
+            <span class="sp-bars">${asset.visibility === 'private' ? ICONS.lock : ICONS.r1} ${esc(pick(asset.stitchedSpan))}</span>
           </div>
-        </div>
-
-        <div class="scroll-y">
-          <div class="source-pad">
-            <article class="source-sheet">
-              <div>
-                <div class="doc-byline">
-                  <span>${esc(pick(asset.dateFull))}</span>
-                  <span>·</span>
-                  <span>${esc(retentionLabel())}</span>
-                </div>
-                <h1 class="doc-title">${esc(pick(asset.title))}</h1>
+          ${editBoxHTML}
+          ${!isEditing && asset.keyFact ? `
+            <div class="mac-fact-strip">
+              <div class="mfs-kicker">${esc(pick(asset.keyFact.kicker))}</div>
+              <div class="mfs-diff-row">
+                <span class="mfs-from">${esc(pick(asset.keyFact.before))}</span>
+                <span class="mfs-arrow">→</span>
+                <span class="mfs-to">${esc(pick(asset.keyFact.after))}</span>
               </div>
-
-              <div class="sync-provenance ${asset.visibility === 'private' ? 'is-private' : ''}">
-                <span class="sp-bars">${asset.visibility === 'private' ? ICONS.lock : ICONS.r1} ${esc(pick(asset.stitchedSpan))}</span>
-              </div>
-
-              ${editBoxHTML}
-
-              ${!isEditing && asset.keyFact ? `
-                <div class="mac-fact-strip">
-                  <div class="mfs-kicker">${esc(pick(asset.keyFact.kicker))}</div>
-                  <div class="mfs-diff-row">
-                    <span class="mfs-from">${esc(pick(asset.keyFact.before))}</span>
-                    <span class="mfs-arrow">→</span>
-                    <span class="mfs-to">${esc(pick(asset.keyFact.after))}</span>
-                  </div>
-                  <div class="mfs-caption">${esc(pick(asset.keyFact.note))}</div>
-                </div>
-              ` : ''}
-
-              ${audioBlockHTML}
-
-              <div class="doc-section">
-                <div class="ds-label">
-                  <span>${state.lang === 'zh' ? '溯源与修订日志（不可篡改）' : 'Immutable Source & Audit Log'}</span>
-                  <span style="font-family:var(--mono);font-size:10.5px;">${logs.length} ${state.lang === 'zh' ? '条' : 'entries'}</span>
-                </div>
-                <div class="rev-log-list">
-                  ${logs.map((lg) => {
-                    const actor = lg.actorId ? memberById(lg.actorId) : null;
-                    return `
-                      <div class="rev-log-item">
-                        <span class="rev-dot ${actor ? '' : 'is-sys'}"></span>
-                        <span class="rev-time">${esc(lg.time)}</span>
-                        <div style="flex:1;min-width:0;">
-                          ${actor ? `<span class="rev-actor">${esc(actor.name)}</span>` : `<span class="rev-actor" style="color:var(--label-3);">R1</span>`}
-                          <span>${esc(pick(lg))}</span>
-                        </div>
-                      </div>
-                    `;
-                  }).join('')}
-                </div>
-              </div>
-            </article>
+              <div class="mfs-caption">${esc(pick(asset.keyFact.note))}</div>
+            </div>
+          ` : ''}
+          ${audioBlockHTML}
+          <div class="doc-section">
+            <div class="ds-label">
+              <span>${state.lang === 'zh' ? '溯源与修订日志（不可篡改）' : 'Immutable Source & Audit Log'}</span>
+              <span style="font-family:var(--mono);font-size:10.5px;">${logs.length} ${state.lang === 'zh' ? '条' : 'entries'}</span>
+            </div>
+            <div class="rev-log-list">
+              ${logs.map((lg) => {
+                const actor = lg.actorId ? memberById(lg.actorId) : null;
+                return `<div class="rev-log-item"><span class="rev-dot ${actor ? '' : 'is-sys'}"></span><span class="rev-time">${esc(lg.time)}</span><div style="flex:1;min-width:0;">${actor ? `<span class="rev-actor">${esc(actor.name)}</span>` : `<span class="rev-actor" style="color:var(--label-3);">R1</span>`}<span>${esc(pick(lg))}</span></div></div>`;
+              }).join('')}
+            </div>
           </div>
-        </div>
+        </article>
       `;
 
-      // Right Column: "Where It Landed ✓" — Real Embedded Destination App Cards!
       const destCount = asset.deliveries.length;
-      let destBodyHTML = '';
-
       if (asset.nudge) {
-        destBodyHTML = `
+        rightColHTML = `
           <div class="nudge-card" id="contextual-nudge-card">
             <div class="nc-kicker">${ICONS.spark} ${esc(pick(asset.nudge.kicker))}</div>
             <div class="nc-title">${esc(pick(asset.nudge.title))}</div>
@@ -945,52 +1355,33 @@
             <div class="nc-safety">${ICONS.lock} ${state.lang === 'zh' ? '仅保存至 Gmail 草稿箱与日历预占，绝不替你自动发送邮件' : 'Drafts only — never sends emails automatically'}</div>
             <div style="display:flex;align-items:center;gap:8px;margin-top:2px;">
               <button type="button" class="btn btn-primary btn-sm" id="btn-activate-nudge">${esc(pick(asset.nudge.cta))}</button>
-              <button type="button" class="btn btn-default btn-sm" id="btn-open-playbooks-from-nudge">${state.lang === 'zh' ? '查看全部配方' : 'All Playbooks'}</button>
+              <button type="button" class="btn btn-default btn-sm" id="btn-jump-hub">${state.lang === 'zh' ? '回分发中枢看光弧' : 'Back to Hub'}</button>
             </div>
-          </div>
-
-          <div class="dest-intro">
-            ${state.lang === 'zh'
-              ? '平时你不需要频繁打开 Rutta 后台：当你口头说出重要承诺而尚未连接对应工具时，R1 仅在真实命中的这一刻轻推一次；启用后往后全天无感送达。'
-              : 'R1 never forces heavy Day-1 setup — it gently suggests a Playbook only when you actually speak a matching moment.'}
           </div>
         `;
       } else if (asset.visibility === 'private' && destCount === 0) {
-        destBodyHTML = `
+        rightColHTML = `
           <div class="private-shield-card">
             <span class="tag tag-neutral">${ICONS.lock} ${state.lang === 'zh' ? '零外发 · 严格私密隔离' : 'Zero Outbound · Strictly Private'}</span>
             <strong style="font-size:14.5px;color:var(--ink);">${state.lang === 'zh' ? '本段语音未推向任何团队工具或外部 CRM' : 'Blocked from all team tools & CRM'}</strong>
-            <p style="font-size:12px;color:var(--label-2);line-height:1.6;">
-              ${state.lang === 'zh'
-                ? '由于已标记为私密资产（或通过顶部 R1 菜单栏撤回），这段对话彻底锁死在当事人本机与底账中，HubSpot、Notion、Slack 及空间管理员均无任何记录。'
-                : 'Marked private — excluded from HubSpot, Notion, Slack, and Workspace Admins.'}
-            </p>
-            ${canEdit ? `<button type="button" class="btn btn-tinted btn-sm" id="btn-push-personal-claude">${ICONS.spark} ${state.lang === 'zh' ? '仅导入我的个人 Claude 私密会话' : 'Send to my Private Claude only'}</button>` : ''}
+            <p style="font-size:12px;color:var(--label-2);line-height:1.6;">${state.lang === 'zh' ? '已锁定在当事人本机与底账中，HubSpot、Notion、Slack 及空间管理员均无任何记录。' : 'Excluded from HubSpot, Notion, Slack & Workspace Admins.'}</p>
+            ${canEdit ? `<button type="button" class="btn btn-tinted btn-sm" id="btn-push-personal-claude">${ICONS.spark} ${state.lang === 'zh' ? '仅导入我的个人 Claude 私密会话' : 'Send to Private Claude only'}</button>` : ''}
           </div>
         `;
       } else {
-        destBodyHTML = `
-          <div class="dest-intro">
-            ${asset.visibility === 'private'
-              ? (state.lang === 'zh' ? '🔒 仅推向你授权的个人本机 App，团队成员与空间管理员完全不可见。' : '🔒 Delivered strictly to your personal apps — invisible to team & Admins.')
-              : (state.lang === 'zh' ? '无需在 Rutta 后台继续操作——R1 已将本次真实语境丝滑送达以下常用工作流，点击即可回到你熟悉的工具接着往下做：' : 'No need to work inside Rutta — context is already live in your daily tools below:')}
+        rightColHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:0 2px;">
+            <strong style="font-size:12.5px;color:var(--ink);">${state.lang === 'zh' ? '该时刻已自动送达的外部 App' : 'Where This Moment Landed'}</strong>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-jump-hub">${state.lang === 'zh' ? '回圆弧中枢 →' : 'Live Flow Hub →'}</button>
           </div>
           ${asset.deliveries.map((d) => `
             <article class="dest-card is-${esc(d.appId)}">
               <div class="dc-head">
-                <div class="dc-app-id">
-                  ${renderToolMark(d.appId)}
-                  <div class="dc-app-meta">
-                    <strong>${esc(d.appName)}</strong>
-                    <small>${esc(d.destTitle)}</small>
-                  </div>
-                </div>
+                <div class="dc-app-id">${renderToolMark(d.appId)}<div class="dc-app-meta"><strong>${esc(d.appName)}</strong><small>${esc(d.destTitle)}</small></div></div>
                 <span class="tag tag-green">✓ ${esc(pick(d.badge))}</span>
               </div>
               <div class="dc-body">
-                <div class="dc-lines">
-                  ${d.bodyLines.map((ln) => `<div class="dc-line">${esc(pick(ln))}</div>`).join('')}
-                </div>
+                <div class="dc-lines">${d.bodyLines.map((ln) => `<div class="dc-line">${esc(pick(ln))}</div>`).join('')}</div>
                 ${d.promptHint ? `<div class="dest-prompt-pill">${esc(pick(d.promptHint))}</div>` : ''}
               </div>
               <div class="dc-foot">
@@ -1001,79 +1392,98 @@
           `).join('')}
         `;
       }
-
-      rightHTML = `
-        <div class="col-subbar-row">
-          <div style="display:flex;align-items:center;gap:7px;">
-            <strong style="font-size:12.5px;color:var(--ink);">${state.lang === 'zh' ? '已自动流向你的日常 App' : 'Where It Landed'}</strong>
-            <span class="tag ${asset.nudge ? 'tag-amber' : destCount ? 'tag-teal' : 'tag-neutral'}">
-              ${asset.nudge
-                ? (state.lang === 'zh' ? '1 条轻推建议' : '1 nudge')
-                : destCount
-                  ? `${destCount} ${state.lang === 'zh' ? '处已送达' : 'delivered'}`
-                  : (state.lang === 'zh' ? '零外发' : 'Isolated')}
-            </span>
-          </div>
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-jump-playbooks">${state.lang === 'zh' ? '配置配方 →' : 'Playbooks →'}</button>
-        </div>
-        <div class="scroll-y"><div class="dest-pad">${destBodyHTML}</div></div>
-      `;
     }
 
     root.innerHTML = `
       <header class="pane-bar">
         <div class="pb-title">
           <span>${esc(t('navAssets'))}</span>
-          <span class="pb-meta">${state.lang === 'zh' ? '24h 静默采集 · 轻量数据源底账 · 丝滑送达日常工作流' : '24h ambient capture · Lightweight ledger · Seamless app delivery'}</span>
+          <span class="pb-meta">${state.lang === 'zh' ? '00:00 — 24:00 连续静默拾音时间轴 · 本机留存原声 · 跨时段自动缝合' : '00:00 — 24:00 Continuous Always-On Timeline · Local Audio · Topic Stitching'}</span>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <button type="button" class="btn btn-default btn-sm" id="btn-top-stack-picker">${ICONS.spark} ${state.lang === 'zh' ? '10 秒选日常工具' : 'Pick Stack'}</button>
-          ${renderHardwareCapsuleHTML()}
-        </div>
+        ${renderHardwareCapsuleHTML()}
       </header>
 
-      <div class="assets-tri-grid">
-        <section class="tri-col tri-timeline">
-          <div class="col-subbar">
-            <div class="ambient-24h-strip">
-              <span style="display:inline-flex;align-items:center;gap:6px;"><span class="led-dot is-ready"></span>${state.lang === 'zh' ? '24h 静默在线' : '24h Quietly On'}</span>
-              <span style="font-family:var(--mono);font-size:10px;">${state.lang === 'zh' ? `已滤除 ${state.filteredNoiseToday} 段杂音` : `${state.filteredNoiseToday} noise dropped`}</span>
+      <div class="scroll-y">
+        <div class="page-wrap">
+          <!-- FULL-WIDTH DARK PRECISION 24-HOUR CONTINUOUS AMBIENT TIMELINE -->
+          <section class="timeline-24h-deck">
+            <div class="tl24-head">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span class="os-live-badge"><span class="led-dot is-ready"></span><span>${state.lang === 'zh' ? 'R1 已持续静默在线 24h' : 'R1 Quietly Online 24h'}</span><code>${state.filteredNoiseToday} NOISE FILTERED</code></span>
+                <span style="font-size:11.5px;color:rgba(255,255,255,0.62);">${state.lang === 'zh' ? '点击时间轴上任意光点，回溯原声底账与外发卡片' : 'Click any glowing capture along the 24h ribbon to inspect'}</span>
+              </div>
+              <div class="apple-seg" style="background:rgba(255,255,255,0.10);">
+                <button type="button" class="apple-seg-btn ${isToday ? 'is-active' : ''}" style="${isToday ? '' : 'color:rgba(255,255,255,0.75);'}" data-tl-day="today">${state.lang === 'zh' ? '今天 24h 实况' : 'Today 24h'}</button>
+                <button type="button" class="apple-seg-btn ${!isToday ? 'is-active' : ''}" style="${!isToday ? '' : 'color:rgba(255,255,255,0.75);'}" data-tl-day="week">${state.lang === 'zh' ? '本周重要切片' : 'This Week'}</button>
+              </div>
             </div>
-            <div class="search-field">
-              ${ICONS.search}
-              <input type="search" id="asset-search" placeholder="${state.lang === 'zh' ? '搜语音片段或终点 App…' : 'Search assets or apps…'}" value="${esc(state.assetSearch)}">
-            </div>
-            <div class="apple-seg" style="width:100%;">
-              ${[
-                { k: 'all', zh: '全部', en: 'All' },
-                { k: 'delivered', zh: '已送达', en: 'Sent' },
-                { k: 'nudge', zh: '轻推', en: 'Nudge' },
-                { k: 'private', zh: '私密', en: 'Private' }
-              ].map((f) => `<button type="button" class="apple-seg-btn ${state.assetFilter === f.k ? 'is-active' : ''}" data-asset-filter="${f.k}">${state.lang === 'zh' ? f.zh : f.en}</button>`).join('')}
-            </div>
-          </div>
-          <div class="scroll-y"><div class="feed-pad">${groupedHTML}</div></div>
-        </section>
 
-        <section class="tri-col tri-source">${centerHTML}</section>
-        <section class="tri-col tri-dest">${rightHTML}</section>
+            <div class="tl24-track-wrap">
+              ${isToday ? `<div class="tl24-sleep-zone"><span class="tl24-sleep-label">00:00 – 08:30 · ${state.lang === 'zh' ? '合盖低功耗静默待机' : 'Lid-closed standby'}</span></div>` : ''}
+              ${isToday ? `<div class="tl24-future-zone" style="left:65.6%;"><span class="tl24-future-label">${state.lang === 'zh' ? '15:10 – 24:00 · 持续静默待命监听' : '15:10 – 24:00 · Always-on standby'}</span></div>` : ''}
+              <div class="tl24-baseline"></div>
+
+              ${isToday ? noiseHours.map((h) => `<span class="tl24-noise-tick" style="left:${(h / 24 * 100).toFixed(1)}%;" title="${state.lang === 'zh' ? '本机 0.86 门禁过滤杂音/访客（0 落盘）' : 'Local 0.86 gate dropped noise'}"></span>`).join('') : ''}
+
+              ${hasClaudeToday && claudePlot ? `
+                <svg class="tl24-stitch-svg" viewBox="0 0 1000 158" preserveAspectRatio="none">
+                  <path d="M 427 76 Q 512 40, ${Math.round(claudePlot.pct * 10)} 76" fill="none" stroke="#67DFE9" stroke-width="1.8" stroke-dasharray="4 4"/>
+                  <circle cx="427" cy="76" r="4.2" fill="#67DFE9"/>
+                </svg>
+                <span class="tl24-stitch-tag" style="left:53.8%;">10:15 ⌒ 14:20 ${state.lang === 'zh' ? '自动缝合' : 'Stitched'}</span>
+              ` : ''}
+
+              ${isToday ? `<div class="tl24-now-line" style="left:65.6%;"><span class="tl24-now-pill">NOW · 15:10</span></div>` : ''}
+
+              ${nodePlots.map(({ asset: a, pct, lane, rowTop }) => {
+                const cls = a.nudge ? 'is-nudge' : a.visibility === 'private' ? 'is-private' : '';
+                const uniqueApps = [...new Set(a.deliveries.map((d) => d.appId))];
+                const stemTop = lane === 'upper' ? 56 : 76;
+                const stemH = lane === 'upper' ? 20 : 18;
+                const shortTxt = pick(a.shortTitle).length > 8 ? `${pick(a.shortTitle).slice(0, 8)}…` : pick(a.shortTitle);
+                return `
+                  <span class="tl24-stem ${cls}" style="left:${pct}%;top:${stemTop}px;height:${stemH}px;"></span>
+                  <span class="tl24-anchor-dot ${cls}" style="left:${pct}%;"></span>
+                  <button type="button" class="tl24-node ${cls} ${asset?.id === a.id ? 'is-selected' : ''}" style="left:${pct}%;top:${rowTop}px;" data-select-asset="${a.id}">
+                    <span style="font-family:var(--mono);font-size:10px;opacity:0.86;">${esc(pick(a.when))}</span>
+                    <span>${a.visibility === 'private' ? '🔒' : ''}${esc(shortTxt)}</span>
+                    ${uniqueApps[0] ? renderToolMark(uniqueApps[0], true) : ''}
+                  </button>
+                `;
+              }).join('')}
+
+              <div class="tl24-ruler">
+                <span>00:00</span><span>03:00</span><span>06:00</span><span>09:00</span><span>12:00</span><span>15:00</span><span>18:00</span><span>21:00</span><span>24:00</span>
+              </div>
+            </div>
+
+            <div class="tl24-chip-bar">
+              ${activePool.map((a) => `
+                <button type="button" class="tl24-chip ${asset?.id === a.id ? 'is-selected' : ''}" data-select-asset="${a.id}">
+                  <span style="font-family:var(--mono);font-size:10.5px;color:#67DFE9;">${esc(pick(a.when))}</span>
+                  <span>${a.visibility === 'private' ? '🔒 ' : ''}${esc(pick(a.shortTitle))}</span>
+                </button>
+              `).join('')}
+            </div>
+          </section>
+
+          <!-- AIRY 2-COLUMN SOURCE + DESTINATION INSPECTOR (ZERO CRAMPED 3-COL WALL!) -->
+          <section class="tl-detail-grid">
+            <div style="display:flex;flex-direction:column;gap:12px;">${leftColHTML}</div>
+            <div style="display:flex;flex-direction:column;gap:12px;">${rightColHTML}</div>
+          </section>
+        </div>
       </div>
     `;
 
     wireHardwareCapsule(root);
 
-    $('#btn-top-stack-picker', root)?.addEventListener('click', openStackModal);
-    $('#asset-search', root)?.addEventListener('input', (e) => {
-      state.assetSearch = e.target.value;
-      renderView();
-      const inp = $('#asset-search', root);
-      if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
-    });
-    $$('[data-asset-filter]', root).forEach((b) => b.addEventListener('click', () => {
-      state.assetFilter = b.dataset.assetFilter;
+    $$('[data-tl-day]', root).forEach((b) => b.addEventListener('click', () => {
+      state.timelineDay = b.dataset.tlDay;
       state.editingAssetId = null;
       renderView();
     }));
+
     $$('[data-select-asset]', root).forEach((b) => b.addEventListener('click', () => {
       stopPlayback();
       quotePlayPct = 0;
@@ -1087,18 +1497,11 @@
 
     if (!asset) return;
 
-    // Inline source clarification
     $('#btn-toggle-edit', root)?.addEventListener('click', () => {
-      if (state.editingAssetId === asset.id) {
-        state.editingAssetId = null;
-        state.editDraft = null;
-      } else {
+      if (state.editingAssetId === asset.id) { state.editingAssetId = null; state.editDraft = null; }
+      else {
         state.editingAssetId = asset.id;
-        state.editDraft = {
-          title: pick(asset.title),
-          after: asset.keyFact ? pick(asset.keyFact.after) : '',
-          note: asset.keyFact ? pick(asset.keyFact.note) : ''
-        };
+        state.editDraft = { title: pick(asset.title), after: asset.keyFact ? pick(asset.keyFact.after) : '', note: asset.keyFact ? pick(asset.keyFact.note) : '' };
       }
       renderView();
     });
@@ -1108,250 +1511,48 @@
       const na = $('#ie-after', root)?.value.trim();
       const nn = $('#ie-note', root)?.value.trim();
       const changes = [];
-      if (nt && nt !== pick(asset.title)) {
-        asset.title[state.lang] = nt;
-        asset.shortTitle[state.lang] = nt.slice(0, 26);
-        changes.push(`标题修正为「${nt}」`);
-      }
-      if (asset.keyFact && na && na !== pick(asset.keyFact.after)) {
-        const prev = pick(asset.keyFact.after);
-        asset.keyFact.after[state.lang] = na;
-        changes.push(`结论澄清「${prev} → ${na}」`);
-      }
+      if (nt && nt !== pick(asset.title)) { asset.title[state.lang] = nt; asset.shortTitle[state.lang] = nt.slice(0, 26); changes.push(`标题修正为「${nt}」`); }
+      if (asset.keyFact && na && na !== pick(asset.keyFact.after)) { const prev = pick(asset.keyFact.after); asset.keyFact.after[state.lang] = na; changes.push(`结论澄清「${prev} → ${na}」`); }
       if (asset.keyFact && nn !== undefined) asset.keyFact.note[state.lang] = nn;
-      appendAuditLog(
-        asset,
-        state.currentAccountId,
-        changes.length ? `${changes.join('；')}（已同步刷新下游已送达工具）` : '核对数据源底账并记录澄清',
-        changes.length ? `Clarified record & refreshed destinations` : 'Verified source ledger'
-      );
-      state.editingAssetId = null;
-      state.editDraft = null;
-      renderAll();
+      appendAuditLog(asset, state.currentAccountId, changes.length ? `${changes.join('；')}（已同步刷新下游已送达工具）` : '核对数据源底账并记录澄清', 'Clarified record & refreshed destinations');
+      state.editingAssetId = null; state.editDraft = null; renderAll();
       showToast(state.lang === 'zh' ? '底账已修正并记入不可篡改日志' : 'Source updated & logged');
     });
 
-    // Pull back to private / reopen to team
     $('#btn-toggle-priv', root)?.addEventListener('click', () => {
       if (asset.visibility === 'team') {
-        asset.visibility = 'private';
-        asset.deliveries = [];
-        asset.nudge = null;
+        asset.visibility = 'private'; asset.deliveries = []; asset.nudge = null;
         state.deliveryFeed = state.deliveryFeed.filter((f) => f.assetId !== asset.id);
-        appendAuditLog(asset, state.currentAccountId, '撤回为「本机私密资产」，停止向外部团队工具分发', 'Reverted to Private Asset — stopped external team delivery');
-        renderAll();
-        showToast(state.lang === 'zh' ? '已撤回为本机私密，停止外部团队分发' : 'Reverted to Private');
+        appendAuditLog(asset, state.currentAccountId, '撤回为「本机私密资产」，停止向外部团队工具分发', 'Reverted to Private Asset');
+        renderAll(); showToast(state.lang === 'zh' ? '已撤回为本机私密，停止外部团队分发' : 'Reverted to Private');
       } else {
         asset.visibility = 'team';
         appendAuditLog(asset, state.currentAccountId, '开放至「团队流转资产」，允许命中团队分发配方', 'Opened to Team Stream');
-        renderAll();
-        showToast(state.lang === 'zh' ? '已开放至团队流转资产' : 'Opened to Team Stream');
+        renderAll(); showToast(state.lang === 'zh' ? '已开放至团队流转资产' : 'Opened to Team Stream');
       }
     });
 
-    // Contextual Nudge CTA!
     $('#btn-activate-nudge', root)?.addEventListener('click', () => activateGmailNudgeForAsset(asset));
-    $('#btn-open-playbooks-from-nudge', root)?.addEventListener('click', () => { state.activeTab = 'playbooks'; renderAll(); });
-    $('#btn-jump-playbooks', root)?.addEventListener('click', () => { state.activeTab = 'playbooks'; renderAll(); });
-
-    // Private 1v1 optional personal Claude push
+    $('#btn-jump-hub', root)?.addEventListener('click', () => { state.activeTab = 'hub'; renderAll(); });
     $('#btn-push-personal-claude', root)?.addEventListener('click', () => {
-      asset.deliveries = [
-        {
-          appId: 'claude',
-          appName: 'Claude (Private)',
-          badge: { zh: '仅导入你的个人私密会话 · 刚刚', en: 'Imported to Personal Private Claude' },
-          destTitle: 'Personal Chat · 50 台阶梯成本内部测算',
-          bodyLines: [
-            { zh: '已安全载入你的个人 Claude 私密上下文，绝不进入团队 Project、HubSpot 或管理员后台。', en: 'Loaded into your personal Claude context only — excluded from team spaces & CRM.' }
-          ],
-          ctaLabel: { zh: '在个人 Claude 中打开 ↗', en: 'Open Personal Claude ↗' }
-        }
-      ];
-      appendAuditLog(asset, state.currentAccountId, '手动授权仅导入本人个人 Claude 私密会话（团队不可见）', 'Sent to personal private Claude chat only');
-      renderAll();
-      showToast(state.lang === 'zh' ? '已安全导入你的个人 Claude 私密会话' : 'Sent to Personal Claude');
+      asset.deliveries = [{
+        appId: 'claude', appName: 'Claude (Private)',
+        badge: { zh: '仅导入你的个人私密会话 · 刚刚', en: 'Personal Private Claude' },
+        destTitle: 'Personal Chat · 50 台阶梯成本内部测算',
+        bodyLines: [{ zh: '已安全载入个人 Claude 私密上下文，绝不进入团队 Project、HubSpot 或管理员后台。', en: 'Loaded into personal private Claude only.' }],
+        ctaLabel: { zh: '在个人 Claude 中打开 ↗', en: 'Open Personal Claude ↗' }
+      }];
+      appendAuditLog(asset, state.currentAccountId, '手动授权仅导入本人个人 Claude 私密会话（团队不可见）', 'Sent to personal private Claude');
+      renderAll(); showToast(state.lang === 'zh' ? '已安全导入你的个人 Claude 私密会话' : 'Sent to Personal Claude');
     });
 
-    // External App Open CTA
-    $$('[data-open-ext]', root).forEach((btn) => btn.addEventListener('click', () => {
-      showToast(state.lang === 'zh' ? `正在唤起 ${btn.dataset.openExt} → ${btn.dataset.extDest}` : `Opening ${btn.dataset.openExt} → ${btn.dataset.extDest}`);
-    }));
-
-    // Compact Audio Player controls
-    $('#btn-audio-play', root)?.addEventListener('click', () => {
-      if (playingAssetId === asset.id) { stopPlayback(); updatePlaybackDOM(asset); }
-      else { if (quotePlayPct >= 98) quotePlayPct = 0; startPlayback(asset); }
-    });
-    $('#btn-speed', root)?.addEventListener('click', () => {
-      const steps = [1, 1.25, 1.5, 2];
-      state.playbackSpeed = steps[(steps.indexOf(state.playbackSpeed) + 1) % steps.length];
-      renderView();
-    });
-    $$('[data-seek-bar]', root).forEach((bar) => bar.addEventListener('click', () => {
-      quotePlayPct = Number(bar.dataset.seekBar);
-      updatePlaybackDOM(asset);
-    }));
+    $$('[data-open-ext]', root).forEach((btn) => btn.addEventListener('click', () => showToast(state.lang === 'zh' ? `正在唤起 ${btn.dataset.openExt} → ${btn.dataset.extDest}` : `Opening ${btn.dataset.openExt}`)));
+    $('#btn-audio-play', root)?.addEventListener('click', () => { if (playingAssetId === asset.id) { stopPlayback(); updatePlaybackDOM(asset); } else { if (quotePlayPct >= 98) quotePlayPct = 0; startPlayback(asset); } });
+    $('#btn-speed', root)?.addEventListener('click', () => { const steps = [1, 1.25, 1.5, 2]; state.playbackSpeed = steps[(steps.indexOf(state.playbackSpeed) + 1) % steps.length]; renderView(); });
+    $$('[data-seek-bar]', root).forEach((bar) => bar.addEventListener('click', () => { quotePlayPct = Number(bar.dataset.seekBar); updatePlaybackDOM(asset); }));
     $('#btn-jump-pin', root)?.addEventListener('click', () => { quotePlayPct = asset.pinPct || 45; startPlayback(asset); });
-    $$('[data-filter-spk]', root).forEach((b) => b.addEventListener('click', () => {
-      state.speakerFilterId = b.dataset.filterSpk || null;
-      renderView();
-    }));
-    $$('[data-jump-sec]', root).forEach((b) => b.addEventListener('click', () => {
-      quotePlayPct = Math.min(99, Math.round((Number(b.dataset.jumpSec) / (asset.durationSec || 120)) * 100));
-      activeTurnIdx = Number(b.dataset.turnIdx);
-      startPlayback(asset);
-    }));
-  }
-
-  /* =====================================================================
-   * VIEW 2: 分发配方与连接器 (PLAYBOOKS & OVERSEAS CONNECTORS)
-   * ===================================================================== */
-  function renderPlaybooksView(root) {
-    const filteredPbs = state.playbooks.filter((p) => state.playbookScopeFilter === 'all' || p.scope === state.playbookScopeFilter);
-    const feed = visibleDeliveryFeedForCurrentUser(false);
-
-    root.innerHTML = `
-      <header class="pane-bar">
-        <div class="pb-title">
-          <span>${esc(t('navPlaybooks'))}</span>
-          <span class="pb-meta">${state.lang === 'zh' ? '选好你的标杆配方，24h 后台静默把语音送到日常 App' : 'Pick Playbooks once — R1 silently routes context into your daily apps 24/7'}</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <button type="button" class="btn btn-primary btn-sm" id="btn-open-stack-picker">${ICONS.spark} ${state.lang === 'zh' ? '10 秒按日常工具选配方' : '10s Stack Picker'}</button>
-          ${renderHardwareCapsuleHTML()}
-        </div>
-      </header>
-
-      <div class="scroll-y">
-        <div class="page-wrap">
-          <section class="pb-banner">
-            <div style="min-width:0;flex:1;">
-              <h2 style="font-family:var(--display);font-size:15.5px;font-weight:680;letter-spacing:-0.02em;">${state.lang === 'zh' ? '不用配置复杂规则——直接认领海外高频工作流配方' : 'Zero complex routing rules — activate ready-made Playbooks'}</h2>
-              <p style="font-size:12px;color:var(--label-3);margin-top:2px;">${state.lang === 'zh' ? '平时无需打开 R1 后台：你继续在 Claude / ChatGPT / Gmail / Notion / HubSpot / Apple Notes 里干活，R1 作为 24h 数据源悄悄把上下文铺好。' : 'Keep living in Claude, ChatGPT, Gmail, Notion, HubSpot & Apple Notes while R1 silently feeds fresh context.'}</p>
-            </div>
-            <div class="apple-seg">
-              ${[
-                { k: 'all', zh: '全部配方', en: 'All' },
-                { k: 'personal', zh: '个人私密', en: 'Personal' },
-                { k: 'team', zh: '团队协作', en: 'Team' }
-              ].map((f) => `<button type="button" class="apple-seg-btn ${state.playbookScopeFilter === f.k ? 'is-active' : ''}" data-pb-scope="${f.k}">${state.lang === 'zh' ? f.zh : f.en}</button>`).join('')}
-            </div>
-          </section>
-
-          <section class="playbook-grid">
-            ${filteredPbs.map((pb) => {
-              const relatedAsset = visibleAssetsForCurrentUser().find((a) => a.playbookId === pb.id);
-              return `
-                <article class="playbook-card ${pb.enabled ? 'is-on' : ''}">
-                  <div class="pc-top">
-                    <div style="min-width:0;">
-                      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                        <span class="pc-apps">${pb.apps.map((aid) => renderToolMark(aid, true)).join('')}</span>
-                        <span class="tag ${pb.scope === 'personal' ? 'tag-neutral' : 'tag-teal'}">${pb.scope === 'personal' ? (state.lang === 'zh' ? '🔒 个人私密' : '🔒 Personal') : (state.lang === 'zh' ? '团队共享' : 'Team')}</span>
-                      </div>
-                      <h3 class="pc-title">${esc(pick(pb.title))}</h3>
-                    </div>
-                    <button type="button" class="switch" data-toggle-pb="${pb.id}" role="switch" aria-checked="${pb.enabled}"></button>
-                  </div>
-
-                  <div class="pc-flow">
-                    <div class="pc-flow-row"><span class="pc-flow-k">${state.lang === 'zh' ? '捕获' : 'WHEN'}</span><span>${esc(pick(pb.trigger))}</span></div>
-                    <div class="pc-flow-row"><span class="pc-flow-k">${state.lang === 'zh' ? '送达' : 'SEND'}</span><span style="color:var(--ink);font-weight:530;">${esc(pick(pb.action))}</span></div>
-                  </div>
-
-                  <div class="pc-safety">${ICONS.lock} <span>${esc(pick(pb.safety))}</span></div>
-
-                  <div class="pc-foot">
-                    <span>${esc(pick(pb.lastTriggered))}</span>
-                    ${relatedAsset ? `<button type="button" class="btn btn-tinted btn-sm" data-pb-jump="${relatedAsset.id}">${state.lang === 'zh' ? '看真实效果 →' : 'Inspect →'}</button>` : ''}
-                  </div>
-                </article>
-              `;
-            }).join('')}
-          </section>
-
-          <div>
-            <div class="apple-section-label">
-              <span>${state.lang === 'zh' ? '已接入的海外主流终点 App 与 Agent（MCP / OAuth）' : 'Mainstream Destination Apps & AI Agents (MCP / OAuth)'}</span>
-              <span style="font-weight:460;">${state.lang === 'zh' ? '点击卡片一键授权或复制 MCP 命令' : 'Click any card to connect or copy MCP'}</span>
-            </div>
-            <div class="connector-grid">
-              ${state.connectors.map((c) => `
-                <button type="button" class="connector-tile" data-toggle-conn="${c.id}">
-                  <div class="ct-top">
-                    ${renderToolMark(c.id)}
-                    <span class="tag ${c.connected ? 'tag-green' : 'tag-neutral'}" style="height:19px;font-size:10px;padding:0 7px;">${c.connected ? (state.lang === 'zh' ? '已连通' : 'Live') : (state.lang === 'zh' ? '待授权' : 'Connect')}</span>
-                  </div>
-                  <div>
-                    <div class="ct-name">${esc(c.name)}</div>
-                    <div class="ct-sub">${esc(c.target)}</div>
-                  </div>
-                </button>
-              `).join('')}
-            </div>
-          </div>
-
-          <div>
-            <div class="apple-section-label">
-              <span>${state.lang === 'zh' ? '最近 24h 静默投递流水' : 'Recent 24h Silent Deliveries'}</span>
-              <span style="font-weight:460;">${state.lang === 'zh' ? '个人私密投递仅本人可见' : 'Private deliveries visible only to you'}</span>
-            </div>
-            <div class="delivery-feed-list">
-              ${feed.map((item) => `
-                <button type="button" class="df-row" data-feed-open="${item.assetId}">
-                  <span class="df-time">${esc(item.time)}</span>
-                  ${renderToolMark(item.appId, true)}
-                  <strong style="min-width:96px;color:var(--ink);">${esc(item.appName)}</strong>
-                  <span style="flex:1;min-width:0;color:var(--label-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(pick(item))}</span>
-                  <span class="tag ${item.scope === 'private' ? 'tag-neutral' : 'tag-teal'}">${item.scope === 'private' ? (state.lang === 'zh' ? '🔒 仅你可见' : '🔒 Private') : (state.lang === 'zh' ? '团队管道' : 'Team')}</span>
-                </button>
-              `).join('')}
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-
-    wireHardwareCapsule(root);
-
-    $('#btn-open-stack-picker', root)?.addEventListener('click', openStackModal);
-    $$('[data-pb-scope]', root).forEach((b) => b.addEventListener('click', () => {
-      state.playbookScopeFilter = b.dataset.pbScope;
-      renderView();
-    }));
-    $$('[data-toggle-pb]', root).forEach((sw) => sw.addEventListener('click', () => {
-      const pb = state.playbooks.find((p) => p.id === sw.dataset.togglePb);
-      if (!pb) return;
-      if (pb.id === 'pb-gmail' && !pb.enabled) {
-        const gmailAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
-        if (gmailAsset && gmailAsset.nudge) {
-          activateGmailNudgeForAsset(gmailAsset);
-          return;
-        }
-      }
-      pb.enabled = !pb.enabled;
-      if (pb.enabled) pb.apps.forEach((aid) => { const c = connectorById(aid); if (c) c.connected = true; });
-      renderAll();
-      showToast(state.lang === 'zh' ? `配方「${pick(pb.title)}」已${pb.enabled ? '开启后台静默运行' : '暂停'}` : `Playbook ${pb.enabled ? 'enabled' : 'paused'}`);
-    }));
-    $$('[data-pb-jump]', root).forEach((b) => b.addEventListener('click', () => {
-      state.selectedAssetId = b.dataset.pbJump;
-      state.activeTab = 'assets';
-      renderAll();
-    }));
-    $$('[data-toggle-conn]', root).forEach((b) => b.addEventListener('click', () => {
-      const c = connectorById(b.dataset.toggleConn);
-      if (!c) return;
-      c.connected = !c.connected;
-      renderView();
-      showToast(state.lang === 'zh' ? `${c.name} 已${c.connected ? '连通（' + c.mode + '）' : '断开授权'}` : `${c.name} ${c.connected ? 'connected' : 'disconnected'}`);
-    }));
-    $$('[data-feed-open]', root).forEach((b) => b.addEventListener('click', () => {
-      state.selectedAssetId = b.dataset.feedOpen;
-      state.activeTab = 'assets';
-      renderAll();
-    }));
+    $$('[data-filter-spk]', root).forEach((b) => b.addEventListener('click', () => { state.speakerFilterId = b.dataset.filterSpk || null; renderView(); }));
+    $$('[data-jump-sec]', root).forEach((b) => b.addEventListener('click', () => { quotePlayPct = Math.min(99, Math.round((Number(b.dataset.jumpSec) / (asset.durationSec || 120)) * 100)); activeTurnIdx = Number(b.dataset.turnIdx); startPlayback(asset); }));
   }
 
   /* =====================================================================
@@ -2297,30 +2498,29 @@
     $('#menubar-popover').hidden = true;
     stopPlayback();
 
-    if (shotId === 'shotClaude') {
+    if (shotId === 'shotHubArc') {
+      state.currentAccountId = 'leo';
+      state.activeTab = 'hub';
+      state.selectedHubApp = 'claude';
+    } else if (shotId === 'shotHubNudge') {
+      state.currentAccountId = 'leo';
+      state.activeTab = 'hub';
+      state.selectedHubApp = 'gmail';
+    } else if (shotId === 'shotTimeline24h') {
       state.currentAccountId = 'leo';
       state.activeTab = 'assets';
-      state.assetFilter = 'all';
+      state.timelineDay = 'today';
       state.selectedAssetId = 'asset-claude-pos';
-    } else if (shotId === 'shotGmailNudge') {
-      state.currentAccountId = 'leo';
-      state.activeTab = 'assets';
-      state.assetFilter = 'all';
-      state.selectedAssetId = 'asset-gmail-nudge';
     } else if (shotId === 'shotHubspot') {
       state.currentAccountId = 'leo';
       state.activeTab = 'assets';
-      state.assetFilter = 'all';
+      state.timelineDay = 'today';
       state.selectedAssetId = 'asset-hubspot-debrief';
     } else if (shotId === 'shotSolo') {
       state.currentAccountId = 'leo';
       state.activeTab = 'assets';
-      state.assetFilter = 'all';
+      state.timelineDay = 'today';
       state.selectedAssetId = 'asset-private-solo';
-    } else if (shotId === 'shotPlaybooks') {
-      state.currentAccountId = 'leo';
-      state.activeTab = 'playbooks';
-      state.playbookScopeFilter = 'all';
     } else if (shotId === 'shotMyR1') {
       state.currentAccountId = 'leo';
       state.activeTab = 'my-r1';
@@ -2333,11 +2533,11 @@
       state.activeTab = 'overview';
     } else if (shotId === 'shotBanner') {
       state.currentAccountId = 'leo';
-      state.activeTab = 'assets';
-      state.selectedAssetId = 'asset-claude-pos';
+      state.activeTab = 'hub';
+      state.selectedHubApp = 'claude';
       renderAll();
       showAmbientBanner({
-        kicker: state.lang === 'zh' ? 'Rutta R1 · 刚刚静默送达' : 'Rutta R1 · Silently Delivered',
+        kicker: state.lang === 'zh' ? 'Rutta R1 · 刚刚沿圆弧静默送达' : 'Rutta R1 · Silently Delivered',
         title: state.lang === 'zh' ? '刚与 Maya 的讨论已注入 Claude 项目记忆' : 'Sync with Maya injected into Claude Project',
         desc: state.lang === 'zh' ? '已缝合今天 10:15 与 14:20 两段语境并同步写入 Notion 团队待办，无需打开后台即可回 Claude 接着聊。' : 'Stitched 10:15 + 14:20 fragments into Claude Project & Notion.',
         secondaryLabel: state.lang === 'zh' ? '转为私密' : 'Make Private',
@@ -2356,14 +2556,14 @@
   function renderView() {
     const root = $('#view-container');
     if (!root) return;
-    if (state.activeTab === 'assets') renderAssetsView(root);
-    else if (state.activeTab === 'playbooks') renderPlaybooksView(root);
+    if (state.activeTab === 'hub') renderHubView(root);
+    else if (state.activeTab === 'assets') renderAssetsView(root);
     else if (state.activeTab === 'my-r1') renderMyR1View(root);
     else if (state.activeTab === 'overview' && isAdmin()) renderOverviewView(root);
     else if (state.activeTab === 'members' && isAdmin()) renderMembersView(root);
     else if (state.activeTab === 'devices' && isAdmin()) renderDevicesView(root);
     else if (state.activeTab === 'governance' && isAdmin()) renderGovernanceView(root);
-    else { state.activeTab = 'assets'; renderAssetsView(root); }
+    else { state.activeTab = 'hub'; renderHubView(root); }
   }
 
   function renderAll() { syncChrome(); renderView(); }
