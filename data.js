@@ -374,7 +374,7 @@ window.createInitialRuttaState = function () {
     playbooks: [
       {
         id: 'pb-claude',
-        scope: 'personal', // 'personal' | 'team'
+        scope: 'personal',
         enabled: true,
         apps: ['claude', 'chatgpt'],
         title: { zh: 'AI 外脑零前情记忆', en: 'Zero-Prompt AI Memory' },
@@ -382,19 +382,42 @@ window.createInitialRuttaState = function () {
         action: { zh: '自动缝合语境并注入 Claude Project / ChatGPT 记忆，回去直接接着深聊', en: 'Stitches fragments into Claude Project / ChatGPT memory automatically' },
         safety: { zh: '仅同步至你授权的个人或项目空间，绝不用于模型训练', en: 'Only syncs to authorized spaces · Never trains AI models' },
         deliveriesToday: 3,
-        lastTriggered: { zh: '14:32 · Claude「R1 Product Core」', en: '14:32 · Claude "R1 Product Core"' }
+        lastTriggered: { zh: '14:32 · Claude「R1 Product Core」', en: '14:32 · Claude "R1 Product Core"' },
+        demo: {
+          when: '上午 10:15 零散灵感 + 下午 14:20 与领导桌边讨论',
+          spoken: '“我觉得 R1 后台不该做成重型会议软件，它应该是一个 24 小时静默数据源，把刚聊完的定位直接同步进我的 Claude，我回工位就能接着深化。”',
+          destAppId: 'claude',
+          destHeader: 'Claude · Project「R1 Product Core」记忆已自动更新',
+          resultTitle: '新写入记忆：R1 后台定调为 24h 语音数据源 + 轻量化分发中枢',
+          resultProps: [
+            { k: '自动缝合', v: '合并了 10:15 与 14:20 两段语境' },
+            { k: '回到 Claude 直接问', v: '“按刚才我和 Maya 聊的定位，输出极简后台方案”' }
+          ]
+        }
       },
       {
         id: 'pb-gmail',
         scope: 'personal',
-        enabled: false, // Initially OFF to showcase the live Contextual Nudge in asset-gmail-nudge!
+        enabled: false,
         apps: ['gmail', 'gcal'],
         title: { zh: '嘴上一说，邮箱与日历兜底', en: 'Spoken Promise → Gmail Draft & Calendar' },
         trigger: { zh: '口头承诺「晚点发邮件给你 / 下周约个时间」', en: 'Saying "I’ll email you later" or "Let’s meet Tuesday"' },
         action: { zh: '按你原话生成 Gmail 草稿 + Google Calendar 预占日程', en: 'Prepares a Gmail Draft & Google Calendar hold in your exact words' },
         safety: { zh: '仅存草稿箱等待你点击发送，绝不替你自动外发邮件', en: 'Drafts only — never sends emails automatically' },
         deliveriesToday: 0,
-        lastTriggered: { zh: '待启用 · 刚命中 1 条口头报价承诺', en: 'Ready · Matched 1 spoken quote promise' }
+        lastTriggered: { zh: '待启用 · 刚命中 1 条口头报价承诺', en: 'Ready · Matched 1 spoken quote promise' },
+        demo: {
+          when: '上午 11:15 工位旁 45 秒站立对话',
+          spoken: '“行，今晚我把 10 台 R1 早鸟报价（$79/台，首 3 个月 $7.20/人）发邮件给 Acme 的 Sarah，再顺手约个下周二下午三点拉 Alex 对齐。”',
+          destAppId: 'gmail',
+          destHeader: 'Gmail 草稿箱（待你点发送）+ Google Calendar 预占',
+          resultTitle: '草稿：Updated Rutta Bar R1 Early-Access Quote (10 units)',
+          resultProps: [
+            { k: '收件人', v: 'sarah@acme-design.io' },
+            { k: '正文准确数字', v: '10 台 $79/台 + 首 3 月 $7.20/人' },
+            { k: '日历已预占', v: '下周二 15:00 – 15:30（含 Alex）' }
+          ]
+        }
       },
       {
         id: 'pb-hubspot',
@@ -406,7 +429,19 @@ window.createInitialRuttaState = function () {
         action: { zh: '提炼真实卡点与推进动作写入 HubSpot Deal Note，并同步 Slack #deals', en: 'Logs real blockers to HubSpot Deal Timeline + posts to Slack #deals' },
         safety: { zh: '私密底价评估可随时一键拦截，绝不推往 CRM', en: 'Private pricing chats stay isolated — never sent to CRM' },
         deliveriesToday: 2,
-        lastTriggered: { zh: '15:08 · HubSpot「Acme Corp」', en: '15:08 · HubSpot "Acme Corp"' }
+        lastTriggered: { zh: '15:08 · HubSpot「Acme Corp」', en: '15:08 · HubSpot "Acme Corp"' },
+        demo: {
+          when: '下午 15:04 刚挂断 Acme 客户视频会后 3 分钟',
+          spoken: '“刚电话里没说透，其实 Acme 根本不是嫌贵，他们真正卡点是怕线上录音上传云端外泄。我们今晚发一份本地存储白皮书，周四再演示 15 分钟。”',
+          destAppId: 'hubspot',
+          destHeader: 'HubSpot · 商机「Acme Corp」时间线备注 + Slack #deals',
+          resultTitle: '自动关联商机 Acme Corp：写入真实卡点与下一步动作',
+          resultProps: [
+            { k: '真实卡点', v: '担忧线上录音外泄，要求原声留本机' },
+            { k: '下一步动作', v: '今晚发本地存储白皮书，周四 15m 演示' },
+            { k: '同步播报', v: 'Slack #deals-war-room' }
+          ]
+        }
       },
       {
         id: 'pb-notion-team',
@@ -418,7 +453,19 @@ window.createInitialRuttaState = function () {
         action: { zh: '自动更新 Notion 排期库与团队待办、顺延 Linear/Asana，并播报 Slack 远程队友', en: 'Updates Notion roadmap & tasks, shifts Linear/Asana, alerts remote team in Slack' },
         safety: { zh: '多台 R1 自动去重为 1 份，5 分钟内随时可撤回为私密', en: 'Multi-R1 deduplicated · Pull back to private within 5m' },
         deliveriesToday: 4,
-        lastTriggered: { zh: '昨天 16:42 · Notion Q4 排期 + Slack', en: 'Yesterday 16:42 · Notion + Slack' }
+        lastTriggered: { zh: '昨天 16:42 · Notion Q4 排期 + Slack', en: 'Yesterday 16:42 · Notion + Slack' },
+        demo: {
+          when: '昨天 16:40 白板前 2 分钟口头拍板',
+          spoken: '“等硬件小批压测结果吧，Q4 上线从 12 月 3 号顺延到 12 月 10 号，Linear 那个任务也顺延一周，别忘了跟远程的 Chloe 说一声。”',
+          destAppId: 'notion',
+          destHeader: 'Notion「Q4 排期表」直接改原卡片（绝不新建重复项）',
+          resultTitle: '已更新原排期：R1 Firmware Launch（12/3 ➔ 12/10）',
+          resultProps: [
+            { k: '日期变更', v: '12 月 3 日 ➔ 12 月 10 日' },
+            { k: '联动顺延', v: 'Linear RUT-48 已同步顺延 7 天' },
+            { k: '已通知远程队友', v: 'Slack #product 自动播报变更卡' }
+          ]
+        }
       },
       {
         id: 'pb-apple-solo',
@@ -430,7 +477,19 @@ window.createInitialRuttaState = function () {
         action: { zh: '按语义静默分流进 Apple Reminders、Apple Notes 与本机 Cursor MCP', en: 'Routes into Apple Reminders, Apple Notes & local Cursor MCP' },
         safety: { zh: '100% 锁死为个人私密，管理员与团队空间永远不可见', en: '100% private to you — invisible to team & Admins' },
         deliveriesToday: 2,
-        lastTriggered: { zh: '09:43 · Apple Reminders + Notes', en: '09:43 · Apple Reminders + Notes' }
+        lastTriggered: { zh: '09:43 · Apple Reminders + Notes', en: '09:43 · Apple Reminders + Notes' },
+        demo: {
+          when: '上午 09:42 独自在工位对着 Mac 随口念叨',
+          spoken: '“对了，下午五点前一定记得把 rutta.io 域名续费了；还有弱网重传退避间隔改成 15 秒应该能省电 20%，先记下来。”',
+          destAppId: 'apple',
+          destHeader: '本机自动拆两路：Apple 提醒事项 + Apple 备忘录（零云端）',
+          resultTitle: '一句自言自语自动分拣成 2 条本机私密记录',
+          resultProps: [
+            { k: 'Apple 提醒事项', v: '今日 17:00 闹钟 · 续费 rutta.io 域名' },
+            { k: 'Apple 备忘录', v: '灵感箱 · 弱网重传退避改 15 秒省电 20%' },
+            { k: '隐私边界', v: '🔒 仅本机可见，管理员永远不可见' }
+          ]
+        }
       },
       {
         id: 'pb-dev-mcp',
@@ -442,7 +501,18 @@ window.createInitialRuttaState = function () {
         action: { zh: '通过本地 MCP 同步最新上下文给 Cursor / Claude Code，并回写 Linear / Notion', en: 'Streams fresh context via MCP to Cursor / Claude Code & syncs Linear / Notion' },
         safety: { zh: '仅同步研发确认的工程切片，绝不上传源代码或个人对话', en: 'Engineering context only — never uploads source code or personal talks' },
         deliveriesToday: 2,
-        lastTriggered: { zh: '周一 16:20 · Linear R1-108 已自动结单', en: 'Mon 16:20 · Linear R1-108 auto-closed' }
+        lastTriggered: { zh: '周一 16:20 · Linear R1-108 已自动结单', en: 'Mon 16:20 · Linear R1-108 auto-closed' },
+        demo: {
+          when: '周一 16:20 研发在工位旁讨论键盘声抑噪验证结果',
+          spoken: '“15.7mm 双孔基线的键盘声门禁阈值调到 0.86 后误触发归零了，R1-108 这张单子可以直接关掉，参数同步给 Cursor 方便写下一版固件。”',
+          destAppId: 'cursor',
+          destHeader: 'Cursor 本机上下文已更新 + Linear R1-108 自动结单',
+          resultTitle: '工程决策自动接力：Cursor 立即可读 + Linear 自动改状态',
+          resultProps: [
+            { k: 'Linear 同步', v: 'R1-108 状态 In Progress ➔ Done' },
+            { k: 'Cursor 可直接引用', v: '声学阈值 0.86 实测零误触发参数' }
+          ]
+        }
       }
     ],
 

@@ -1586,7 +1586,7 @@
                     <div style="font-size:12px;color:var(--label-2);line-height:1.5;">${esc(pick(pb.action))}</div>
                     <div class="pc-foot" style="padding-top:7px;">
                       <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(pick(pb.lastTriggered))}</span>
-                      ${relatedAsset ? `<button type="button" class="btn btn-tinted btn-sm" style="height:23px;font-size:11px;" data-pb-jump="${relatedAsset.id}">看实例 →</button>` : ''}
+                      <button type="button" class="btn btn-tinted btn-sm" style="height:24px;font-size:11.5px;" data-pb-preview="${pb.id}">${state.lang === 'zh' ? '预览效果' : 'Preview'}</button>
                     </div>
                   </article>
                 `;
@@ -1713,11 +1713,8 @@
       renderAll();
       showToast(`已${pb.enabled ? '开启' : '暂停'}「${pick(pb.title)}」`);
     }));
-    $$('[data-pb-jump]', root).forEach((b) => b.addEventListener('click', () => {
-      const target = state.assets.find((a) => a.id === b.dataset.pbJump);
-      if (target) { state.selectedAssetId = target.id; state.timelineDay = target.timelineDay || 'today'; }
-      state.activeTab = 'assets';
-      renderAll();
+    $$('[data-pb-preview]', root).forEach((b) => b.addEventListener('click', () => {
+      openPlaybookPreview(b.dataset.pbPreview);
     }));
   }
 
@@ -2930,6 +2927,80 @@
   }
 
   /* =====================================================================
+   * V19: IN-PLACE BEFORE -> AFTER SCENARIO EFFECT PREVIEW (#playbook-preview-modal)
+   * ===================================================================== */
+  function openPlaybookPreview(pbId) {
+    const pb = state.playbooks.find((p) => p.id === pbId);
+    const modal = $('#playbook-preview-modal');
+    if (!pb || !modal) return;
+    const demo = pb.demo || {};
+    const relatedAsset = visibleAssetsForCurrentUser().find((a) => a.playbookId === pb.id);
+
+    $('#pbp-title').textContent = pick(pb.title);
+    $('#pbp-sub').textContent = `触发时机：${pick(pb.trigger)}`;
+
+    $('#pbp-body').innerHTML = `
+      <div class="pbp-step-box">
+        <div class="pbp-step-label">
+          <span>① 你平时随口说的话</span>
+          <span style="font-weight:500;color:var(--label-3);">${esc(demo.when || '')}</span>
+        </div>
+        <div class="pbp-quote">${esc(demo.spoken || '')}</div>
+      </div>
+
+      <div class="pbp-arrow-divider">↓ R1 24h 静默识别并自动整理（原声留本机 Mac）↓</div>
+
+      <div class="wysiwyg-card">
+        <div class="wc-bar">
+          <div style="display:flex;align-items:center;gap:8px;">
+            ${renderToolMark(demo.destAppId || pb.apps[0], true)}
+            <strong style="font-size:12.5px;color:var(--ink);">${esc(demo.destHeader || '')}</strong>
+          </div>
+          <span class="tag tag-green" style="height:20px;font-size:10.5px;">② 自动生成的真实效果</span>
+        </div>
+        <div class="wc-visual-body">
+          <div class="wc-row-title">${esc(demo.resultTitle || '')}</div>
+          <div class="wc-props-grid">
+            ${(demo.resultProps || []).map((pr) => `<span class="wc-prop-pill"><small>${esc(pr.k)}</small><strong>${esc(pr.v)}</strong></span>`).join('')}
+          </div>
+        </div>
+        <div class="wc-footer">
+          <span style="font-size:11.5px;color:#047857;">🔒 ${esc(pick(pb.safety))}</span>
+        </div>
+      </div>
+    `;
+
+    $('#pbp-actions').innerHTML = `
+      ${relatedAsset ? `<button type="button" class="btn btn-default" id="btn-pbp-real-record">去 24h 时间轴看今日真记录 →</button>` : ''}
+      <button type="button" class="btn btn-primary" id="btn-pbp-toggle-enable">${pb.enabled ? '✓ 已开启，知道了' : '✓ 立即开启这个场景'}</button>
+    `;
+
+    $('#btn-pbp-real-record')?.addEventListener('click', () => {
+      modal.hidden = true;
+      state.selectedAssetId = relatedAsset.id;
+      state.timelineDay = relatedAsset.timelineDay || 'today';
+      state.activeTab = 'assets';
+      renderAll();
+    });
+
+    $('#btn-pbp-toggle-enable')?.addEventListener('click', () => {
+      if (!pb.enabled) {
+        if (pb.id === 'pb-gmail') {
+          const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
+          if (gmAsset && gmAsset.nudge) { modal.hidden = true; activateGmailNudgeForAsset(gmAsset); return; }
+        }
+        pb.enabled = true;
+        pb.apps.forEach((aid) => { const c = connectorById(aid); if (c) c.connected = true; });
+        renderAll();
+        showToast(`已开启「${pick(pb.title)}」`);
+      }
+      modal.hidden = true;
+    });
+
+    modal.hidden = false;
+  }
+
+  /* =====================================================================
    * V18: DEVELOPER EVENT SUBSCRIPTION SHEET (#connect-wizard-modal)
    * ===================================================================== */
   function openConnectWizard() {
@@ -3270,7 +3341,8 @@
       if (dev) setDevicePhysicalState(dev, dev.state === 'muted' ? 'online' : 'muted');
     });
 
-    // V17 Connect Wizard Modal close
+    // V19 Playbook Preview Modal & V18 Developer Subscribe Modal close
+    $('#pbp-close')?.addEventListener('click', () => { $('#playbook-preview-modal').hidden = true; });
     $('#cw-close')?.addEventListener('click', () => { $('#connect-wizard-modal').hidden = true; });
 
     // Stack Picker Modal
@@ -3389,6 +3461,7 @@
       else if (e.key === 'h' || e.key === 'H') { state.cleanShot = !state.cleanShot; syncChrome(); }
       else if (e.key === 'Escape') {
         $('#director-drawer').hidden = true;
+        $('#playbook-preview-modal').hidden = true;
         $('#connect-wizard-modal').hidden = true;
         $('#stack-modal').hidden = true;
         $('#enroll-modal').hidden = true;
