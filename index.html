@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rutta Bar R1 · macOS 桌面端与团队空间</title>
+  <title>Rutta Bar R1 · 24h 语音数据源与工作流分发控制台</title>
   <link rel="icon" type="image/svg+xml" href="assets/monogram.svg">
-  <link rel="stylesheet" href="styles.css?v=14">
+  <link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body class="has-menubar">
-  <!-- Authentic macOS Top Menu Bar -->
+  <!-- Authentic macOS Top Menu Bar (Primary Lightweight 24h Ambient Entry) -->
   <header class="os-menubar" id="macos-menubar">
     <div class="osm-left">
       <span class="osm-apple" aria-hidden="true"></span>
@@ -23,19 +23,20 @@
       <button type="button" class="osm-bar-trigger" id="menubar-rutta-btn" aria-expanded="false">
         <span class="osm-r-mark">R1</span>
         <span class="led-dot is-ready" id="mb-status-dot"></span>
-        <span id="mb-status-label">就绪 · 呼吸绿灯</span>
+        <span id="mb-status-label">24h 静默在线 · 呼吸绿灯</span>
       </button>
       <span class="osm-sys-icons" aria-hidden="true">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.2 6.2a8.4 8.4 0 0111.6 0M4.5 8.8a5.2 5.2 0 017 0M6.8 11.4a2 2 0 012.4 0"/><circle cx="8" cy="13" r="0.8" fill="currentColor" stroke="none"/></svg>
         <svg width="15" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.25"><rect x="1.5" y="2.5" width="13" height="9" rx="2.2"/><rect x="3.2" y="4.2" width="8.6" height="5.6" rx="1" fill="currentColor" stroke="none"/><path d="M16 5.4v3.2" stroke-linecap="round"/></svg>
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2.2" y="3" width="11.6" height="4.2" rx="2.1"/><circle cx="11.5" cy="5.1" r="1.3" fill="currentColor" stroke="none"/><rect x="2.2" y="8.8" width="11.6" height="4.2" rx="2.1"/><circle cx="4.5" cy="10.9" r="1.3" fill="currentColor" stroke="none"/></svg>
       </span>
-      <span class="osm-clock" id="osm-clock">周四 14:22</span>
+      <span class="osm-clock" id="osm-clock">周四 15:10</span>
     </div>
 
-    <!-- Menu Bar Popover -->
+    <!-- Menu Bar 24h Lightweight Remote Popover -->
     <div class="osm-popover" id="menubar-popover" hidden>
       <div class="mp-header" id="mp-header"></div>
+      <div class="mp-section" id="mp-latest-delivery"></div>
       <div class="mp-section">
         <div class="mp-label" data-i18n="visLabel">谁的 R1 可以识别我的声纹</div>
         <div class="apple-seg mp-seg" id="mbp-vis-grid">
@@ -45,19 +46,19 @@
         </div>
       </div>
       <div class="mp-footer">
-        <button type="button" class="btn btn-default btn-sm" id="mbp-toggle-mute" data-i18n="mbpMuteBtn">模拟拨下静音</button>
-        <button type="button" class="btn btn-primary btn-sm" id="mbp-latest-card" data-i18n="mbpLatestBtn">最近待确认</button>
+        <button type="button" class="btn btn-tinted btn-sm" id="mbp-pullback-5m" data-i18n="mbpPullbackBtn">近 5 分钟转私密</button>
+        <button type="button" class="btn btn-default btn-sm" id="mbp-toggle-mute" data-i18n="mbpMuteBtn">物理静音</button>
       </div>
     </div>
   </header>
 
-  <!-- macOS Corner Notification -->
+  <!-- Subtle macOS Corner Ambient Delivery / Nudge Banner -->
   <aside class="mac-banner" id="floating-card" aria-live="polite" hidden></aside>
 
   <!-- macOS Desktop & Elevated App Window -->
   <div class="desk-canvas" id="desktop-stage">
     <div class="app-window" id="mac-window">
-      <!-- Left Vibrancy Sidebar (bar.rutta.io Editorial Identity) -->
+      <!-- Left Vibrancy Sidebar -->
       <aside class="pane-sidebar" aria-label="Sidebar">
         <div class="sb-window-controls">
           <div class="traffic-lights">
@@ -71,33 +72,33 @@
           </span>
         </div>
 
-        <!-- Team Workspace Identity -->
+        <!-- Workspace Identity -->
         <div class="sb-workspace-head">
           <div class="sb-ws-badge">
             <svg width="13" height="15" viewBox="-1 -1 21 26" fill="#FFFFFF"><path d="M0 2.3Q0 0 2.2 0h8.2C18.3 0 20.5 10.7 12.2 15.1l5.7 7.55q.8 1.15-.7 1.15h-2.7q-1.55 0-2.63-1.55C9.8 18.75 8.15 15.4 8.15 10.7h3.1q.75 0 .32-.62L7.76 5.25q-.85-1.12-1.75.1L2.5 10.03q-.5.67.31.67h2.71c-.88 3.9-1.73 8.44-1.91 13.1H2.25Q0 23.8 0 21.6Z"/></svg>
           </div>
           <div class="sb-ws-meta">
             <strong>Northstar</strong>
-            <small id="sb-ws-sub">6 人团队空间 · 4 台 R1 在线</small>
+            <small id="sb-ws-sub">4 台 24h R1 在线 · 原声留本机</small>
           </div>
         </div>
 
         <nav class="sb-nav" id="rail-nav" aria-label="Primary"></nav>
 
-        <!-- Bottom Profile + Discreet Account Switcher -->
+        <!-- Bottom Profile + Account Switcher -->
         <div class="sb-footer">
           <div class="sb-profile-wrap">
             <button type="button" class="sb-profile-btn" id="account-switcher-btn" aria-expanded="false">
               <span id="sb-acc-avatar"></span>
               <span class="sb-acc-info">
                 <strong id="sb-acc-name">Leo Park</strong>
-                <small id="sb-acc-role">系统工程 · 午夜色 R1</small>
+                <small id="sb-acc-role">产品与系统工程 · 午夜色 R1</small>
               </span>
               <svg class="sb-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3.5 4.5L6 2l2.5 2.5M3.5 7.5L6 10l2.5-2.5"/></svg>
             </button>
 
             <div class="acc-menu" id="account-menu" hidden>
-              <div class="acc-menu-label" data-i18n="switchAccountLabel">切换体验账号（演示用）</div>
+              <div class="acc-menu-label" data-i18n="switchAccountLabel">切换体验账号</div>
               <div id="account-menu-items"></div>
             </div>
           </div>
@@ -108,7 +109,7 @@
               <button type="button" class="lang-link" data-lang="en">EN</button>
             </div>
             <span class="concept-mark" data-i18n="simBadge">bar.rutta.io</span>
-            <button type="button" class="shots-trigger" id="director-trigger" title="拍摄分镜 (D)">
+            <button type="button" class="shots-trigger" id="director-trigger" title="核心分镜 (D)">
               <span data-i18n="directorBtn">分镜</span>
             </button>
           </div>
@@ -120,6 +121,26 @@
 
       <!-- Floating R1 Quick Control Popover -->
       <div class="hw-quick-popover" id="hw-quick-popover" hidden></div>
+
+      <!-- macOS Sheet: 10-Second First-Plug Stack Picker (Zero Blank Canvas Onboarding) -->
+      <div class="sheet-overlay" id="stack-modal" hidden>
+        <div class="sheet-dialog" role="dialog" aria-modal="true" aria-labelledby="stack-modal-title">
+          <div class="sheet-top">
+            <div>
+              <h2 id="stack-modal-title">选出你每天在用的工具（10 秒配好）</h2>
+              <p>插上 R1 后平时无需打开后台——勾选你日常干活的 App，系统自动点亮对应的静默分发配方。</p>
+            </div>
+            <button type="button" class="btn-icon" id="stack-close" aria-label="Close">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+            </button>
+          </div>
+          <div class="sheet-content" id="stack-modal-body"></div>
+          <div class="sheet-actions">
+            <button type="button" class="btn btn-default" id="stack-cancel">稍后再配</button>
+            <button type="button" class="btn btn-primary" id="stack-apply">激活匹配配方并后台静默运行</button>
+          </div>
+        </div>
+      </div>
 
       <!-- macOS Sheet: Invite or Calibrate Member -->
       <div class="sheet-overlay" id="enroll-modal" hidden>
@@ -168,7 +189,7 @@
             </div>
 
             <div class="invite-note-box" id="enroll-invite-box">
-              <p data-i18n="inviteExplain">成员收到邮件后，将在本人 Mac 本地完成 3 秒声纹校准（录音仅留本机、不用于训练模型），随时可自主退出或暂停。</p>
+              <p data-i18n="inviteExplain">成员收到邮件后，将在本人 Mac 本地完成 3 秒声纹校准（原始录音仅留本机、不用于训练模型），随时可自主退出或暂停。</p>
             </div>
 
             <div class="sampler-box" id="voice-capture-box" data-state="idle" hidden>
@@ -203,7 +224,7 @@
           </div>
           <div class="sheet-content">
             <p class="del-title" id="delete-desc"></p>
-            <p class="del-note" data-i18n="deleteNote">移除后立即注销本地声纹，所有 R1 遇到该声音均不亮灯、不转写；已确认入库的团队文字资产保留。</p>
+            <p class="del-note" data-i18n="deleteNote">移除后立即注销本地声纹，所有 R1 遇到该声音均不亮灯、不转写；已投递至外部工具的团队文字记录保留。</p>
           </div>
           <div class="sheet-actions">
             <button type="button" class="btn btn-default" id="delete-cancel" data-i18n="cancel">取消</button>
@@ -214,65 +235,65 @@
     </div>
   </div>
 
-  <!-- Discreet Content-Team Shot Director (Press D) -->
-  <aside class="director-panel" id="director-drawer" hidden aria-label="Shot Director">
+  <!-- Discreet Walkthrough Shot Director (Press D) -->
+  <aside class="director-panel" id="director-drawer" hidden aria-label="Walkthrough Shots">
     <div class="dp-top">
       <div>
-        <strong data-i18n="ddTitle">宣发拍摄分镜 · Rutta Bar R1</strong>
-        <span data-i18n="ddSub">一键切换核心镜头 · 按 H 隐藏演示标记</span>
+        <strong data-i18n="ddTitle">Rutta Bar R1 · 核心体验分镜</strong>
+        <span data-i18n="ddSub">一键切换海外标杆工作流 · 按 H 隐藏演示标记</span>
       </div>
       <button type="button" class="btn-icon" id="director-close" aria-label="Close">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
       </button>
     </div>
     <div class="dp-items">
-      <button type="button" class="dp-row" data-shot="sceneA">
-        <span class="dp-key">场景 1</span>
-        <div><strong data-i18n="shotATitle">项目组 3 台 R1 开会 · 当事确认与修订日志</strong><small data-i18n="shotADesc">4 人共享同一份备份，在线澄清分工并确认同步</small></div>
+      <button type="button" class="dp-row" data-shot="shotClaude">
+        <span class="dp-key">Claude</span>
+        <div><strong>与领导聊完 → Claude 记忆已就绪</strong><small>跨 2 个时段自动缝合，回工位直接接着深聊 + Notion 建待办</small></div>
       </button>
-      <button type="button" class="dp-row" data-shot="sceneKnowledge">
-        <span class="dp-key">资产</span>
-        <div><strong>团队录音资产 · Agent 接着往下做（PR #42）</strong><small>优先做 SSO 拍板后，Agent 自动建 Notion/Linear/PR</small></div>
+      <button type="button" class="dp-row" data-shot="shotGmailNudge">
+        <span class="dp-key">轻推</span>
+        <div><strong>事后轻推 → 一键生成 Gmail 草稿与日历</strong><small>45 秒口头答应发报价，现场点亮配方生成真实草稿卡片</small></div>
       </button>
-      <button type="button" class="dp-row" data-shot="sceneTasks">
-        <span class="dp-key">跟进</span>
-        <div><strong>待办与每周跟进 · 口头提及自动完成 ✓</strong><small>展示每周待跟进清单与口头自动结单</small></div>
+      <button type="button" class="dp-row" data-shot="shotHubspot">
+        <span class="dp-key">CRM</span>
+        <div><strong>Zoom 挂断后 3m 桌边实话 → HubSpot</strong><small>线上会工具下线后 24h R1 接住关键卡点并同步 Slack</small></div>
       </button>
-      <button type="button" class="dp-row" data-shot="scenePeerBlock">
-        <span class="dp-key">场景 2</span>
-        <div><strong data-i18n="shotPeerTitle">1v1 私密备份 · 管理员不可见</strong><small data-i18n="shotPeerDesc">仅当事人留底，隔离出团队录音资产与外部工具</small></div>
+      <button type="button" class="dp-row" data-shot="shotSolo">
+        <span class="dp-key">私密</span>
+        <div><strong>24h 独处自言自语 → Apple Notes / 提醒</strong><small>仅本机私密，自动分拣进 Mac 原生 App，管理员完全不可见</small></div>
       </button>
-      <button type="button" class="dp-row" data-shot="sceneS1">
+      <button type="button" class="dp-row" data-shot="shotPlaybooks">
+        <span class="dp-key">配方</span>
+        <div><strong>海外标杆配方中心 + 10 秒选栈引导</strong><small>展示 5 大场景配方与主流 App/MCP 连接器</small></div>
+      </button>
+      <button type="button" class="dp-row" data-shot="shotMyR1">
         <span class="dp-key">R1 静音</span>
-        <div><strong data-i18n="shotS1Title">R1 三态灯语与物理静音露橙标</strong><small data-i18n="shotS1Desc">拨下侧边机械滑键，灯灭露橙标、电平归零</small></div>
+        <div><strong>我的 R1 · 4 色真机 3D 与物理静音露橙标</strong><small>切换午夜色真机图、机械静音橙标与本机声纹边界</small></div>
       </button>
-      <button type="button" class="dp-row" data-shot="sceneAdminOverview">
-        <span class="dp-key">概览</span>
-        <div><strong>管理者 · 空间概览与零监控声明</strong><small>脱敏团队 ROI、场景分布与本地原声合规</small></div>
+      <button type="button" class="dp-row" data-shot="shotAdminFlow">
+        <span class="dp-key">治理</span>
+        <div><strong>管理者 · 24h 管道流转总览与零监控防线</strong><small>采集源 ➔ 防火墙 ➔ 团队工具投递实况，无私人语音窥探</small></div>
       </button>
-      <button type="button" class="dp-row" data-shot="sceneWorkspace">
-        <span class="dp-key">集成</span>
-        <div><strong>隐私与集成 · MCP / API / CLI 与早鸟方案</strong><small>连接 Notion/Linear/Jira/GitHub 与 Claude/Codex/Cursor</small></div>
-      </button>
-      <button type="button" class="dp-row" data-shot="sceneL4">
-        <span class="dp-key">多机</span>
-        <div><strong data-i18n="shotL4Title">R1 设备池 · 多机同频去重与资产转派</strong><small data-i18n="shotL4Desc">演示多台 R1 合并去重与物理静音只读边界</small></div>
+      <button type="button" class="dp-row" data-shot="shotBanner">
+        <span class="dp-key">弹窗</span>
+        <div><strong>触发桌面静默送达通知条</strong><small>体验 24h 后台无感送达后右上角轻通知与 5 分钟撤回</small></div>
       </button>
     </div>
     <div class="dp-opts">
       <label><input type="checkbox" id="toggle-menubar" checked><span data-i18n="ddToggleMenubar">显示顶部 macOS 菜单栏</span></label>
       <label><input type="checkbox" id="toggle-zoom"><span data-i18n="ddToggleZoom">窗口铺满视口</span></label>
-      <label><input type="checkbox" id="toggle-sound" checked><span data-i18n="ddToggleSound">物理开关音效</span></label>
+      <label><input type="checkbox" id="toggle-sound" checked><span data-i18n="ddToggleSound">物理滑键音效</span></label>
     </div>
     <div class="dp-bottom">
-      <button type="button" class="btn btn-default btn-sm" id="dd-clean-mode" data-i18n="ddCleanMode">纯净模式 (H)</button>
-      <button type="button" class="btn btn-ghost btn-sm" id="dd-reset" data-i18n="ddReset">重置数据</button>
+      <button type="button" class="btn btn-default btn-sm" id="dd-clean-mode" data-i18n="ddCleanMode">纯净截图模式 (H)</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="dd-reset" data-i18n="ddReset">重置体验数据</button>
     </div>
   </aside>
 
   <div class="toast-layer" id="toast-stack" aria-live="polite"></div>
 
-  <script src="data.js?v=14"></script>
-  <script src="app.js?v=14"></script>
+  <script src="data.js?v=15"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>
