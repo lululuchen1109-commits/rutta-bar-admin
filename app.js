@@ -551,9 +551,11 @@
       ? (state.lang === 'zh' ? r1StateMeta(dev.state).shortZh : r1StateMeta(dev.state).shortEn)
       : (me.visibility === 'self' ? selfVisShort(me) : (state.lang === 'zh' ? '声纹' : 'Voice'));
 
-    // V16 Priority Navigation: Tab 1 = Live Flow Hub (Default!), Tab 2 = 24h Voice Timeline, Tab 3 = My R1
+    // V18 Spacious 4-Item Personal Nav: Live Flow Hub (Default), Connect & Rules, 24h Timeline, My R1
+    const pendingAppsCount = state.connectors.filter((c) => !c.connected && ['gmail', 'notion', 'claude', 'hubspot', 'slack', 'apple'].includes(c.id)).length;
     const workItems = [
-      { id: 'hub', icon: ICONS.playbooks, label: t('navHub'), count: nudgeCount ? `${activePlaybooks}/${state.playbooks.length}` : `${activePlaybooks}/${state.playbooks.length}`, unread: nudgeCount > 0 },
+      { id: 'hub', icon: ICONS.spark, label: t('navHub'), count: `${activePlaybooks}/${state.playbooks.length}`, unread: nudgeCount > 0 },
+      { id: 'apps', icon: ICONS.playbooks, label: t('navApps'), count: pendingAppsCount ? (state.lang === 'zh' ? `${pendingAppsCount} 待连` : `${pendingAppsCount} new`) : `${state.connectors.filter((c) => c.connected).length}`, unread: pendingAppsCount > 0 },
       { id: 'assets', icon: ICONS.assets, label: t('navAssets'), count: visAssets.length },
       { id: 'my-r1', icon: ICONS.r1, label: t('navMyR1'), count: r1StatusShort }
     ];
@@ -780,82 +782,138 @@
     ];
   }
 
+  function humanOpLabel(op) {
+    const map = {
+      'CREATE': state.lang === 'zh' ? '新建条目' : 'Create',
+      'QUERY + UPDATE': state.lang === 'zh' ? '更新原记录' : 'Update',
+      'UPDATE': state.lang === 'zh' ? '更新字段' : 'Update',
+      'APPEND': state.lang === 'zh' ? '追加进文档' : 'Append',
+      'UPSERT': state.lang === 'zh' ? '增量融合' : 'Merge',
+      'SUBSCRIBE': state.lang === 'zh' ? '实时读取' : 'Live Sync',
+      'CREATE DRAFT': state.lang === 'zh' ? '仅存草稿' : 'Draft Only',
+      'INSERT HOLD': state.lang === 'zh' ? '预占空档' : 'Hold Slot',
+      'SEARCH + CREATE': state.lang === 'zh' ? '匹配商机写入' : 'Log to Deal',
+      'POST CARD': state.lang === 'zh' ? '发送精简卡' : 'Post Card',
+      'CREATE (LOCAL)': state.lang === 'zh' ? '本机直写' : 'Local Write',
+      'APPEND (LOCAL)': state.lang === 'zh' ? '本机追加' : 'Local Note',
+      'MCP CONTEXT': state.lang === 'zh' ? '本机语境同步' : 'Local Context'
+    };
+    return map[op] || op;
+  }
+
   function compileNaturalRule(rawInput) {
     const q = (rawInput || '').trim();
     const low = q.toLowerCase();
     if (low.includes('hubspot') || q.includes('商机') || q.includes('客户卡点') || q.includes('crm')) {
       return {
+        userText: q,
         appId: 'hubspot',
         appName: 'HubSpot',
-        op: 'QUERY + UPDATE',
+        op: 'UPDATE',
         opCls: 'op-update',
-        name: { zh: '商机卡点 ➔ 更新 Deal Next Step 并同步 Slack', en: 'Deal Blocker ➔ Update Next Step + Slack' },
-        trigger: { zh: q || '讨论到客户商机推进卡点与下一步动作', en: q || 'Client deal blocker & next step' },
+        name: { zh: '商机卡点 ➔ 同步更新推进动作与 Slack', en: 'Deal Blocker ➔ Update Next Step' },
+        trigger: { zh: q || '讨论到客户商机推进卡点与下一步动作', en: 'Deal debriefs' },
         target: 'Deals · Next Step 字段更新',
         targetOpts: ['Deals · Next Step 字段更新', 'Deals · Timeline Notes'],
-        fields: ['检索客户名 → Acme Corp 商机', '覆写 Next Step 属性字段', '附带同步 Slack #deals-war-room'],
-        dryRunSource: '基于今日 15:04「Zoom 挂断后 3m 复盘」实测：',
-        dryRunJson: '{\n  "action": "hubspot.deals.update",\n  "match_deal": "Acme Corp (10 units)",\n  "fields": {\n    "next_step": "今晚发本地存储安全白皮书，周四 15m 演示",\n    "blocker_tag": "Security / Local Audio"\n  },\n  "side_effect": "slack.post(#deals-war-room)"\n}'
+        fields: ['自动匹配客户商机', '更新下一步推进动作', '顺带通知作战频道'],
+        replyText: '明白！以后你和同事挂断客户电话、在桌边复盘商机卡点时，我会直接找到对应的 HubSpot 商机，帮你们把下一步推进动作填好，不会碰合同金额。我用今天下午 Acme 的对话先试跑了一条，落进 HubSpot 会长这样：',
+        previewTitle: '商机更新：Acme Corp（10 台早鸟意向）',
+        previewProps: [
+          { k: '核心卡点', v: '担忧线上录音外泄，要求原声留本机' },
+          { k: '下一步动作', v: '今晚发本地安全白皮书，周四 15m 演示' },
+          { k: '同步播报', v: 'Slack #deals-war-room' }
+        ],
+        safetyText: '只更新复盘备注与推进动作，绝不修改合同金额，也不外发私密底价讨论。'
       };
     }
     if (low.includes('gmail') || q.includes('邮件') || q.includes('报价') || q.includes('日历')) {
       return {
+        userText: q,
         appId: 'gmail',
-        appName: 'Gmail & Calendar',
+        appName: 'Gmail & 日历',
         op: 'CREATE DRAFT',
         opCls: 'op-create',
-        name: { zh: '口头承诺发资料 ➔ 拟好 Gmail 草稿 + 预占日历', en: 'Promise Follow-up ➔ Gmail Draft + Hold' },
-        trigger: { zh: q || '口头承诺晚点发报价/白皮书或约对齐时间', en: q || 'Verbal follow-up promise' },
+        name: { zh: '口头承诺发邮件 ➔ 自动拟好草稿并预占日历', en: 'Verbal Promise ➔ Gmail Draft & Hold' },
+        trigger: { zh: q || '嘴上答应发报价、发资料或约对齐时间', en: 'Spoken email promises' },
         target: 'Drafts 草稿箱（人工确认发送）',
         targetOpts: ['Drafts 草稿箱（人工确认发送）', 'Label: R1 Follow-ups'],
-        fields: ['通讯录检索 → To', '精准数字原话 → Body', '严禁自动外发'],
-        dryRunSource: '基于今日 11:15「口头报价承诺」实测：',
-        dryRunJson: '{\n  "action": "gmail.drafts.create",\n  "to": "sarah@acme-design.io",\n  "subject": "Rutta Bar R1 Early-Access Quote (10 units)",\n  "auto_send": false,\n  "calendar_hold": "Tue 15:00-15:30 w/ Alex"\n}'
+        fields: ['自动找对收件人', '保留你说的准确数字', '只放草稿箱，绝不代发'],
+        replyText: '好的！以后你嘴上答应给谁发邮件或约时间，我都会按你的原话提前写好草稿放进 Gmail 草稿箱，并顺手把日历空档占好，等你亲自点发送。我拿今天上午那段报价承诺试跑了一条，效果如下：',
+        previewTitle: '草稿：Updated Rutta Bar R1 Early-Access Quote (10 units)',
+        previewProps: [
+          { k: '收件人', v: 'sarah@acme-design.io' },
+          { k: '报价口径', v: '10 台 $79/台 + 首 3 月 $7.20/人' },
+          { k: '附带日历预占', v: '下周二 15:00 – 15:30（含 Alex）' }
+        ],
+        safetyText: '严格只保存至 Gmail 草稿箱，永远不会未经你点击自动发出邮件。'
       };
     }
-    if (low.includes('slack') || low.includes('linear') || q.includes('改期') || q.includes('顺延')) {
+    if (low.includes('slack') || low.includes('linear') || q.includes('改期') || q.includes('顺延') || q.includes('排期')) {
       return {
+        userText: q,
         appId: 'notion',
         appName: 'Notion',
         op: 'QUERY + UPDATE',
         opCls: 'op-update',
-        name: { zh: '口头改期 ➔ 查旧排期改日期并顺延 Linear', en: 'Pivot Date ➔ Update Notion + Linear' },
-        trigger: { zh: q || '办公室白板或桌边口头拍板改期', en: q || 'Verbal launch date shift' },
+        name: { zh: '办公室口头改期 ➔ 直接改原排期不重复建', en: 'Date Pivot ➔ Update Existing Row' },
+        trigger: { zh: q || '桌边或白板前口头敲定上线日期顺延或改期', en: 'Verbal launch date shift' },
         target: 'Q4 Roadmap 排期表 (DB)',
         targetOpts: ['Q4 Roadmap 排期表 (DB)', 'Tasks 团队待办库 (DB)'],
-        fields: ['按项目名查询原记录', 'Target Date: 12/3 → 12/10', '联动顺延 Linear RUT-48'],
-        dryRunSource: '基于昨天 16:40「白板 2 分钟改期」实测：',
-        dryRunJson: '{\n  "action": "notion.databases.query_and_update",\n  "database": "Q4 Roadmap 排期表",\n  "matched_page": "R1 Firmware Launch",\n  "patch": { "Launch_Date": "2026-12-10", "Reason": "等硬件小批压测" },\n  "duplicate_created": false\n}'
+        fields: ['先找到原来的排期卡片', '直接改新日期（绝不重复新建）', '顺手告知 Slack 远程队友'],
+        replyText: '没问题！以后你们在办公室口头拍板改期，我会先去你 Notion 排期表里找到原来的那条项目卡片，直接把日期改掉并写上原因，不会多建一条重复待办。用昨天白板改期那段对话试跑效果如下：',
+        previewTitle: '原卡片已更新：R1 Firmware Launch（未新建重复项）',
+        previewProps: [
+          { k: '上线日期', v: '12 月 3 日 ➔ 12 月 10 日' },
+          { k: '改期原因', v: '等待硬件小批压测结果' },
+          { k: '已联动', v: 'Slack #product · Linear RUT-48' }
+        ],
+        safetyText: '只更新对应排期日期与备注，绝不删除任何页面，5 分钟内随时可撤回。'
       };
     }
     if (low.includes('apple') || q.includes('提醒') || q.includes('灵感') || q.includes('独处')) {
+      const targetId = state.currentAccountId === 'leo' ? 'apple' : 'cursor';
       return {
-        appId: state.currentAccountId === 'leo' ? 'apple' : 'cursor',
-        appName: state.currentAccountId === 'leo' ? 'Apple Notes' : 'Cursor / MCP',
+        userText: q,
+        appId: targetId,
+        appName: targetId === 'apple' ? 'Apple 备忘录与提醒' : 'Cursor',
         op: 'CREATE (LOCAL)',
         opCls: 'op-create',
-        name: { zh: '独处随口提醒 ➔ 本机直写提醒与灵感库', en: 'Solo Reminder ➔ Local Mac Bridge' },
-        trigger: { zh: q || '独处自言自语的提醒与优化灵感', en: q || 'Solo spoken reminders' },
-        target: state.currentAccountId === 'leo' ? 'Reminders · 今日行动' : '~/.cursor/mcp.json (Local)',
-        targetOpts: state.currentAccountId === 'leo' ? ['Reminders · 今日行动', 'Notes · R1 24h 灵感收件箱'] : ['~/.cursor/mcp.json (Local)'],
-        fields: ['0 ms 本机写入', '零云端经手', '🔒 100% 个人私密隔离'],
-        dryRunSource: '基于今日 09:42「早间自言自语」实测：',
-        dryRunJson: '{\n  "action": "macos.ipc.local_write",\n  "reminder": { "title": "续费 rutta.io 域名", "due": "Today 17:00" },\n  "note": "弱网重传退避间隔改 15 秒",\n  "cloud_hops": 0\n}'
+        name: { zh: '独处随口念叨 ➔ 本机自动分拣提醒与灵感', en: 'Solo Thoughts ➔ Local Mac Notes' },
+        trigger: { zh: q || '一个人对着电脑自言自语的提醒或灵感', en: 'Solo spoken thoughts' },
+        target: targetId === 'apple' ? 'Reminders · 今日行动' : '~/.cursor/mcp.json (Local)',
+        targetOpts: targetId === 'apple' ? ['Reminders · 今日行动', 'Notes · R1 24h 灵感收件箱'] : ['~/.cursor/mcp.json (Local)'],
+        fields: ['带时间自动设提醒', '零散点子收进灵感箱', '100% 留在本机不出门'],
+        replyText: '懂了！以后你一个人自言自语时，我会直接在本机帮你拆开：带时间点的放进提醒事项，零散灵感放进备忘录，全程不走云端，团队管理员完全看不到。用今天早上的独白试跑如下：',
+        previewTitle: '本机已拆分为 2 条私密记录（零云端经手）',
+        previewProps: [
+          { k: '提醒事项', v: '今日 17:00 · 续费 rutta.io 域名' },
+          { k: '备忘录灵感', v: '弱网重传退避间隔改 15 秒，省电 20%' },
+          { k: '隐私级别', v: '🔒 仅本机可见' }
+        ],
+        safetyText: '100% 在本机 Mac 完成写入，团队空间和管理员永远不可见。'
       };
     }
-    // Default flagship scenario: Notion Voice of Customer / Structured DB Create!
+    // Default flagship scenario: Notion Voice of Customer (WYSIWYG real card!)
     return {
+      userText: q,
       appId: 'notion',
       appName: 'Notion',
       op: 'CREATE',
       opCls: 'op-create',
-      name: { zh: '客户反馈与吐槽 ➔ 写入 Notion「用户原声库」', en: 'Customer Feedback ➔ Notion VoC DB' },
-      trigger: { zh: q || '我和 Maya 聊到的客户吐槽与产品原声', en: q || 'Customer feedback & complaints' },
+      name: { zh: '客户吐槽与反馈 ➔ 自动记进「用户原声库」', en: 'Customer Feedback ➔ Notion VoC' },
+      trigger: { zh: q || '我和同事聊到的客户吐槽、顾虑或产品原声', en: 'Customer feedback & complaints' },
       target: '用户原声库 VoC (DB)',
       targetOpts: ['用户原声库 VoC (DB)', 'Tasks 团队待办库 (DB)', 'Wiki · 产品定位与决策 (Page)'],
-      fields: ['客户名 → Customer', '紧迫度 → Priority (P0/P1)', '真实卡点 → Summary', '附 24h 时间轴锚点'],
-      dryRunSource: '基于今日 15:04「Acme 桌边复盘」实测：',
-      dryRunJson: '{\n  "action": "notion.pages.create",\n  "database": "用户原声库 VoC (DB)",\n  "properties": {\n    "Customer": "Acme Corp",\n    "Priority": "P0 · 高紧急",\n    "Blocker": "担忧线上录音外泄，要求原声留本机 Mac",\n    "Owner": "Maya Lin"\n  }\n}'
+      fields: ['自动填客户名', '自动标紧急程度', '提炼真实原话卡点'],
+      replyText: '明白！以后听到你和同事聊到客户吐槽或真实顾虑，我不会把它堆进待办，而是直接记进你 Notion 的「用户原声库」，并顺手填好客户名和紧急度。我拿今天下午 Acme 那段对话先给你试跑了一条，看看合不合你心意：',
+      previewTitle: '新记录：客户担忧线上录音外泄，要求原声留存本机 Mac',
+      previewProps: [
+        { k: '客户', v: 'Acme Corp' },
+        { k: '紧急程度', v: '🔴 高紧急' },
+        { k: '跟进人', v: 'Maya Lin' },
+        { k: '原声来源', v: '今天 15:04 · 桌边复盘' }
+      ],
+      safetyText: '只往你指定的 Notion 表新建记录，不会碰其他私密页面，也绝不删除旧数据。'
     };
   }
 
@@ -872,7 +930,6 @@
     const focusRoutes = (state.appRoutes && state.appRoutes[focusNode.id]) || [];
     const activeRouteCount = focusRoutes.filter((r) => r.enabled).length;
 
-    // Build Precision Orbital SVG
     const coreX = 155;
     const coreY = 182;
     const svgBeams = nodes.map((nd) => {
@@ -898,11 +955,10 @@
       `;
     }).join('');
 
-    // Dual-Mode Dark Precision Inspector inside Hero: 'live' (送达实况) | 'routes' (CRUD 分发逻辑)
     const oiModeToggleHTML = `
       <div class="oi-mode-seg" role="tablist">
-        <button type="button" class="oi-mode-btn ${state.hubInspectorMode === 'live' ? 'is-active' : ''}" data-oi-mode="live">${state.lang === 'zh' ? '送达实况' : 'Live'}</button>
-        <button type="button" class="oi-mode-btn ${state.hubInspectorMode === 'routes' ? 'is-active' : ''}" data-oi-mode="routes">${state.lang === 'zh' ? `CRUD 路由 (${activeRouteCount})` : `CRUD (${activeRouteCount})`}</button>
+        <button type="button" class="oi-mode-btn ${state.hubInspectorMode === 'live' ? 'is-active' : ''}" data-oi-mode="live">${state.lang === 'zh' ? '最新送达' : 'Latest'}</button>
+        <button type="button" class="oi-mode-btn ${state.hubInspectorMode === 'routes' ? 'is-active' : ''}" data-oi-mode="routes">${state.lang === 'zh' ? `去向规则 (${activeRouteCount})` : `Rules (${activeRouteCount})`}</button>
       </div>
     `;
 
@@ -913,8 +969,8 @@
           <div style="display:flex;align-items:center;gap:8px;min-width:0;">
             ${renderToolMark(focusNode.id)}
             <div style="min-width:0;">
-              <strong style="display:block;font-size:13px;color:#FFFFFF;">${esc(focusNode.name)} · ${state.lang === 'zh' ? '业务动作' : 'Schema CRUD'}</strong>
-              <small style="display:block;font-size:10.5px;color:rgba(255,255,255,0.56);">${state.lang === 'zh' ? '按真实结构增删改查，非纯文本倾倒' : 'Schema-aware CRUD, not raw text dumps'}</small>
+              <strong style="display:block;font-size:13px;color:#FFFFFF;">${esc(focusNode.name)} · ${state.lang === 'zh' ? '怎么帮你记' : 'How R1 Writes'}</strong>
+              <small style="display:block;font-size:10.5px;color:rgba(255,255,255,0.58);">${state.lang === 'zh' ? '直接落进对应的表或文档，不堆砌杂乱文字' : 'Writes cleanly into your real structure'}</small>
             </div>
           </div>
           ${oiModeToggleHTML}
@@ -924,26 +980,23 @@
             <div class="oi-route-card ${rt.enabled ? '' : 'is-off'}">
               <div class="oi-route-top">
                 <div class="oi-route-title">
-                  <span class="op-badge ${rt.opCls}">${esc(rt.op)}</span>
+                  <span class="op-badge ${rt.opCls}">${esc(humanOpLabel(rt.op))}</span>
                   <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(pick(rt.name))}</span>
                 </div>
                 <button type="button" class="switch" style="transform:scale(0.84);" data-toggle-route="${focusNode.id}:${rt.id}" role="switch" aria-checked="${rt.enabled}"></button>
               </div>
               <div class="oi-target-row">
-                <span style="font-size:10px;color:rgba(255,255,255,0.52);flex-shrink:0;">${state.lang === 'zh' ? '目标表' : 'Target'}</span>
+                <span style="font-size:10.5px;color:rgba(255,255,255,0.55);flex-shrink:0;">${state.lang === 'zh' ? '发到' : 'To'}</span>
                 <select class="oi-target-select" data-route-target="${focusNode.id}:${rt.id}">
                   ${(rt.targetOpts || [rt.target]).map((opt) => `<option value="${esc(opt)}" ${opt === rt.target ? 'selected' : ''}>${esc(opt)}</option>`).join('')}
                 </select>
-              </div>
-              <div class="oi-field-chips">
-                ${rt.fields.map((f) => `<span class="oi-field-chip">${esc(f)}</span>`).join('')}
               </div>
             </div>
           `).join('')}
         </div>
         <div style="display:flex;align-items:center;gap:7px;margin-top:auto;">
-          <button type="button" class="oi-btn-glow" style="flex:1;" id="btn-oi-focus-compiler">✨ ${state.lang === 'zh' ? '用一句话新增路由规则' : '+ New Rule by Prompt'}</button>
-          <button type="button" class="oi-btn-ghost" data-open-cw="manual" data-cw-app="${focusNode.id}">${state.lang === 'zh' ? '权限/授权' : 'Scopes'}</button>
+          <button type="button" class="oi-btn-glow" style="flex:1;" id="btn-oi-focus-compiler">✨ ${state.lang === 'zh' ? '告诉 R1 新增一条去向' : '+ Tell R1 a New Rule'}</button>
+          <button type="button" class="oi-btn-ghost" data-go-apps="manual" data-cw-app="${focusNode.id}">${state.lang === 'zh' ? '管理授权' : 'Auth'}</button>
         </div>
       `;
     } else if (isFocusGmailNudge) {
@@ -953,7 +1006,7 @@
             ${renderToolMark('gmail')}
             <div style="min-width:0;">
               <strong style="display:block;font-size:13px;color:#FFFFFF;">${state.lang === 'zh' ? 'Gmail & 日历' : 'Gmail & Cal'}</strong>
-              <small style="font-size:10.5px;color:#FCD34D;">◌ ${state.lang === 'zh' ? '即将分发 · 命中报价承诺' : 'Pending · Quote matched'}</small>
+              <small style="font-size:10.5px;color:#FCD34D;">◌ ${state.lang === 'zh' ? '待你确认 · 命中报价承诺' : 'Ready · Quote matched'}</small>
             </div>
           </div>
           ${oiModeToggleHTML}
@@ -962,13 +1015,13 @@
           <div class="oi-dest-title">${state.lang === 'zh' ? '刚在工位旁捕捉到 45 秒口头承诺：' : 'Captured 45s verbal promise:'}</div>
           <div class="oi-line" style="border-left-color:#F59E0B;">${state.lang === 'zh' ? '“今晚发 10 台 R1 早鸟报价（$79/台 + 首 3 月 $7.20/人）给 Acme 的 Sarah，并约下周二 15:00 拉 Alex 对齐。”' : '"Email Sarah the 10-unit early-access quote tonight & book Tuesday 3 PM with Alex."'}</div>
           <div style="font-size:11px;color:rgba(255,255,255,0.68);line-height:1.48;">
-            ${ICONS.lock} ${state.lang === 'zh' ? '仅申请 gmail.compose 草稿权限，绝不自动替你发送邮件。' : 'Drafts scope only — never sends automatically.'}
+            ${ICONS.lock} ${state.lang === 'zh' ? '点亮后只放进 Gmail 草稿箱和日历预占，绝不未经你同意自动发邮件。' : 'Drafts only — never sends emails automatically.'}
           </div>
         </div>
         <div style="display:flex;flex-direction:column;gap:7px;margin-top:auto;">
           <button type="button" class="oi-btn-glow oi-btn-amber" id="btn-hub-fire-gmail">⚡ ${state.lang === 'zh' ? '点亮圆弧并立即生成 Gmail 草稿' : 'Light Up Arc & Draft in Gmail'}</button>
           <div style="display:flex;gap:7px;">
-            <button type="button" class="oi-btn-ghost" style="flex:1;" data-open-cw="manual" data-cw-app="gmail">${state.lang === 'zh' ? '查看授权步骤' : 'Auth Steps'}</button>
+            <button type="button" class="oi-btn-ghost" style="flex:1;" data-go-apps="manual" data-cw-app="gmail">${state.lang === 'zh' ? '查看授权细节' : 'View Auth'}</button>
             <button type="button" class="oi-btn-ghost" style="flex:1;" data-hub-open-timeline="${focusAsset.id}">${state.lang === 'zh' ? '回放原声 →' : 'Timeline →'}</button>
           </div>
         </div>
@@ -992,7 +1045,7 @@
         </div>
         <div class="oi-telemetry">
           <span>${esc(pick(focusAsset.stitchedSpan))}</span>
-          <code>${focusNode.mode === 'private' ? 'LOCAL IPC · 0ms' : ['claude', 'cursor', 'chatgpt'].includes(focusNode.id) ? 'MCP · 12ms' : 'CRUD · LIVE'}</code>
+          <code>${focusNode.mode === 'private' ? '仅本机 · 0ms' : '24h 自动同步'}</code>
         </div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;">
           <button type="button" class="oi-btn-glow" style="flex:1;" data-hub-ext="${esc(focusDelivery.appName)}" data-hub-dest="${esc(focusDelivery.destTitle)}">${esc(pick(focusDelivery.ctaLabel))}</button>
@@ -1006,68 +1059,40 @@
           ${oiModeToggleHTML}
         </div>
         <div class="oi-payload-box">
-          <div class="oi-line">${state.lang === 'zh' ? '开启对应配方或完成授权后，24h 语音资产将按结构化 CRUD 逻辑自动流入此工具。' : 'Connect or enable Playbook to route structured context here.'}</div>
+          <div class="oi-line">${state.lang === 'zh' ? '连上这个工具后，你的语音资产会自动整理成可用条目送进去。' : 'Connect this app to stream structured voice moments here.'}</div>
         </div>
       `;
     }
 
-    const agentApps = ['claude', 'cursor', 'apple'];
-    const promptApps = ['claude', 'chatgpt', 'notion'];
-    const oauthApps = ['gmail', 'gcal', 'notion', 'slack', 'hubspot'];
-
-    const chipShortLabels = {
-      claude: 'Claude', chatgpt: 'ChatGPT', cursor: 'Cursor',
-      gmail: 'Gmail', gcal: 'Calendar', notion: 'Notion',
-      slack: 'Slack', hubspot: 'HubSpot', apple: 'Apple Notes', linear: 'Linear'
-    };
-    const renderMagChips = (ids) => ids.map((id) => {
-      const c = connectorById(id);
-      if (!c) return '';
-      const handshaking = state.connectingAppId === id;
-      return `
-        <button type="button" class="mag-chip ${handshaking ? 'is-handshaking' : c.connected ? 'is-live' : ''}" data-mag-conn="${id}">
-          ${renderToolMark(id, true)}
-          <span>${esc(chipShortLabels[id] || c.name)}</span>
-          <span style="font-family:var(--mono);font-size:9.5px;">${handshaking ? '⚡…' : c.connected ? '●' : '+'}</span>
-        </button>
-      `;
-    }).join('');
-
-    const filteredPbs = state.playbooks.filter((p) => state.playbookScopeFilter === 'all' || p.scope === state.playbookScopeFilter);
     const draft = state.compiledRuleDraft;
 
+    // BREATHABLE V18 TAB 1: ONLY 2 ICONIC BLOCKS (Orbital Arc Hero + Warm Conversational Assistant!)
     root.innerHTML = `
       <header class="pane-bar">
         <div class="pb-title">
           <span>${esc(t('navHub'))}</span>
-          <span class="pb-meta">${state.lang === 'zh' ? 'R1 24h 语音数据源 ➔ 3 通道接入 + 结构化 CRUD 精准流向日常工作流' : 'R1 24h Voice Source ➔ 3-Way Connect & Schema-Aware CRUD Flow'}</span>
+          <span class="pb-meta">${state.lang === 'zh' ? 'R1 24h 静默记录，自动流向你每天在用的 App' : 'R1 listens quietly 24h & flows into your daily apps'}</span>
         </div>
-        <div style="display:flex;align-items:center;gap:7px;">
-          <button type="button" class="btn btn-default btn-sm" id="btn-open-subscribe">📡 ${state.lang === 'zh' ? '事件订阅' : 'Subscribe'}</button>
-          <button type="button" class="btn btn-primary btn-sm" id="btn-open-connect-wizard">⚡ ${state.lang === 'zh' ? '一键连接向导 (3种方式)' : 'Connect Apps (3 Ways)'}</button>
-          <button type="button" class="btn btn-tinted btn-sm" id="btn-open-stack-picker">${ICONS.spark} ${state.lang === 'zh' ? '10 秒选栈' : '10s Stack'}</button>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-go-connect-apps">+ ${state.lang === 'zh' ? '连接 / 管理 App' : 'Connect Apps'}</button>
           ${renderHardwareCapsuleHTML()}
         </div>
       </header>
 
       <div class="scroll-y">
-        <div class="page-wrap">
-          <!-- HIGH-TECH ORBITAL ARC DISTRIBUTION HERO STAGE -->
+        <div class="page-wrap" style="gap:18px;">
+          <!-- BLOCK 1: BREATHABLE 3D R1 ORBITAL ARC STAGE -->
           <section class="orbital-hero">
             <div class="orbital-stage-col">
               <div class="os-topbar">
                 <div class="os-live-badge">
                   <span class="led-dot ${isMuted ? 'is-muted' : 'is-ready'}"></span>
-                  <span>${isMuted ? (state.lang === 'zh' ? 'R1 物理静音断电' : 'R1 Muted') : (state.lang === 'zh' ? '24h 静默分发中' : '24h Live Flow')}</span>
-                  <code>0.86 GATE · ${state.filteredNoiseToday} DROPPED</code>
+                  <span>${isMuted ? (state.lang === 'zh' ? 'R1 已物理静音' : 'R1 Muted') : (state.lang === 'zh' ? '24h 静默分发中' : '24h Live Flow')}</span>
+                  <code>${state.lang === 'zh' ? `今日过滤 ${state.filteredNoiseToday} 段杂音` : `${state.filteredNoiseToday} noise dropped`}</code>
                 </div>
-                <div style="display:flex;align-items:center;gap:10px;">
-                  <div class="os-legend">
-                    <span><i style="background:#67DFE9;"></i>${state.lang === 'zh' ? '正在/已分发' : 'Active'}</span>
-                    <span><i style="background:#F59E0B;"></i>${state.lang === 'zh' ? '即将分发' : 'Pending'}</span>
-                    <span><i style="background:#CBD5E1;"></i>${state.lang === 'zh' ? '本机私密' : 'Local'}</span>
-                  </div>
-                  <button type="button" class="os-btn-pulse" id="btn-fire-pulse">⚡ ${state.lang === 'zh' ? '触发光束分发' : 'Pulse Flow'}</button>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <button type="button" class="os-btn-pulse" id="btn-fire-pulse">⚡ ${state.lang === 'zh' ? '模拟分发' : 'Pulse'}</button>
+                  <button type="button" class="os-btn-connect" id="btn-stage-add-app">+ ${state.lang === 'zh' ? '连接新 App' : 'Add App'}</button>
                 </div>
               </div>
 
@@ -1087,7 +1112,7 @@
                   </div>
                   <div class="r1-core-meta">
                     <strong>${dev ? `${finishLabel(dev.finish)} R1` : 'Rutta R1'}</strong>
-                    <small>${isMuted ? 'MUTED' : '24H SOURCE'}</small>
+                    <small>${isMuted ? 'MUTED' : '24H 在线'}</small>
                   </div>
                 </div>
 
@@ -1100,7 +1125,7 @@
                       data-hub-node="${nd.id}">
                       ${renderToolMark(nd.id, true)}
                       <span class="on-text">
-                        <strong>${esc(nd.name)} <span style="font-family:var(--mono);font-size:9.5px;font-weight:500;opacity:0.65;">· ${rCount}路</span></strong>
+                        <strong>${esc(nd.name)} <span style="font-family:var(--mono);font-size:9.5px;font-weight:500;opacity:0.65;">· ${rCount}条</span></strong>
                         <small class="${nd.mode === 'pending' ? 'is-pending' : nd.mode === 'active' ? 'is-live' : ''}">${esc(state.lang === 'zh' ? nd.statusZh : nd.statusEn)}</small>
                       </span>
                     </button>
@@ -1109,193 +1134,112 @@
               </div>
             </div>
 
-            <!-- Dual-Mode Inspector: Live Payload OR Structured CRUD Routes -->
             <aside class="orbital-inspector">${inspectorBody}</aside>
           </section>
 
-          <!-- V17 3-CHANNEL CONNECTION DOCK (ALL 3 WAYS PRESERVED + TRANSPARENT STEPS!) -->
-          <div>
-            <div class="apple-section-label">
-              <span>${state.lang === 'zh' ? '3 种终点连接方式 · 任选最顺手的一键接入（点击卡片进入透明授权向导，或点芯片即时握手）' : '3 Ways to Connect Destination Apps · Click Any Mode for Transparent Step-by-Step Auth'}</span>
-              <button type="button" class="btn btn-ghost btn-sm" data-open-cw="subscribe">📡 ${state.lang === 'zh' ? '原始语音事件流订阅 (Webhook / MCP) →' : 'Raw Asset Event Subscriptions →'}</button>
-            </div>
-            <section class="tech-connect-grid">
-              <div class="tech-connect-card">
-                <div class="tcc-head">
-                  <span class="tcc-proto">方式 1 · RUTTA AUTO-AGENT</span>
-                  <span class="tag tag-green" style="height:19px;font-size:10px;">${state.lang === 'zh' ? '一键批量代连' : '1-Click Batch'}</span>
+          <!-- BLOCK 2: LUMINOUS, ZERO-JARGON CONVERSATIONAL DISTRIBUTION ASSISTANT -->
+          <section class="assist-hub" id="nl-compiler-section">
+            <div class="assist-head">
+              <div class="assist-title-group">
+                <div class="assist-orb">✦</div>
+                <div>
+                  <h2>${state.lang === 'zh' ? '告诉 R1 你想怎么分发' : 'Tell R1 Where to Send Things'}</h2>
+                  <p>${state.lang === 'zh' ? '不用懂任何技术配置，像交代助理一样说一句就行——确认效果后 24 小时自动静默执行，平时无需打开这里。' : 'Just say what you want in plain words — preview the real card, confirm once, and let it run silently.'}</p>
                 </div>
-                <div class="tcc-title">${state.lang === 'zh' ? 'Rutta 连接 Agent 自动挂载' : 'Rutta Auto-Connect Agent'}</div>
-                <div class="tcc-desc">${state.lang === 'zh' ? '批量勾选工具后，本地代理 3 秒直注 Claude/Cursor/Apple，云端串联完成授权与结构扫描（可选辅助代操作）。' : 'Batch pick apps: local config agent auto-wires MCP/IPC & guides cloud OAuth + schema scan.'}</div>
-                <div class="tcc-chips">${renderMagChips(agentApps)}</div>
-                <button type="button" class="btn btn-primary btn-sm" style="margin-top:auto;" data-open-cw="agent">⚡ ${state.lang === 'zh' ? '启动连接 Agent 批量一键连接' : 'Launch Auto-Connect Agent'}</button>
               </div>
-
-              <div class="tech-connect-card">
-                <div class="tcc-head">
-                  <span class="tcc-proto">方式 2 · OPENCLAW / CLAUDE</span>
-                  <span class="tag tag-teal" style="height:19px;font-size:10px;">${state.lang === 'zh' ? '指令反向配对' : 'Prompt Pair'}</span>
-                </div>
-                <div class="tcc-title">${state.lang === 'zh' ? '复制指令交给你的 Agent 完成' : 'Copy Prompt to Claude / OpenClaw'}</div>
-                <div class="tcc-desc">${state.lang === 'zh' ? '像 OpenClaw 一样，复制带加密配对码的 Prompt 丢给 Claude / Cursor，由你的 Agent 反向挂载并设好分发规则。' : 'Paste a 1-time signed prompt into Claude or OpenClaw — your Agent pairs R1 automatically.'}</div>
-                <div class="mcp-cmd-pill">
-                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">pair rutta-r1 --token=9f2a8c --mcp</span>
-                  <button type="button" class="btn btn-tinted btn-sm" style="height:21px;font-size:10.5px;padding:0 8px;" id="btn-copy-mcp">${state.lang === 'zh' ? '复制' : 'Copy'}</button>
-                </div>
-                <button type="button" class="btn btn-default btn-sm" style="margin-top:auto;" data-open-cw="prompt">✨ ${state.lang === 'zh' ? '生成完整配对 Prompt 并监听回连' : 'Open Prompt Pair & Radar'}</button>
-              </div>
-
-              <div class="tech-connect-card">
-                <div class="tcc-head">
-                  <span class="tcc-proto">方式 3 · MANUAL OAUTH & SCOPES</span>
-                  <span class="tag tag-neutral" style="height:19px;font-size:10px;">🔒 ${state.lang === 'zh' ? '最小权限透明' : 'Min Scopes'}</span>
-                </div>
-                <div class="tcc-title">${state.lang === 'zh' ? '手动逐个授权与权限核对' : 'Manual Step-by-Step OAuth'}</div>
-                <div class="tcc-desc">${state.lang === 'zh' ? '逐项查看允许/禁止清单（如 Gmail 仅草稿严禁发件、Notion 仅读写指定表），自己一步步点 Allow 或随时撤销。' : 'Inspect exact allowed vs denied scopes per app and authorize or revoke individually.'}</div>
-                <div class="tcc-chips">${renderMagChips(oauthApps)}</div>
-                <button type="button" class="btn btn-default btn-sm" style="margin-top:auto;" data-open-cw="manual">🔑 ${state.lang === 'zh' ? '查看授权步骤与最小权限清单' : 'Review Scopes & Authorize'}</button>
-              </div>
-            </section>
-          </div>
-
-          <!-- V17 NATURAL-LANGUAGE DISTRIBUTION RULE COMPILER + DRY-RUN PREVIEW -->
-          <section class="nl-compiler-deck" id="nl-compiler-section">
-            <div class="nlc-head">
-              <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;">
-                <span class="os-live-badge" style="padding:3px 9px;"><span class="led-dot is-ready"></span><span>${state.lang === 'zh' ? '对话式分发规则编译器' : 'Natural-Language Route Compiler'}</span><code>SCHEMA-AWARE CRUD</code></span>
-                <span style="font-size:11.5px;color:rgba(255,255,255,0.68);">${state.lang === 'zh' ? '预置路由不够？说一句人话，自动匹配真实表结构并拿今日真实语音试跑预览（固化后静默运行，平时无需对话）' : 'Describe custom routing in plain words — compiles to deterministic CRUD with Dry-Run preview'}</span>
-              </div>
-              <button type="button" class="oi-btn-ghost" style="height:26px;font-size:11px;" data-open-cw="prompt">✨ ${state.lang === 'zh' ? '交给我的 Claude / OpenClaw 编排 ↗' : 'Delegate to Claude / OpenClaw ↗'}</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-go-apps="prompt">${state.lang === 'zh' ? '想直接让 Claude / OpenClaw 帮你配？ →' : 'Prefer pairing via Claude / OpenClaw? →'}</button>
             </div>
 
-            <div class="nlc-input-row">
-              <input type="text" class="nlc-input" id="nl-rule-input" value="${esc(state.ruleCompilerInput)}" placeholder="${state.lang === 'zh' ? '例如：“以后我和 Maya 聊到的客户吐槽，不要进待办，写进 Notion「用户原声库」并标出紧迫度”' : 'e.g. Route customer complaints into Notion VoC DB with Priority tag'}">
-              <button type="button" class="oi-btn-glow" id="btn-compile-rule">⚡ ${state.lang === 'zh' ? '编译规则并试跑预览' : 'Compile & Dry-Run'}</button>
+            <div class="assist-input-bar">
+              <input type="text" id="nl-rule-input" value="${esc(state.ruleCompilerInput)}" placeholder="${state.lang === 'zh' ? '试试直接说：以后我和同事聊到的客户吐槽，不要放待办，直接记进 Notion「用户原声库」…' : 'Try: Save customer feedback into my Notion VoC database with Priority…'}">
+              <button type="button" class="assist-send-btn" id="btn-compile-rule">${state.lang === 'zh' ? '发给 R1 试试看 ↵' : 'Preview ↵'}</button>
             </div>
 
-            <div class="nlc-examples">
-              <span style="font-size:10.5px;color:rgba(255,255,255,0.48);">${state.lang === 'zh' ? '一键试编示例：' : 'Try:'}</span>
-              <button type="button" class="nlc-ex-pill" data-nl-ex="以后我和 Maya 聊到的客户吐槽，写进 Notion「用户原声库」并标出客户名与紧迫度">Notion · 客户吐槽进「用户原声库」(Create)</button>
-              <button type="button" class="nlc-ex-pill" data-nl-ex="Zoom 挂断后聊到商机推进动作，自动更新 HubSpot 商机 Next Step 并同步 Slack">HubSpot · 刷新商机 Next Step (Update)</button>
-              <button type="button" class="nlc-ex-pill" data-nl-ex="办公室口头改期时，先查 Notion Q4 排期表直接改原卡片日期，不要新建重复项">Notion · 查旧排期改日期防重复 (Query+Update)</button>
+            <div class="assist-prompts-row">
+              <span style="font-size:11.5px;color:var(--label-3);">${state.lang === 'zh' ? '点一句立刻试：' : 'Try one:'}</span>
+              <button type="button" class="assist-prompt-chip" data-nl-ex="以后我和同事聊到的客户吐槽，不要进待办，直接记进 Notion「用户原声库」并标出紧急度">💬 客户吐槽 ➔ Notion「用户原声库」</button>
+              <button type="button" class="assist-prompt-chip" data-nl-ex="嘴上答应发报价邮件或约时间时，提前帮我写好 Gmail 草稿并占好日历">✉️ 答应发邮件 ➔ 自动拟好 Gmail 草稿</button>
+              <button type="button" class="assist-prompt-chip" data-nl-ex="办公室口头改期时，直接改 Notion 原排期日期并通知 Slack，不要重复新建">📅 口头改期 ➔ 直接改 Notion 原排期</button>
             </div>
 
             ${draft ? `
-              <div class="compiled-preview-grid" id="compiled-rule-preview">
-                <div class="cp-card">
-                  <div class="cp-kicker">
-                    <span>COMPILED DETERMINISTIC ROUTE · ${esc(draft.appName.toUpperCase())}</span>
-                    <span class="op-badge ${draft.opCls}">${esc(draft.op)}</span>
-                  </div>
-                  <div style="font-size:13px;font-weight:640;color:#FFFFFF;">${esc(pick(draft.name))}</div>
-                  <div style="font-size:11px;color:rgba(255,255,255,0.68);">
-                    ${state.lang === 'zh' ? '目标表/容器：' : 'Target: '}<code style="font-family:var(--mono);color:#7EF2FC;">${esc(draft.target)}</code>
-                  </div>
-                  <div class="oi-field-chips">
-                    ${draft.fields.map((f) => `<span class="oi-field-chip">${esc(f)}</span>`).join('')}
-                  </div>
-                  <div style="margin-top:auto;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,0.035);box-shadow:inset 0 0 0 0.5px rgba(255,255,255,0.08);font-size:11px;line-height:1.5;color:rgba(255,255,255,0.72);">
-                    <div><strong style="color:#FFFFFF;">触发语境：</strong>${esc(pick(draft.trigger))}</div>
-                    <div style="margin-top:3px;color:#86EFAC;">🔒 结构校验护栏：严格按字段 Schema 写入指定目标，绝不倾倒杂乱纯文本、绝不执行 Delete。</div>
-                  </div>
-                </div>
+              <div class="assist-conversation" id="compiled-rule-preview">
+                <div class="assist-user-bubble">${esc(draft.userText)}</div>
+                <div class="assist-reply-wrap">
+                  <div class="assist-orb" style="width:28px;height:28px;font-size:12px;border-radius:9px;">✦</div>
+                  <div class="assist-reply-body">
+                    <div class="assist-reply-text">${esc(draft.replyText)}</div>
 
-                <div class="cp-card is-dryrun">
-                  <div class="cp-kicker">
-                    <span>DRY-RUN 真实落库试跑预览</span>
-                    <span>✓ SCHEMA VALIDATED</span>
-                  </div>
-                  <div style="font-size:11px;color:rgba(255,255,255,0.74);">${esc(draft.dryRunSource)}</div>
-                  <div class="cp-dryrun-json">${esc(draft.dryRunJson)}</div>
-                  <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:2px;">
-                    <button type="button" class="oi-btn-ghost" style="height:28px;" id="btn-discard-compiled">${state.lang === 'zh' ? '取消' : 'Discard'}</button>
-                    <button type="button" class="oi-btn-glow" style="height:28px;font-size:11.5px;" id="btn-mount-compiled-rule">✓ ${state.lang === 'zh' ? '确认挂载到圆弧并 24h 静默运行' : 'Mount to Arc & Run 24h'}</button>
+                    <!-- REAL WYSIWYG APP CARD PREVIEW (ZERO JSON!) -->
+                    <div class="wysiwyg-card">
+                      <div class="wc-bar">
+                        <div style="display:flex;align-items:center;gap:8px;">
+                          ${renderToolMark(draft.appId, true)}
+                          <strong style="font-size:12.5px;color:var(--ink);">${esc(draft.appName)} · ${esc(humanOpLabel(draft.op))}</strong>
+                          <span class="tag tag-green" style="height:20px;font-size:10.5px;">试跑效果预览</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:6px;">
+                          <span style="font-size:11.5px;color:var(--label-3);">发到：</span>
+                          <select class="wc-target-select" id="sel-draft-target">
+                            ${(draft.targetOpts || [draft.target]).map((opt) => `<option value="${esc(opt)}" ${opt === draft.target ? 'selected' : ''}>${esc(opt)}</option>`).join('')}
+                          </select>
+                        </div>
+                      </div>
+                      <div class="wc-visual-body">
+                        <div class="wc-row-title">${esc(draft.previewTitle)}</div>
+                        <div class="wc-props-grid">
+                          ${draft.previewProps.map((pr) => `<span class="wc-prop-pill"><small>${esc(pr.k)}</small><strong>${esc(pr.v)}</strong></span>`).join('')}
+                        </div>
+                      </div>
+                      <div class="wc-footer">
+                        <span style="font-size:11.5px;color:#047857;">🔒 ${esc(draft.safetyText)}</span>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                          <button type="button" class="btn btn-default btn-sm" id="btn-discard-compiled">不用了</button>
+                          <button type="button" class="btn btn-primary btn-sm" id="btn-mount-compiled-rule">✓ 就这样，帮我开启自动分发</button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
             ` : ''}
           </section>
-
-          <!-- COMPACT 3×2 BENCHMARK PLAYBOOKS DECK -->
-          <div>
-            <div class="apple-section-label">
-              <span>${state.lang === 'zh' ? '海外高频标杆配方（开箱即用的预置业务逻辑，开关即刻联动上方科技圆弧）' : 'Ready-to-Use Benchmark Playbooks (Live-Synced with Arc Above)'}</span>
-              <div class="apple-seg">
-                ${[
-                  { k: 'all', zh: '全部 (6)', en: 'All' },
-                  { k: 'personal', zh: '个人私密', en: 'Personal' },
-                  { k: 'team', zh: '团队协作', en: 'Team' }
-                ].map((f) => `<button type="button" class="apple-seg-btn ${state.playbookScopeFilter === f.k ? 'is-active' : ''}" data-pb-scope="${f.k}">${state.lang === 'zh' ? f.zh : f.en}</button>`).join('')}
-              </div>
-            </div>
-            <section class="playbook-grid-3">
-              ${filteredPbs.map((pb) => {
-                const relatedAsset = visibleAssetsForCurrentUser().find((a) => a.playbookId === pb.id);
-                return `
-                  <article class="playbook-card ${pb.enabled ? 'is-on' : ''}">
-                    <div class="pc-top">
-                      <div style="min-width:0;">
-                        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-                          <span class="pc-apps">${pb.apps.slice(0, 3).map((aid) => renderToolMark(aid, true)).join('')}</span>
-                          <span class="tag ${pb.scope === 'personal' ? 'tag-neutral' : 'tag-teal'}" style="height:19px;font-size:10px;">${pb.scope === 'personal' ? (state.lang === 'zh' ? '🔒 私密' : '🔒 Private') : (state.lang === 'zh' ? '团队' : 'Team')}</span>
-                        </div>
-                        <h3 class="pc-title">${esc(pick(pb.title))}</h3>
-                      </div>
-                      <button type="button" class="switch" data-toggle-pb="${pb.id}" role="switch" aria-checked="${pb.enabled}"></button>
-                    </div>
-                    <div class="pc-flow" style="padding:7px 9px;font-size:11.5px;">
-                      <div class="pc-flow-row"><span class="pc-flow-k">${state.lang === 'zh' ? '送达' : 'FLOW'}</span><span style="color:var(--ink);font-weight:520;">${esc(pick(pb.action))}</span></div>
-                    </div>
-                    <div class="pc-foot" style="padding-top:7px;">
-                      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(pick(pb.lastTriggered))}</span>
-                      ${relatedAsset ? `<button type="button" class="btn btn-tinted btn-sm" style="height:23px;font-size:11px;" data-pb-jump="${relatedAsset.id}">${state.lang === 'zh' ? '时间轴 →' : 'Timeline →'}</button>` : ''}
-                    </div>
-                  </article>
-                `;
-              }).join('')}
-            </section>
-          </div>
         </div>
       </div>
     `;
 
     wireHardwareCapsule(root);
 
-    $('#btn-open-stack-picker', root)?.addEventListener('click', openStackModal);
-    $('#btn-open-connect-wizard', root)?.addEventListener('click', () => openConnectWizard('agent'));
-    $('#btn-open-subscribe', root)?.addEventListener('click', () => openConnectWizard('subscribe'));
-    $$('[data-open-cw]', root).forEach((b) => b.addEventListener('click', () => {
-      if (b.dataset.cwApp) state.manualExpandedApp = b.dataset.cwApp;
-      openConnectWizard(b.dataset.openCw);
-    }));
-    $('#btn-copy-mcp', root)?.addEventListener('click', () => {
-      navigator.clipboard?.writeText('pair rutta-r1 --token=9f2a8c --mcp').catch(() => {});
-      showToast(state.lang === 'zh' ? '已复制加密配对指令，可粘贴给 Claude / OpenClaw' : 'Copied pairing prompt');
-    });
+    const goApps = (way = 'agent', appId = null) => {
+      state.appsConnectWay = way;
+      if (appId) state.manualExpandedApp = appId;
+      state.activeTab = 'apps';
+      renderAll();
+    };
+    $('#btn-go-connect-apps', root)?.addEventListener('click', () => goApps('agent'));
+    $('#btn-stage-add-app', root)?.addEventListener('click', () => goApps('agent'));
+    $$('[data-go-apps]', root).forEach((b) => b.addEventListener('click', () => goApps(b.dataset.goApps, b.dataset.cwApp || null)));
 
-    // Inspector mode toggle: 'live' | 'routes'
     $$('[data-oi-mode]', root).forEach((b) => b.addEventListener('click', () => {
       state.hubInspectorMode = b.dataset.oiMode;
       renderView();
     }));
 
-    // Toggle individual CRUD route on/off
     $$('[data-toggle-route]', root).forEach((sw) => sw.addEventListener('click', () => {
       const [appId, rtId] = sw.dataset.toggleRoute.split(':');
       const rt = (state.appRoutes[appId] || []).find((r) => r.id === rtId);
       if (!rt) return;
       rt.enabled = !rt.enabled;
       renderView();
-      showToast(state.lang === 'zh' ? `路由「${pick(rt.name)}」已${rt.enabled ? '启用' : '暂停'}` : `Route ${rt.enabled ? 'enabled' : 'paused'}`);
+      showToast(`已${rt.enabled ? '开启' : '暂停'}「${pick(rt.name)}」`);
     }));
 
-    // Switch real target database/channel dropdown inside CRUD route
     $$('[data-route-target]', root).forEach((sel) => sel.addEventListener('change', () => {
       const [appId, rtId] = sel.dataset.routeTarget.split(':');
       const rt = (state.appRoutes[appId] || []).find((r) => r.id === rtId);
       if (!rt) return;
       rt.target = sel.value;
-      showToast(state.lang === 'zh' ? `目标结构已切换为「${rt.target}」` : `Target updated to ${rt.target}`);
+      showToast(`已切换发往「${rt.target}」`);
     }));
 
     $('#btn-oi-focus-compiler', root)?.addEventListener('click', () => {
@@ -1303,10 +1247,9 @@
       if (inp) { inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); inp.focus(); }
     });
 
-    // Natural-Language Rule Compiler + Dry-Run Preview
     const triggerCompile = (text) => {
       const val = (text !== undefined ? text : ($('#nl-rule-input', root)?.value || '')).trim();
-      state.ruleCompilerInput = val || '以后我和 Maya 聊到的客户吐槽，写进 Notion「用户原声库」并标出客户名与紧迫度';
+      state.ruleCompilerInput = val || '以后我和同事聊到的客户吐槽，不要进待办，直接记进 Notion「用户原声库」并标出紧急度';
       state.compiledRuleDraft = compileNaturalRule(state.ruleCompilerInput);
       renderView();
     };
@@ -1314,6 +1257,9 @@
     $('#nl-rule-input', root)?.addEventListener('keydown', (e) => { if (e.key === 'Enter') triggerCompile(); });
     $$('[data-nl-ex]', root).forEach((b) => b.addEventListener('click', () => triggerCompile(b.dataset.nlEx)));
 
+    $('#sel-draft-target', root)?.addEventListener('change', (e) => {
+      if (state.compiledRuleDraft) state.compiledRuleDraft.target = e.target.value;
+    });
     $('#btn-discard-compiled', root)?.addEventListener('click', () => {
       state.compiledRuleDraft = null;
       renderView();
@@ -1332,10 +1278,14 @@
         target: d.target,
         targetOpts: d.targetOpts,
         fields: d.fields,
-        samplePreview: { zh: d.dryRunSource, en: d.dryRunSource }
+        samplePreview: { zh: d.previewTitle, en: d.previewTitle }
       });
       const conn = connectorById(d.appId);
       if (conn) conn.connected = true;
+      if (d.appId === 'gmail') {
+        const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
+        if (gmAsset && gmAsset.nudge) activateGmailNudgeForAsset(gmAsset);
+      }
       state.selectedHubApp = d.appId;
       state.hubInspectorMode = 'routes';
       state.compiledRuleDraft = null;
@@ -1343,39 +1293,36 @@
       state.liveFlowPulse = true;
       renderAll();
       showAmbientBanner({
-        kicker: state.lang === 'zh' ? 'Rutta R1 · 新 CRUD 路由已挂载' : 'Rutta R1 · New CRUD Route Live',
-        title: state.lang === 'zh' ? `已将「${pick(d.name)}」接入科技圆弧` : `Mounted "${pick(d.name)}"`,
-        desc: state.lang === 'zh' ? `已通过 ${d.appName} Schema 校验，目标表「${d.target}」此后将 24h 静默接收结构化数据，无需再来对话。` : `Schema verified for ${d.target}. Runs silently 24h.`,
-        primaryLabel: state.lang === 'zh' ? '查看已挂载路由' : 'View Route',
+        kicker: 'Rutta R1 · 新规则已生效',
+        title: `已帮你开启「${pick(d.name)}」`,
+        desc: `以后聊到相关内容，R1 会 24h 自动整理好送进 ${d.appName}（${d.target}），无需再来操作。`,
+        primaryLabel: '好的',
         onPrimary: () => {}
       });
       setTimeout(() => { state.liveFlowPulse = false; if (state.activeTab === 'hub') renderView(); }, 2200);
     });
 
-    // Click any node on the orbital arc -> focus beam & inspector!
     $$('[data-hub-node]', root).forEach((btn) => btn.addEventListener('click', () => {
       state.selectedHubApp = btn.dataset.hubNode;
       renderView();
     }));
 
-    // Fire live pulse animation along all active arcs!
     $('#btn-fire-pulse', root)?.addEventListener('click', () => {
       playSwitchClick(false);
       state.liveFlowPulse = true;
       renderView();
       showAmbientBanner({
-        kicker: state.lang === 'zh' ? 'Rutta R1 · 实时光束投递完成' : 'Rutta R1 · Live Beam Delivered',
-        title: state.lang === 'zh' ? '刚捕获的语境已沿圆弧送达 Claude 与 Notion' : 'Fresh voice context beamed to Claude & Notion',
-        desc: state.lang === 'zh' ? '无需打开 Rutta 后台，打开 Claude 即可免前情接着讨论，原声安全留存本机 Mac。' : 'Continue directly in Claude with zero backstory; raw audio stays on Mac.',
-        secondaryLabel: state.lang === 'zh' ? '近 5 分钟转私密' : 'Make 5m private',
+        kicker: 'Rutta R1 · 刚刚静默送达',
+        title: '刚才与 Maya 的讨论已送达 Claude 与 Notion',
+        desc: '直接打开 Claude 即可接着讨论，原声安全留存本机 Mac。',
+        secondaryLabel: '近 5 分钟转私密',
         onSecondary: pullbackRecent5mToPrivate,
-        primaryLabel: state.lang === 'zh' ? '打开 Claude ↗' : 'Open Claude ↗',
-        onPrimary: () => showToast(state.lang === 'zh' ? '已唤起 Claude · Project「R1 Product Core」' : 'Opening Claude')
+        primaryLabel: '打开 Claude ↗',
+        onPrimary: () => showToast('正在打开 Claude · Project「R1 Product Core」')
       });
       setTimeout(() => { state.liveFlowPulse = false; if (state.activeTab === 'hub') renderView(); }, 2400);
     });
 
-    // Light up Gmail pending arc directly from Hub inspector!
     $('#btn-hub-fire-gmail', root)?.addEventListener('click', () => {
       const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
       if (gmAsset) {
@@ -1386,7 +1333,7 @@
     });
 
     $$('[data-hub-ext]', root).forEach((b) => b.addEventListener('click', () => {
-      showToast(state.lang === 'zh' ? `正在唤起 ${b.dataset.hubExt} → ${b.dataset.hubDest}` : `Opening ${b.dataset.hubExt}`);
+      showToast(`正在打开 ${b.dataset.hubExt} → ${b.dataset.hubDest}`);
     }));
 
     $$('[data-hub-open-timeline]', root).forEach((b) => b.addEventListener('click', () => {
@@ -1398,48 +1345,373 @@
       state.activeTab = 'assets';
       renderAll();
     }));
+  }
 
-    // Magnetic handshake chip connection!
-    $$('[data-mag-conn]', root).forEach((btn) => btn.addEventListener('click', () => {
-      const id = btn.dataset.magConn;
+  /* =====================================================================
+   * VIEW 2 (DEDICATED SPACIOUS PAGE!): 连接与配方 — ALL 3 WAYS TO CONNECT + PLAYBOOKS
+   * ===================================================================== */
+  function renderAppsView(root) {
+    const way = state.appsConnectWay || 'agent';
+    const isLeo = state.currentAccountId === 'leo';
+    const mainAppPool = isLeo ? ['claude', 'gmail', 'notion', 'hubspot', 'slack', 'apple'] : ['claude', 'gmail', 'notion', 'hubspot', 'slack', 'cursor'];
+    const filteredPbs = state.playbooks.filter((p) => state.playbookScopeFilter === 'all' || p.scope === state.playbookScopeFilter);
+
+    let stageHTML = '';
+    if (way === 'agent') {
+      stageHTML = `
+        <section class="way-stage-card" id="way-stage-agent">
+          <div class="way-stage-head">
+            <div>
+              <h3>勾出你每天在用的 App，Rutta 助理一步步帮你连好</h3>
+              <p>本机软件（Claude / Apple 备忘录等）3 秒自动配好；云端软件自动弹出官方允许页，连完自动识别你的真实数据库和频道。</p>
+            </div>
+            <span class="tag tag-teal">已选 ${state.agentSelectedApps.length} 个常用工具</span>
+          </div>
+
+          <div class="agent-tile-grid">
+            ${mainAppPool.map((aid) => {
+              const c = connectorById(aid);
+              const picked = state.agentSelectedApps.includes(aid);
+              const tip = c.authChannel === 'local-mcp' ? '本机自动连 · 无需折腾' : c.authChannel === 'local-ipc' ? '本机直连 · 不经云端' : (c.connected ? '已连好 · 可重新同步结构' : '点击即连 · 仅申请最小权限');
+              return `
+                <button type="button" class="agent-tile ${picked ? 'is-selected' : ''}" data-apps-agent-pick="${aid}">
+                  ${renderToolMark(aid)}
+                  <div style="min-width:0;flex:1;">
+                    <strong>${esc(c.name)}</strong>
+                    <small>${esc(tip)}</small>
+                  </div>
+                  <span class="agent-tile-check">${picked ? '✓' : '+'}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          ${state.agentStepLog.length ? `
+            <div class="cw-stepper" id="apps-agent-stepper">
+              ${state.agentStepLog.map((st) => `
+                <div class="cw-step-row">
+                  <span class="cw-step-dot ${st.done ? '' : 'is-run'}">${st.done ? '✓' : '…'}</span>
+                  <span>${esc(st.text)}</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          <div class="agent-action-bar">
+            <label style="display:flex;align-items:center;gap:9px;font-size:12px;color:var(--label-2);cursor:pointer;">
+              <button type="button" class="switch" id="sw-apps-rpa" role="switch" aria-checked="${state.agentAllowRpa}"></button>
+              <span>如遇无官方接口的封闭软件，允许助理辅助代点配置（类 Computer Use，不接触密码，随时可关）</span>
+            </label>
+            <div style="display:flex;align-items:center;gap:8px;">
+              ${state.agentRunState === 'done' ? `<button type="button" class="btn btn-tinted" id="btn-apps-back-hub">去分发中枢看圆弧 →</button>` : ''}
+              <button type="button" class="btn btn-primary" id="btn-apps-run-agent" ${state.agentRunState === 'running' ? 'disabled' : ''}>
+                ⚡ ${state.agentRunState === 'running' ? '正在自动连接与读取表结构…' : `一键连接选中的 ${state.agentSelectedApps.length} 个 App`}
+              </button>
+            </div>
+          </div>
+        </section>
+      `;
+    } else if (way === 'prompt') {
+      const hostName = state.promptHost === 'openclaw' ? 'OpenClaw' : state.promptHost === 'cursor' ? 'Cursor' : 'Claude';
+      const promptText = `请帮我把电脑上的 Rutta Bar R1 语音数据源连进来（一次性安全配对码：rutta_pair_9f2a8c，5 分钟内有效，只同步结构化摘要、绝不上传原始录音）。${state.promptIncludeRoutes ? '\n\n顺便帮我把这两条日常规则设好：\n1. 和同事聊拍板的待办 ➔ 记进我的 Notion「Tasks 团队待办库」\n2. 嘴上答应发邮件时 ➔ 提前写好草稿放进 Gmail 草稿箱（不要自动发送）' : ''}`;
+
+      stageHTML = `
+        <section class="way-stage-card" id="way-stage-prompt">
+          <div class="way-stage-head">
+            <div>
+              <h3>把下面这句话发给你的 ${esc(hostName)}，让它自己来连 R1</h3>
+              <p>像 OpenClaw 一样，不需要自己懂任何配置——复制粘贴给你的 AI，它会自动完成握手并帮你设好去向。</p>
+            </div>
+            <div class="apple-seg">
+              <button type="button" class="apple-seg-btn ${state.promptHost === 'claude' ? 'is-active' : ''}" data-apps-host="claude">Claude</button>
+              <button type="button" class="apple-seg-btn ${state.promptHost === 'openclaw' ? 'is-active' : ''}" data-apps-host="openclaw">OpenClaw</button>
+              <button type="button" class="apple-seg-btn ${state.promptHost === 'cursor' ? 'is-active' : ''}" data-apps-host="cursor">Cursor</button>
+            </div>
+          </div>
+
+          <div class="prompt-3step-row">
+            <div class="p3-step"><span>1</span><div>选你正在用的 AI（Claude / OpenClaw / Cursor）</div></div>
+            <div class="p3-step"><span>2</span><div>点右下角一键复制，直接粘贴发给它</div></div>
+            <div class="p3-step"><span>3</span><div>等 3 秒，下方状态灯自动变绿即完成</div></div>
+          </div>
+
+          <div class="cw-prompt-box" id="apps-prompt-text" style="font-family:var(--sans);font-size:13px;line-height:1.68;">${esc(promptText)}</div>
+
+          <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink);cursor:pointer;">
+            <input type="checkbox" id="chk-apps-prompt-routes" ${state.promptIncludeRoutes ? 'checked' : ''}>
+            <span>顺便把「Notion 待办」和「Gmail 草稿箱」的常用规则一起告诉它</span>
+          </label>
+
+          <div class="cw-radar-bar ${state.promptHandshakeState === 'paired' ? 'is-paired' : ''}" id="apps-radar-bar">
+            <div>
+              <strong>${state.promptHandshakeState === 'paired' ? `✓ 太好了！已收到 ${hostName} 自动回连，科技圆弧已点亮` : state.promptHandshakeState === 'handshaking' ? `⚡ 正在和 ${hostName} 核对安全配对码…` : `◌ 正在静候 ${hostName} 反向连过来…`}</strong>
+              <div style="font-size:11.5px;color:var(--label-3);margin-top:2px;">
+                ${state.promptHandshakeState === 'paired' ? '现在直接回到你的 AI 里就能免前情接着聊了' : '粘贴发送后，不需要你再做任何手动授权'}
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button type="button" class="btn btn-default btn-sm" id="btn-apps-sim-pair">${state.promptHandshakeState === 'paired' ? '再试一次' : '⚡ 体验自动回连'}</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-apps-copy-prompt">📋 复制这句话给 ${esc(hostName)}</button>
+            </div>
+          </div>
+        </section>
+      `;
+    } else {
+      stageHTML = `
+        <section class="way-stage-card" id="way-stage-manual">
+          <div class="way-stage-head">
+            <div>
+              <h3>逐个查看权限边界，按需自己点授权</h3>
+              <p>每个 App 都会清楚写明「只会做什么」和「绝不做什么」，连上后随时可以调目标表或一键断开。</p>
+            </div>
+          </div>
+
+          <div class="manual-app-grid">
+            ${mainAppPool.map((aid) => {
+              const c = connectorById(aid);
+              const routes = (state.appRoutes && state.appRoutes[aid]) || [];
+              return `
+                <article class="manual-app-card ${c.connected ? 'is-connected' : ''}">
+                  <div class="mac-top">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                      ${renderToolMark(aid)}
+                      <div>
+                        <strong style="display:block;font-size:14px;color:var(--ink);">${esc(c.name)}</strong>
+                        <span class="tag ${c.connected ? 'tag-green' : 'tag-amber'}" style="height:19px;font-size:10px;margin-top:2px;">${c.connected ? '● 已连接' : '◌ 尚未连接'}</span>
+                      </div>
+                    </div>
+                    <button type="button" class="btn ${c.connected ? 'btn-default' : 'btn-primary'} btn-sm" data-manual-auth="${aid}">
+                      ${c.connected ? '断开授权' : '一键授权'}
+                    </button>
+                  </div>
+
+                  <div class="mac-routes">
+                    ${routes.slice(0, 2).map((rt) => `
+                      <div class="mac-route-pill">
+                        <span style="display:flex;align-items:center;gap:6px;min-width:0;">
+                          <span class="op-badge op-badge-light ${rt.opCls}">${esc(humanOpLabel(rt.op))}</span>
+                          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(pick(rt.name))}</span>
+                        </span>
+                        <button type="button" class="switch" style="transform:scale(0.84);" data-apps-toggle-rt="${aid}:${rt.id}" role="switch" aria-checked="${rt.enabled}"></button>
+                      </div>
+                    `).join('')}
+                  </div>
+
+                  <div class="mac-trust-row">
+                    <div>✓ 只会做：${esc((c.allowedScopes || [])[0] || c.mode)}</div>
+                    <div class="mac-trust-deny">✕ 绝不做：${esc((c.deniedScopes || [])[0] || '绝不读取无关私密数据')}</div>
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    root.innerHTML = `
+      <header class="pane-bar">
+        <div class="pb-title">
+          <span>${esc(t('navApps'))}</span>
+          <span class="pb-meta">${state.lang === 'zh' ? '3 种简单连接方式任选 · 连上一次，24h 静默流转' : 'Pick your easiest way to connect · Set once, flow 24h'}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-open-dev-subscribe">📡 ${state.lang === 'zh' ? '开发者：事件流订阅' : 'Developers: Webhooks & MCP'}</button>
+          ${renderHardwareCapsuleHTML()}
+        </div>
+      </header>
+
+      <div class="scroll-y">
+        <div class="page-wrap" style="gap:18px;">
+          <!-- 3 LARGE TACTILE CONNECTION-WAY CARDS (IMPOSSIBLE TO MISS!) -->
+          <section class="way-selector-grid">
+            <button type="button" class="way-card ${way === 'agent' ? 'is-active' : ''}" data-pick-way="agent">
+              <div class="way-card-top">
+                <span class="way-num">方式 1 · 推荐</span>
+                <span style="font-size:11px;opacity:0.78;">最省事</span>
+              </div>
+              <h3>一键自动帮我连</h3>
+              <p>勾好你常用的 App，Rutta 助理一步步帮你全部连好，自动认出你的 Notion 表和频道。</p>
+            </button>
+
+            <button type="button" class="way-card ${way === 'prompt' ? 'is-active' : ''}" data-pick-way="prompt">
+              <div class="way-card-top">
+                <span class="way-num">方式 2 · 类 OpenClaw</span>
+                <span style="font-size:11px;opacity:0.78;">AI 玩家最爱</span>
+              </div>
+              <h3>发给 Claude 或 OpenClaw 连</h3>
+              <p>复制一句话发给你的 AI，让它自己把 R1 接进来，顺便把日常分发规则也设好。</p>
+            </button>
+
+            <button type="button" class="way-card ${way === 'manual' ? 'is-active' : ''}" data-pick-way="manual">
+              <div class="way-card-top">
+                <span class="way-num">方式 3 · 逐个可控</span>
+                <span style="font-size:11px;opacity:0.78;">最透明</span>
+              </div>
+              <h3>我自己一个个授权</h3>
+              <p>每个工具清清楚楚看到「只会做什么 / 绝不做什么」，按需要逐个点授权或随时关掉。</p>
+            </button>
+          </section>
+
+          <!-- ONE SPACIOUS FOCUSED CONNECTION WORKSPACE AT A TIME -->
+          ${stageHTML}
+
+          <!-- CALM READY-TO-USE BENCHMARK SCENARIOS -->
+          <div>
+            <div class="apple-section-label">
+              <span>${state.lang === 'zh' ? '热门现成场景（点开即用，不想自己配规则直接选这里）' : 'Popular Ready-to-Use Templates'}</span>
+              <div class="apple-seg">
+                ${[
+                  { k: 'all', zh: '全部 (6)', en: 'All' },
+                  { k: 'personal', zh: '个人私密', en: 'Personal' },
+                  { k: 'team', zh: '团队协作', en: 'Team' }
+                ].map((f) => `<button type="button" class="apple-seg-btn ${state.playbookScopeFilter === f.k ? 'is-active' : ''}" data-pb-scope="${f.k}">${state.lang === 'zh' ? f.zh : f.en}</button>`).join('')}
+              </div>
+            </div>
+            <section class="playbook-grid-3">
+              ${filteredPbs.map((pb) => {
+                const relatedAsset = visibleAssetsForCurrentUser().find((a) => a.playbookId === pb.id);
+                return `
+                  <article class="playbook-card ${pb.enabled ? 'is-on' : ''}">
+                    <div class="pc-top">
+                      <div style="min-width:0;">
+                        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                          <span class="pc-apps">${pb.apps.slice(0, 3).map((aid) => renderToolMark(aid, true)).join('')}</span>
+                          <span class="tag ${pb.scope === 'personal' ? 'tag-neutral' : 'tag-teal'}" style="height:19px;font-size:10px;">${pb.scope === 'personal' ? '🔒 私密' : '团队'}</span>
+                        </div>
+                        <h3 class="pc-title">${esc(pick(pb.title))}</h3>
+                      </div>
+                      <button type="button" class="switch" data-toggle-pb="${pb.id}" role="switch" aria-checked="${pb.enabled}"></button>
+                    </div>
+                    <div style="font-size:12px;color:var(--label-2);line-height:1.5;">${esc(pick(pb.action))}</div>
+                    <div class="pc-foot" style="padding-top:7px;">
+                      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(pick(pb.lastTriggered))}</span>
+                      ${relatedAsset ? `<button type="button" class="btn btn-tinted btn-sm" style="height:23px;font-size:11px;" data-pb-jump="${relatedAsset.id}">看实例 →</button>` : ''}
+                    </div>
+                  </article>
+                `;
+              }).join('')}
+            </section>
+          </div>
+        </div>
+      </div>
+    `;
+
+    wireHardwareCapsule(root);
+
+    $('#btn-open-dev-subscribe', root)?.addEventListener('click', () => openConnectWizard('subscribe'));
+    $$('[data-pick-way]', root).forEach((b) => b.addEventListener('click', () => {
+      state.appsConnectWay = b.dataset.pickWay;
+      renderView();
+    }));
+
+    // Way 1 handlers
+    $$('[data-apps-agent-pick]', root).forEach((b) => b.addEventListener('click', () => {
+      const id = b.dataset.appsAgentPick;
+      if (state.agentSelectedApps.includes(id)) state.agentSelectedApps = state.agentSelectedApps.filter((x) => x !== id);
+      else state.agentSelectedApps.push(id);
+      renderView();
+    }));
+    $('#sw-apps-rpa', root)?.addEventListener('click', () => { state.agentAllowRpa = !state.agentAllowRpa; renderView(); });
+    $('#btn-apps-back-hub', root)?.addEventListener('click', () => { state.activeTab = 'hub'; renderAll(); });
+    $('#btn-apps-run-agent', root)?.addEventListener('click', () => {
+      if (!state.agentSelectedApps.length) { showToast('请先勾选至少 1 个常用 App'); return; }
+      state.agentRunState = 'running';
+      state.agentStepLog = [{ done: false, text: '1/4 · 正在为你的本机软件（Claude / Apple 备忘录等）自动完成连接…' }];
+      renderView();
+      setTimeout(() => {
+        state.agentStepLog = [
+          { done: true, text: '1/4 · 本机软件已秒连就绪，响应延迟 12 ms' },
+          { done: false, text: '2/4 · 正在确认云端最小权限授权（Gmail 仅开启草稿箱，绝不代发）…' }
+        ];
+        if (state.activeTab === 'apps') renderView();
+      }, 420);
+      setTimeout(() => {
+        state.agentStepLog = [
+          { done: true, text: '1/4 · 本机软件已秒连就绪，响应延迟 12 ms' },
+          { done: true, text: '2/4 · 云端安全授权已完成，零越权' },
+          { done: false, text: '3/4 · 正在读取你 Notion 里的常用表、HubSpot 商机与 Slack 频道…' }
+        ];
+        if (state.activeTab === 'apps') renderView();
+      }, 880);
+      setTimeout(() => {
+        state.agentSelectedApps.forEach((aid) => {
+          const c = connectorById(aid);
+          if (c) c.connected = true;
+          if (aid === 'gmail') {
+            const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
+            if (gmAsset && gmAsset.nudge) activateGmailNudgeForAsset(gmAsset);
+          }
+        });
+        state.agentRunState = 'done';
+        state.agentStepLog = [
+          { done: true, text: '1/4 · 本机软件已秒连就绪，响应延迟 12 ms' },
+          { done: true, text: '2/4 · 云端安全授权已完成，零越权' },
+          { done: true, text: '3/4 · 已认出你的 Notion 待办库/排期表/用户原声库，可直接按结构写入' },
+          { done: true, text: `4/4 · 全部 ${state.agentSelectedApps.length} 个常用工具已点亮，现在就可以回到日常工作流！` }
+        ];
+        renderAll();
+      }, 1350);
+    });
+
+    // Way 2 handlers
+    $$('[data-apps-host]', root).forEach((b) => b.addEventListener('click', () => { state.promptHost = b.dataset.appsHost; renderView(); }));
+    $('#chk-apps-prompt-routes', root)?.addEventListener('change', (e) => { state.promptIncludeRoutes = e.target.checked; renderView(); });
+    $('#btn-apps-copy-prompt', root)?.addEventListener('click', () => {
+      const txt = $('#apps-prompt-text', root)?.textContent || '';
+      navigator.clipboard?.writeText(txt).catch(() => {});
+      showToast('已复制这句话，直接发给你的 AI 就行');
+    });
+    $('#btn-apps-sim-pair', root)?.addEventListener('click', () => {
+      state.promptHandshakeState = 'handshaking';
+      renderView();
+      setTimeout(() => {
+        state.promptHandshakeState = 'paired';
+        const c = connectorById('claude');
+        if (c) c.connected = true;
+        if (state.promptIncludeRoutes) {
+          const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
+          if (gmAsset && gmAsset.nudge) activateGmailNudgeForAsset(gmAsset);
+        }
+        renderAll();
+      }, 520);
+    });
+
+    // Way 3 handlers
+    $$('[data-manual-auth]', root).forEach((b) => b.addEventListener('click', () => {
+      const id = b.dataset.manualAuth;
       const c = connectorById(id);
       if (!c) return;
       if (id === 'gmail' && !c.connected) {
         const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
-        if (gmAsset && gmAsset.nudge) {
-          state.connectingAppId = id;
-          renderView();
-          setTimeout(() => {
-            state.connectingAppId = null;
-            state.selectedHubApp = 'gmail';
-            activateGmailNudgeForAsset(gmAsset);
-          }, 520);
-          return;
-        }
+        if (gmAsset && gmAsset.nudge) { activateGmailNudgeForAsset(gmAsset); return; }
       }
-      state.connectingAppId = id;
+      c.connected = !c.connected;
+      state.playbooks.forEach((pb) => { if (pb.apps[0] === id) pb.enabled = c.connected; });
+      renderAll();
+      showToast(`${c.name} ${c.connected ? '已授权连接' : '已断开授权'}`);
+    }));
+    $$('[data-apps-toggle-rt]', root).forEach((sw) => sw.addEventListener('click', () => {
+      const [aid, rtId] = sw.dataset.appsToggleRt.split(':');
+      const rt = (state.appRoutes[aid] || []).find((r) => r.id === rtId);
+      if (!rt) return;
+      rt.enabled = !rt.enabled;
       renderView();
-      setTimeout(() => {
-        state.connectingAppId = null;
-        c.connected = !c.connected;
-        state.playbooks.forEach((pb) => { if (pb.apps[0] === id) pb.enabled = c.connected; });
-        renderAll();
-        showToast(state.lang === 'zh' ? `${c.name} 磁吸握手${c.connected ? '成功（已点亮圆弧）' : '已断开'}` : `${c.name} ${c.connected ? 'connected' : 'disconnected'}`);
-      }, 480);
     }));
 
+    // Playbooks handlers
     $$('[data-pb-scope]', root).forEach((b) => b.addEventListener('click', () => { state.playbookScopeFilter = b.dataset.pbScope; renderView(); }));
     $$('[data-toggle-pb]', root).forEach((sw) => sw.addEventListener('click', () => {
       const pb = state.playbooks.find((p) => p.id === sw.dataset.togglePb);
       if (!pb) return;
       if (pb.id === 'pb-gmail' && !pb.enabled) {
         const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
-        if (gmAsset && gmAsset.nudge) { state.selectedHubApp = 'gmail'; activateGmailNudgeForAsset(gmAsset); return; }
+        if (gmAsset && gmAsset.nudge) { activateGmailNudgeForAsset(gmAsset); return; }
       }
       pb.enabled = !pb.enabled;
       if (pb.enabled) pb.apps.forEach((aid) => { const c = connectorById(aid); if (c) c.connected = true; });
       renderAll();
-      showToast(state.lang === 'zh' ? `配方「${pick(pb.title)}」已${pb.enabled ? '点亮运行' : '暂停'}` : `Playbook ${pb.enabled ? 'enabled' : 'paused'}`);
+      showToast(`已${pb.enabled ? '开启' : '暂停'}「${pick(pb.title)}」`);
     }));
     $$('[data-pb-jump]', root).forEach((b) => b.addEventListener('click', () => {
       const target = state.assets.find((a) => a.id === b.dataset.pbJump);
@@ -2658,10 +2930,9 @@
   }
 
   /* =====================================================================
-   * V17: 3-CHANNEL CONNECTION WIZARD & EVENT SUBSCRIPTION HUB (#connect-wizard-modal)
+   * V18: DEVELOPER EVENT SUBSCRIPTION SHEET (#connect-wizard-modal)
    * ===================================================================== */
-  function openConnectWizard(initialMode = 'agent') {
-    state.connectWizardMode = initialMode || 'agent';
+  function openConnectWizard() {
     $('#connect-wizard-modal').hidden = false;
     renderConnectWizard();
   }
@@ -2669,332 +2940,67 @@
   function renderConnectWizard() {
     const modal = $('#connect-wizard-modal');
     if (!modal || modal.hidden) return;
-    const tabsEl = $('#cw-tabs');
     const bodyEl = $('#cw-body');
     const actEl = $('#cw-actions');
-
-    const tabs = [
-      { id: 'agent', title: state.lang === 'zh' ? '方式 1 · Rutta 连接 Agent' : 'Way 1 · Auto-Agent', sub: state.lang === 'zh' ? '本机秒连 + 批量代连' : '1-click batch pair' },
-      { id: 'prompt', title: state.lang === 'zh' ? '方式 2 · 给 Claude/OpenClaw' : 'Way 2 · Prompt Pair', sub: state.lang === 'zh' ? '复制指令反向配对' : 'OpenClaw style' },
-      { id: 'manual', title: state.lang === 'zh' ? '方式 3 · 手动逐个授权' : 'Way 3 · Manual OAuth', sub: state.lang === 'zh' ? '最小权限透明审计' : 'Exact scope audit' },
-      { id: 'subscribe', title: state.lang === 'zh' ? '底层开放 · 资产事件订阅' : 'Raw Asset Events', sub: state.lang === 'zh' ? 'Webhook / MCP 回调' : 'Webhook & MCP' }
+    const sub = state.subscriptions;
+    const allEvents = [
+      { id: 'voice.segment.captured', desc: '新语音切片落账' },
+      { id: 'voice.topic.stitched', desc: '跨时段自动缝合完成' },
+      { id: 'voice.decision.updated', desc: '拍板 / 改期结论变更' },
+      { id: 'voice.commitment.detected', desc: '口头承诺命中' }
     ];
 
-    tabsEl.innerHTML = tabs.map((tb) => `
-      <button type="button" class="cw-tab-btn ${state.connectWizardMode === tb.id ? 'is-active' : ''}" data-cw-tab="${tb.id}">
-        <strong>${esc(tb.title)}</strong>
-        <small>${esc(tb.sub)}</small>
-      </button>
-    `).join('');
-
-    $$('[data-cw-tab]', tabsEl).forEach((b) => b.addEventListener('click', () => {
-      state.connectWizardMode = b.dataset.cwTab;
-      renderConnectWizard();
-    }));
-
-    const mode = state.connectWizardMode;
-
-    if (mode === 'agent') {
-      const agentPool = ['claude', 'gmail', 'notion', 'hubspot', 'slack', 'apple'];
-      bodyEl.innerHTML = `
-        <div style="font-size:12px;color:var(--label-2);line-height:1.55;">
-          ${state.lang === 'zh'
-            ? '批量勾选需要接入的终点 App 后点击启动：本机工具由 <strong>Rutta 本地配置代理</strong> 3 秒静默写入 MCP/IPC；云端工具自动串联官方 OAuth 与 <strong>Schema Discovery（结构扫描）</strong>。'
-            : 'Pick your apps: local config agent auto-wires local MCP/IPC in 3s while cloud apps run guided OAuth + Schema Discovery.'}
-        </div>
-        <div class="cw-agent-app-grid">
-          ${agentPool.map((aid) => {
-            const c = connectorById(aid);
-            const picked = state.agentSelectedApps.includes(aid);
-            return `
-              <button type="button" class="cw-app-pick ${picked ? 'is-selected' : ''}" data-cw-agent-pick="${aid}">
-                ${renderToolMark(aid, true)}
-                <div style="min-width:0;flex:1;">
-                  <strong>${esc(c.name)}</strong>
-                  <small>${c.authChannel === 'local-mcp' ? '本机 MCP 秒注' : c.authChannel === 'local-ipc' ? 'macOS IPC 0ms' : 'OAuth + 结构发现'}</small>
-                </div>
-                <span style="font-weight:700;color:${picked ? 'var(--teal-hover)' : 'var(--label-3)'};">${picked ? '✓' : '+'}</span>
-              </button>
-            `;
-          }).join('')}
-        </div>
-
-        <div class="cw-perm-box">
-          <div style="font-size:11.5px;font-weight:650;color:var(--ink);">${state.lang === 'zh' ? '启动前需确认的 Agent 权限边界（透明、可随时吊销）' : 'Transparent Agent Permission Checklist'}</div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11.5px;">
-            <span><strong>✓ 必选 · 本地配置代理权限</strong>：读写本机 <code>claude_desktop_config.json</code> / <code>~/.cursor/mcp.json</code> 与 Apple EventKit</span>
-            <span class="tag tag-green" style="height:20px;font-size:10px;">安全本机</span>
+    bodyEl.innerHTML = `
+      <div class="cw-sub-grid">
+        <div class="cw-sub-card">
+          <strong style="font-size:12.5px;color:var(--ink);">1. 本机 MCP 事件流（零外网）</strong>
+          <div class="mcp-cmd-pill">
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(sub.mcpUri)}</span>
+            <button type="button" class="btn btn-tinted btn-sm" style="height:21px;font-size:10.5px;" id="btn-copy-sub-mcp">复制</button>
           </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11.5px;padding-top:6px;border-top:0.5px solid var(--sep);">
-            <span><strong>可选 · 桌面/浏览器辅助代理（类 Computer Use 兜底）</strong>：仅用于无官方 OAuth API 的封闭工具，不接触密码与 2FA</span>
-            <button type="button" class="switch" id="sw-agent-rpa" role="switch" aria-checked="${state.agentAllowRpa}"></button>
-          </div>
+          <label style="display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--label-2);cursor:pointer;">
+            <input type="checkbox" id="chk-sub-audio" ${sub.includeLocalAudioPath ? 'checked' : ''}>
+            <span>允许仅向本机附带原始音频路径（默认仅推文字摘要）</span>
+          </label>
         </div>
-
-        ${state.agentStepLog.length ? `
-          <div class="cw-stepper" id="cw-agent-stepper">
-            ${state.agentStepLog.map((st) => `
-              <div class="cw-step-row">
-                <span class="cw-step-dot ${st.done ? '' : 'is-run'}">${st.done ? '✓' : '…'}</span>
-                <span>${esc(st.text)}</span>
-              </div>
-            `).join('')}
-          </div>
-        ` : ''}
-      `;
-
-      actEl.innerHTML = `
-        <button type="button" class="btn btn-default" id="cw-btn-close-foot">${state.lang === 'zh' ? '关闭' : 'Close'}</button>
-        <button type="button" class="btn btn-primary" id="btn-cw-run-agent" ${state.agentRunState === 'running' ? 'disabled' : ''}>
-          ⚡ ${state.agentRunState === 'running' ? (state.lang === 'zh' ? '连接 Agent 正在执行握手与结构扫描…' : 'Agent Pairing...') : state.agentRunState === 'done' ? (state.lang === 'zh' ? '重新执行批量校验' : 'Re-run Batch Pair') : (state.lang === 'zh' ? `启动连接 Agent（一键接入 ${state.agentSelectedApps.length} 个 App）` : `Run Connect Agent (${state.agentSelectedApps.length} apps)`)}
-        </button>
-      `;
-
-      $$('[data-cw-agent-pick]', bodyEl).forEach((b) => b.addEventListener('click', () => {
-        const id = b.dataset.cwAgentPick;
-        if (state.agentSelectedApps.includes(id)) state.agentSelectedApps = state.agentSelectedApps.filter((x) => x !== id);
-        else state.agentSelectedApps.push(id);
-        renderConnectWizard();
-      }));
-      $('#sw-agent-rpa', bodyEl)?.addEventListener('click', () => {
-        state.agentAllowRpa = !state.agentAllowRpa;
-        renderConnectWizard();
-      });
-      $('#btn-cw-run-agent', actEl)?.addEventListener('click', () => {
-        if (!state.agentSelectedApps.length) { showToast('请至少勾选 1 个目标 App'); return; }
-        state.agentRunState = 'running';
-        state.agentStepLog = [
-          { done: false, text: 'Step 1/4 · 扫描本机 App，准备注入 Local MCP (claude_desktop_config.json) 与 macOS IPC…' }
-        ];
-        renderConnectWizard();
-        setTimeout(() => {
-          state.agentStepLog = [
-            { done: true, text: 'Step 1/4 · 本机代理已完成 Claude / Cursor MCP 与 Apple IPC 注入（心跳 12 ms）' },
-            { done: false, text: 'Step 2/4 · 正在串联云端 OAuth 最小权限授权（Gmail 仅 gmail.compose 草稿权限）…' }
-          ];
-          renderConnectWizard();
-        }, 420);
-        setTimeout(() => {
-          state.agentStepLog = [
-            { done: true, text: 'Step 1/4 · 本机代理已完成 Claude / Cursor MCP 与 Apple IPC 注入（心跳 12 ms）' },
-            { done: true, text: 'Step 2/4 · 云端 OAuth 最小权限授权完成（0 越权、严禁自动发邮件）' },
-            { done: false, text: 'Step 3/4 · 执行 Schema Discovery：读取 Notion 4 个真实数据库、HubSpot Deals 与 Slack 频道…' }
-          ];
-          renderConnectWizard();
-        }, 880);
-        setTimeout(() => {
-          state.agentSelectedApps.forEach((aid) => {
-            const c = connectorById(aid);
-            if (c) c.connected = true;
-            if (aid === 'gmail') {
-              const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
-              if (gmAsset && gmAsset.nudge) activateGmailNudgeForAsset(gmAsset);
-            }
-          });
-          state.agentRunState = 'done';
-          state.agentStepLog = [
-            { done: true, text: 'Step 1/4 · 本机代理已完成 Claude / Cursor MCP 与 Apple IPC 注入（心跳 12 ms）' },
-            { done: true, text: 'Step 2/4 · 云端 OAuth 最小权限授权完成（0 越权、严禁自动发邮件）' },
-            { done: true, text: 'Step 3/4 · Schema Discovery 成功：已绑定 Notion Tasks/Roadmap/Wiki/VoC 等真实字段' },
-            { done: true, text: `Step 4/4 · 全部 ${state.agentSelectedApps.length} 个终点已点亮科技圆弧并开启 24h 静默分发！` }
-          ];
-          renderAll();
-          renderConnectWizard();
-        }, 1350);
-      });
-    } else if (mode === 'prompt') {
-      const hostName = state.promptHost === 'openclaw' ? 'OpenClaw' : state.promptHost === 'cursor' ? 'Cursor / Claude Code' : 'Claude';
-      const promptText = `你现在帮我接入本机的 Rutta Bar R1（24h 静默语音数据源）：\n1. 添加本地安全 MCP 端点：mcp://localhost:41730/rutta-r1（一次性配对码：rutta_pair_9f2a8c，5 分钟有效）\n2. 仅订阅我授权的结构化语境事件（不上传原始音频）${state.promptIncludeRoutes ? '\n3. 同时按我的工作流帮我配置 2 条默认结构化路由：\n   - 团队行动项 ➔ Notion「Tasks 待办库」(CREATE，填负责人与截止日)\n   - 口头报价承诺 ➔ Gmail 草稿箱 (CREATE DRAFT，绝不自动发送)' : ''}`;
-
-      bodyEl.innerHTML = `
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-          <div style="font-size:12px;color:var(--label-2);">选择你正在使用的 AI Agent 宿主，复制指令发给它即可反向完成配对：</div>
-          <div class="apple-seg">
-            <button type="button" class="apple-seg-btn ${state.promptHost === 'claude' ? 'is-active' : ''}" data-cw-host="claude">Claude</button>
-            <button type="button" class="apple-seg-btn ${state.promptHost === 'openclaw' ? 'is-active' : ''}" data-cw-host="openclaw">OpenClaw</button>
-            <button type="button" class="apple-seg-btn ${state.promptHost === 'cursor' ? 'is-active' : ''}" data-cw-host="cursor">Cursor</button>
-          </div>
+        <div class="cw-sub-card">
+          <strong style="font-size:12.5px;color:var(--ink);">2. Webhook 回调订阅（n8n / Zapier / 自建服务）</strong>
+          <input type="text" id="inp-sub-webhook" value="${esc(sub.webhookUrl)}" style="height:31px;padding:0 10px;border-radius:8px;border:0.5px solid var(--sep-strong);font-family:var(--mono);font-size:11px;background:#FFFFFF;">
+          <button type="button" class="btn btn-tinted btn-sm" style="align-self:flex-start;" id="btn-cw-test-webhook">⚡ 发送测试回调</button>
         </div>
-
-        <div class="cw-prompt-box" id="cw-prompt-text">${esc(promptText)}</div>
-
-        <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink);cursor:pointer;">
-          <input type="checkbox" id="chk-prompt-routes" ${state.promptIncludeRoutes ? 'checked' : ''}>
-          <span>在配对 Prompt 中顺带交代 Notion 待办 & Gmail 草稿路由规则（一步配完连接 + 分发）</span>
-        </label>
-
-        <div class="cw-radar-bar ${state.promptHandshakeState === 'paired' ? 'is-paired' : ''}" id="cw-radar-bar">
-          <div>
-            <strong>${state.promptHandshakeState === 'paired' ? `✓ 已收到 ${hostName} 反向握手回连！` : state.promptHandshakeState === 'handshaking' ? `⚡ 正在验证 ${hostName} 的本地 Token (rutta_pair_9f2a8c)…` : `◌ 本地监听端口 localhost:41730 等待 ${hostName} 回调…`}</strong>
-            <div style="font-size:11px;color:var(--label-3);margin-top:2px;">
-              ${state.promptHandshakeState === 'paired' ? 'MCP 通道延迟 12 ms · 对应路由规则已同步挂载到科技圆弧' : '把上方 Prompt 粘贴给你的 Agent 后，R1 会自动完成反向握手并点亮圆弧'}
-            </div>
-          </div>
-          <button type="button" class="btn btn-tinted btn-sm" id="btn-cw-sim-handshake">${state.promptHandshakeState === 'paired' ? '重新验证' : '⚡ 模拟 Agent 反向握手'}</button>
-        </div>
-      `;
-
-      actEl.innerHTML = `
-        <button type="button" class="btn btn-default" id="cw-btn-close-foot">关闭</button>
-        <button type="button" class="btn btn-primary" id="btn-cw-copy-prompt">📋 一键复制给 ${esc(hostName)}</button>
-      `;
-
-      $$('[data-cw-host]', bodyEl).forEach((b) => b.addEventListener('click', () => { state.promptHost = b.dataset.cwHost; renderConnectWizard(); }));
-      $('#chk-prompt-routes', bodyEl)?.addEventListener('change', (e) => { state.promptIncludeRoutes = e.target.checked; renderConnectWizard(); });
-      $('#btn-cw-copy-prompt', actEl)?.addEventListener('click', () => {
-        navigator.clipboard?.writeText(promptText).catch(() => {});
-        showToast(`已复制完整配对 Prompt，直接粘贴给 ${hostName} 即可`);
-      });
-      $('#btn-cw-sim-handshake', bodyEl)?.addEventListener('click', () => {
-        state.promptHandshakeState = 'handshaking';
-        renderConnectWizard();
-        setTimeout(() => {
-          state.promptHandshakeState = 'paired';
-          const c = connectorById('claude');
-          if (c) c.connected = true;
-          if (state.promptIncludeRoutes) {
-            const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
-            if (gmAsset && gmAsset.nudge) activateGmailNudgeForAsset(gmAsset);
-          }
-          renderAll();
-          renderConnectWizard();
-        }, 550);
-      });
-    } else if (mode === 'manual') {
-      bodyEl.innerHTML = `
-        <div style="font-size:12px;color:var(--label-2);line-height:1.5;">
-          点击任意 App 展开<strong>真实分步授权流程</strong>：清晰核对允许的最小权限与明确禁止事项，由你自己点击官方授权或随时一键撤销。
-        </div>
-        <div class="cw-manual-list">
-          ${state.connectors.map((c) => {
-            const open = state.manualExpandedApp === c.id;
-            return `
-              <div class="cw-manual-card">
-                <button type="button" class="cw-manual-head" data-manual-toggle="${c.id}">
-                  <div style="display:flex;align-items:center;gap:9px;min-width:0;">
-                    ${renderToolMark(c.id, true)}
-                    <div>
-                      <strong style="font-size:12.5px;color:var(--ink);">${esc(c.name)}</strong>
-                      <span style="font-size:11px;color:var(--label-3);margin-left:6px;">${esc(c.mode)}</span>
-                    </div>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:8px;">
-                    <span class="tag ${c.connected ? 'tag-green' : 'tag-amber'}" style="height:20px;font-size:10.5px;">${c.connected ? '● 已授权' : '◌ 待授权'}</span>
-                    <span style="color:var(--label-3);font-size:11px;">${open ? '▴' : '▾'}</span>
-                  </div>
-                </button>
-                ${open ? `
-                  <div class="cw-manual-detail">
-                    <div class="cw-scope-split">
-                      <div class="cw-scope-col is-allow">
-                        <strong>✓ 仅申请以下最小权限 (Allowed Scopes)</strong>
-                        ${(c.allowedScopes || []).map((s) => `<div>· ${esc(s)}</div>`).join('')}
-                      </div>
-                      <div class="cw-scope-col is-deny">
-                        <strong>✕ 架构级禁止事项 (Explicitly Denied)</strong>
-                        ${(c.deniedScopes || []).map((s) => `<div>· ${esc(s)}</div>`).join('')}
-                      </div>
-                    </div>
-                    <div style="font-size:11px;color:var(--label-2);">
-                      <strong>自动扫描到的可用结构 (Discovered Targets)：</strong>${(c.discoveredTargets || [c.target]).map((tg) => `<code style="margin-right:6px;background:#EEF2F6;padding:1px 5px;border-radius:4px;">${esc(tg)}</code>`).join('')}
-                    </div>
-                    <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;">
-                      <button type="button" class="btn ${c.connected ? 'btn-default' : 'btn-primary'} btn-sm" data-manual-auth="${c.id}">
-                        ${c.connected ? '撤销此 App 授权' : `🔑 Step 2 · 前往 ${esc(c.name)} 官方授权 Allow`}
-                      </button>
-                    </div>
-                  </div>
-                ` : ''}
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `;
-
-      actEl.innerHTML = `<button type="button" class="btn btn-primary" id="cw-btn-close-foot">完成并返回圆弧中枢</button>`;
-
-      $$('[data-manual-toggle]', bodyEl).forEach((b) => b.addEventListener('click', () => {
-        state.manualExpandedApp = state.manualExpandedApp === b.dataset.manualToggle ? null : b.dataset.manualToggle;
-        renderConnectWizard();
-      }));
-      $$('[data-manual-auth]', bodyEl).forEach((b) => b.addEventListener('click', () => {
-        const id = b.dataset.manualAuth;
-        const c = connectorById(id);
-        if (!c) return;
-        if (id === 'gmail' && !c.connected) {
-          const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
-          if (gmAsset && gmAsset.nudge) { activateGmailNudgeForAsset(gmAsset); renderConnectWizard(); return; }
-        }
-        c.connected = !c.connected;
-        state.playbooks.forEach((pb) => { if (pb.apps[0] === id) pb.enabled = c.connected; });
-        renderAll();
-        renderConnectWizard();
-        showToast(`${c.name} ${c.connected ? '官方授权成功，已自动拉取目标结构' : '授权已撤销'}`);
-      }));
-    } else if (mode === 'subscribe') {
-      const sub = state.subscriptions;
-      const allEvents = [
-        { id: 'voice.segment.captured', desc: '新语音切片落账' },
-        { id: 'voice.topic.stitched', desc: '跨时段自动缝合完成' },
-        { id: 'voice.decision.updated', desc: '拍板 / 改期结论变更' },
-        { id: 'voice.commitment.detected', desc: '口头承诺命中' }
-      ];
-      bodyEl.innerHTML = `
-        <div style="font-size:12px;color:var(--label-2);line-height:1.5;">
-          R1 作为你的 24h 语音数据源，支持外部 Agent、Zapier/n8n 或内部业务系统直接订阅结构化资产事件流（类似 Webhook 回调与 Local MCP Stream）。
-        </div>
-        <div class="cw-sub-grid">
-          <div class="cw-sub-card">
-            <strong style="font-size:12.5px;color:var(--ink);">1. Local MCP Event Stream（本地零外网）</strong>
-            <div class="mcp-cmd-pill">
-              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(sub.mcpUri)}</span>
-              <button type="button" class="btn btn-tinted btn-sm" style="height:21px;font-size:10.5px;" id="btn-copy-sub-mcp">复制</button>
-            </div>
-            <label style="display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--label-2);cursor:pointer;">
-              <input type="checkbox" id="chk-sub-audio" ${sub.includeLocalAudioPath ? 'checked' : ''}>
-              <span>允许仅向 localhost 附带本机音频文件路径（默认仅推结构化文本）</span>
+      </div>
+      <div>
+        <div style="font-size:11.5px;font-weight:620;color:var(--ink);margin-bottom:6px;">勾选要订阅的底层语音资产事件：</div>
+        <div class="cw-event-checks">
+          ${allEvents.map((ev) => `
+            <label class="cw-event-chk">
+              <input type="checkbox" data-sub-ev="${ev.id}" ${sub.events.includes(ev.id) ? 'checked' : ''}>
+              <span>${esc(ev.id)}</span>
+              <small style="font-family:var(--sans);color:var(--label-3);margin-left:auto;">${esc(ev.desc)}</small>
             </label>
-          </div>
-          <div class="cw-sub-card">
-            <strong style="font-size:12.5px;color:var(--ink);">2. Webhook 回调订阅（给 n8n / Zapier / 自建服务）</strong>
-            <input type="text" id="inp-sub-webhook" value="${esc(sub.webhookUrl)}" style="height:31px;padding:0 10px;border-radius:8px;border:0.5px solid var(--sep-strong);font-family:var(--mono);font-size:11px;background:#FFFFFF;">
-            <button type="button" class="btn btn-tinted btn-sm" style="align-self:flex-start;" id="btn-cw-test-webhook">⚡ 发送测试回调 Payload</button>
-          </div>
+          `).join('')}
         </div>
-        <div>
-          <div style="font-size:11.5px;font-weight:620;color:var(--ink);margin-bottom:6px;">勾选要订阅的底层语音资产事件：</div>
-          <div class="cw-event-checks">
-            ${allEvents.map((ev) => `
-              <label class="cw-event-chk">
-                <input type="checkbox" data-sub-ev="${ev.id}" ${sub.events.includes(ev.id) ? 'checked' : ''}>
-                <span>${esc(ev.id)}</span>
-                <small style="font-family:var(--sans);color:var(--label-3);margin-left:auto;">${esc(ev.desc)}</small>
-              </label>
-            `).join('')}
-          </div>
-        </div>
-        ${sub.lastTestResult ? `<div class="cw-prompt-box" id="cw-webhook-receipt">${esc(sub.lastTestResult)}</div>` : ''}
-      `;
+      </div>
+      ${sub.lastTestResult ? `<div class="cw-prompt-box" id="cw-webhook-receipt">${esc(sub.lastTestResult)}</div>` : ''}
+    `;
 
-      actEl.innerHTML = `<button type="button" class="btn btn-primary" id="cw-btn-close-foot">保存订阅配置</button>`;
+    actEl.innerHTML = `<button type="button" class="btn btn-primary" id="cw-btn-close-foot">保存并关闭</button>`;
 
-      $('#btn-copy-sub-mcp', bodyEl)?.addEventListener('click', () => {
-        navigator.clipboard?.writeText(sub.mcpUri).catch(() => {});
-        showToast('已复制 Local MCP 事件流 URI');
-      });
-      $('#chk-sub-audio', bodyEl)?.addEventListener('change', (e) => { sub.includeLocalAudioPath = e.target.checked; });
-      $('#inp-sub-webhook', bodyEl)?.addEventListener('input', (e) => { sub.webhookUrl = e.target.value; });
-      $$('[data-sub-ev]', bodyEl).forEach((chk) => chk.addEventListener('change', () => {
-        const id = chk.dataset.subEv;
-        if (chk.checked && !sub.events.includes(id)) sub.events.push(id);
-        else if (!chk.checked) sub.events = sub.events.filter((x) => x !== id);
-      }));
-      $('#btn-cw-test-webhook', bodyEl)?.addEventListener('click', () => {
-        sub.lastTestResult = `HTTP 200 OK · 38ms → POST ${sub.webhookUrl}\n{\n  "event": "${sub.events[0] || 'voice.topic.stitched'}",\n  "source_device": "Rutta Bar R1 (Midnight · 24h)",\n  "stitched_moments": ["10:15", "14:20"],\n  "raw_audio_cloud_upload": false,\n  "local_audio_ref": ${sub.includeLocalAudioPath ? '"/Users/leo/Library/Rutta/2026-12-03_1420.m4a"' : 'null'},\n  "summary": "R1 后台定调为 24h 语音数据源 + 科技圆弧分发中枢"\n}`;
-        renderConnectWizard();
-      });
-    }
-
+    $('#btn-copy-sub-mcp', bodyEl)?.addEventListener('click', () => {
+      navigator.clipboard?.writeText(sub.mcpUri).catch(() => {});
+      showToast('已复制 Local MCP 事件流地址');
+    });
+    $('#chk-sub-audio', bodyEl)?.addEventListener('change', (e) => { sub.includeLocalAudioPath = e.target.checked; });
+    $('#inp-sub-webhook', bodyEl)?.addEventListener('input', (e) => { sub.webhookUrl = e.target.value; });
+    $$('[data-sub-ev]', bodyEl).forEach((chk) => chk.addEventListener('change', () => {
+      const id = chk.dataset.subEv;
+      if (chk.checked && !sub.events.includes(id)) sub.events.push(id);
+      else if (!chk.checked) sub.events = sub.events.filter((x) => x !== id);
+    }));
+    $('#btn-cw-test-webhook', bodyEl)?.addEventListener('click', () => {
+      sub.lastTestResult = `HTTP 200 OK · 38ms → POST ${sub.webhookUrl}\n{\n  "event": "${sub.events[0] || 'voice.topic.stitched'}",\n  "source_device": "Rutta Bar R1 (Midnight · 24h)",\n  "stitched_moments": ["10:15", "14:20"],\n  "raw_audio_cloud_upload": false,\n  "local_audio_ref": ${sub.includeLocalAudioPath ? '"/Users/leo/Library/Rutta/2026-12-03_1420.m4a"' : 'null'},\n  "summary": "R1 后台定调为 24h 语音数据源 + 科技圆弧分发中枢"\n}`;
+      renderConnectWizard();
+    });
     $('#cw-btn-close-foot', actEl)?.addEventListener('click', () => { modal.hidden = true; });
   }
 
@@ -3122,16 +3128,14 @@
       state.hubInspectorMode = 'live';
     } else if (shotId === 'shotConnectWizard') {
       state.currentAccountId = 'leo';
-      state.activeTab = 'hub';
-      renderAll();
-      openConnectWizard('agent');
-      return;
+      state.activeTab = 'apps';
+      state.appsConnectWay = 'agent';
     } else if (shotId === 'shotNotionCrud') {
       state.currentAccountId = 'leo';
       state.activeTab = 'hub';
       state.selectedHubApp = 'notion';
       state.hubInspectorMode = 'routes';
-      state.ruleCompilerInput = '以后我和 Maya 聊到的客户吐槽，写进 Notion「用户原声库」并标出客户名与紧迫度';
+      state.ruleCompilerInput = '以后我和同事聊到的客户吐槽，不要进待办，直接记进 Notion「用户原声库」并标出紧急度';
       state.compiledRuleDraft = compileNaturalRule(state.ruleCompilerInput);
     } else if (shotId === 'shotHubNudge') {
       state.currentAccountId = 'leo';
@@ -3189,6 +3193,7 @@
     const root = $('#view-container');
     if (!root) return;
     if (state.activeTab === 'hub') renderHubView(root);
+    else if (state.activeTab === 'apps') renderAppsView(root);
     else if (state.activeTab === 'assets') renderAssetsView(root);
     else if (state.activeTab === 'my-r1') renderMyR1View(root);
     else if (state.activeTab === 'overview' && isAdmin()) renderOverviewView(root);

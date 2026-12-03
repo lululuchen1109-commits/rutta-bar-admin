@@ -25,6 +25,7 @@ window.RUTTA_I18N = {
 
     grpWork: '个人与工作流',
     navHub: '分发中枢',
+    navApps: '连接与配方',
     navAssets: '24h 语音时间轴',
     navMyR1: '我的 R1 与声纹',
     grpAdmin: '团队管道治理',
@@ -88,6 +89,7 @@ window.RUTTA_I18N = {
 
     grpWork: 'Voice & Flow',
     navHub: 'Live Flow Hub',
+    navApps: 'Connect & Rules',
     navAssets: '24h Voice Timeline',
     navMyR1: 'My R1 & Voice',
     grpAdmin: 'Team Governance',
@@ -150,8 +152,9 @@ window.createInitialRuttaState = function () {
     connectingAppId: null,
     timelineDay: 'today', // 'today' | 'week'
 
-    // V17: 3-Channel Connection Wizard + Event Subscriptions + Natural-Language Rule Compiler
-    connectWizardMode: 'agent', // 'agent' | 'prompt' | 'manual' | 'subscribe'
+    // V18: Dedicated Connect & Rules page mode ('agent' | 'prompt' | 'manual') + Developer Subscribe Drawer
+    appsConnectWay: 'agent',
+    connectWizardMode: 'subscribe',
     agentSelectedApps: ['claude', 'gmail', 'notion', 'hubspot', 'apple'],
     agentAllowRpa: false,
     agentRunState: 'idle', // 'idle' | 'running' | 'done'
@@ -448,57 +451,57 @@ window.createInitialRuttaState = function () {
       {
         id: 'claude', name: 'Claude', mark: 'C', cls: 'tm-claude', kind: 'AI Agent · MCP & Projects',
         connected: true, authChannel: 'local-mcp', target: 'Project · R1 Product Core', mode: 'MCP + Memory Push', scope: 'personal',
-        allowedScopes: ['本地 MCP 写入 claude_desktop_config.json', '仅推送经你授权的 Project 语境摘要'],
-        deniedScopes: ['绝不读取你与其他 Project 的历史对话', '绝不上传原始音频用于模型训练'],
+        allowedScopes: ['仅同步你授权的项目讨论摘要，方便回去免前情续聊', '本机自动连入 Claude 桌面版，无需手动配置'],
+        deniedScopes: ['绝不读取你与其他项目的历史聊天', '绝不上传原始录音用于模型训练'],
         discoveredTargets: ['Project · R1 Product Core', 'Project · Q4 Growth', 'Personal Memory']
       },
       {
         id: 'chatgpt', name: 'ChatGPT', mark: 'G', cls: 'tm-chatgpt', kind: 'AI Agent · Memory & Apps',
         connected: true, authChannel: 'oauth', target: 'Personal & Team Projects', mode: 'Connector Sync', scope: 'personal',
-        allowedScopes: ['写入授权的 ChatGPT Project 上下文', '读取可用 Project 列表用于路由映射'],
-        deniedScopes: ['禁止访问临时私密聊天记录', '禁止用于 OpenAI 模型训练'],
+        allowedScopes: ['仅同步你指定的项目上下文摘要', '自动识别可用的 ChatGPT 项目空间'],
+        deniedScopes: ['绝不读取你的临时私密对话', '绝不用于模型训练'],
         discoveredTargets: ['Personal Projects', 'Northstar Team Space']
       },
       {
         id: 'gmail', name: 'Gmail', mark: 'M', cls: 'tm-gmail', kind: 'Google Workspace',
         connected: false, authChannel: 'oauth', target: 'Drafts Only (Zero Auto-Send)', mode: 'OAuth Drafts', scope: 'personal',
-        allowedScopes: ['gmail.compose（仅限创建邮件草稿）', 'contacts.readonly（补全收件人邮箱）'],
-        deniedScopes: ['严禁自动发送邮件（无 mail.send 权限）', '严禁删除或阅读无关私密信件'],
+        allowedScopes: ['仅允许在草稿箱帮你写好邮件草稿', '按通讯录自动补全收件人邮箱'],
+        deniedScopes: ['绝不自动替你发送邮件（无发信权限）', '绝不删除或读取其他无关信件'],
         discoveredTargets: ['Drafts 草稿箱（人工确认发送）', 'Label: R1 Follow-ups']
       },
       {
         id: 'gcal', name: 'Google Calendar', mark: '31', cls: 'tm-gcal', kind: 'Google Workspace',
         connected: false, authChannel: 'oauth', target: 'Primary Calendar Holds', mode: 'OAuth Events', scope: 'personal',
-        allowedScopes: ['calendar.freebusy（查询下周空档）', 'calendar.events（创建待确认预占日程）'],
-        deniedScopes: ['禁止修改或取消你已确认的会议', '禁止向外部自动发邀请（需你一键确认）'],
+        allowedScopes: ['仅查看空闲时间并帮你预占待确认日程', '自动填入对话中提到的参会同事'],
+        deniedScopes: ['绝不改动或取消你已确认的会议', '绝不未经你确认向外发日程邀请'],
         discoveredTargets: ['Primary Calendar（默认日历）', 'Northstar Team Sync']
       },
       {
         id: 'notion', name: 'Notion', mark: 'N', cls: 'tm-notion', kind: 'Team Docs & To-Dos',
         connected: true, authChannel: 'oauth', target: 'Northstar · Decisions & Q4', mode: 'Schema CRUD Sync', scope: 'team',
-        allowedScopes: ['读取已勾选 Database 的真实字段 Schema', '对指定表执行 Create / Query / Update / Append'],
-        deniedScopes: ['无法访问未勾选的私人 Notion 页面', '禁止执行 Delete 删除页面操作'],
+        allowedScopes: ['只向你勾选的待办库、排期表与决策页写入或更新日期', '自动适配你的真实表头字段，不乱倒纯文本'],
+        deniedScopes: ['绝不触碰未勾选的个人私密页面', '绝不执行任何删除页面操作'],
         discoveredTargets: ['Tasks 团队待办库 (DB)', 'Q4 Roadmap 排期表 (DB)', 'Wiki · 产品定位与决策 (Page)', '用户原声库 VoC (DB)']
       },
       {
         id: 'slack', name: 'Slack', mark: '#', cls: 'tm-slack', kind: 'Team Office',
         connected: true, authChannel: 'oauth', target: '#product, #deals-war-room', mode: 'Channel Cards', scope: 'team',
-        allowedScopes: ['chat:write（仅向指定公开频道发结构化卡片）', 'channels:read（列出可选目标频道）'],
-        deniedScopes: ['绝不监听或拉取你的私人 DM 聊天', '禁止 @channel 全员打扰'],
+        allowedScopes: ['仅向你指定的公开频道发送精简同步卡片', '列出可选的目标协作频道'],
+        deniedScopes: ['绝不监听或读取你的私聊消息', '绝不 @channel 全员打扰'],
         discoveredTargets: ['#product', '#deals-war-room', '#engineering-r1', '#customer-feedback']
       },
       {
         id: 'hubspot', name: 'HubSpot', mark: 'H', cls: 'tm-hubspot', kind: 'SMB CRM',
         connected: true, authChannel: 'oauth', target: 'Deals · Timeline Notes', mode: 'CRM Search & Upsert', scope: 'team',
-        allowedScopes: ['crm.objects.deals.read（按客户名匹配现有商机）', 'crm.objects.notes.write（写入复盘 Note 与 Next Step）'],
-        deniedScopes: ['禁止修改合同金额或删除商机记录', '成员私密底价讨论绝不外发至 CRM'],
+        allowedScopes: ['按客户名自动匹配对应商机，写入复盘备注与下一步动作', '保留桌边真实卡点，省去会后手填 CRM'],
+        deniedScopes: ['绝不修改合同金额或删除商机', '成员私密底价讨论绝不外发至 CRM'],
         discoveredTargets: ['Deals · Timeline Notes', 'Deals · Next Step 字段更新', 'Contacts · Call Log']
       },
       {
         id: 'apple', name: 'Apple Notes & Reminders', mark: '', cls: 'tm-apple', kind: 'macOS Native (Local)',
         connected: true, authChannel: 'local-ipc', target: 'iCloud Local Vault', mode: 'macOS IPC 0ms', scope: 'personal',
-        allowedScopes: ['macOS EventKit（本机创建提醒事项）', 'macOS Notes Automation（写入个人灵感文件夹）'],
-        deniedScopes: ['数据 100% 不经过云端服务器', '团队管理员与任何成员永远不可见'],
+        allowedScopes: ['直接在本机创建提醒事项或记进个人备忘录', '自动区分带时间的提醒与零散灵感'],
+        deniedScopes: ['全程 100% 不经过云端服务器', '团队管理员与其他同事永远不可见'],
         discoveredTargets: ['Reminders · 今日行动', 'Notes · R1 24h 灵感收件箱', 'Notes · 产品随记']
       },
       {
