@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rutta Bar R1 · 24h 语音数据源与工作流分发控制台</title>
   <link rel="icon" type="image/svg+xml" href="assets/monogram.svg">
-  <link rel="stylesheet" href="styles.css?v=19">
+  <link rel="stylesheet" href="styles.css?v=20">
 </head>
 <body class="has-menubar">
   <!-- Authentic macOS Top Menu Bar (Primary Lightweight 24h Ambient Entry) -->
@@ -122,19 +122,25 @@
       <!-- Floating R1 Quick Control Popover -->
       <div class="hw-quick-popover" id="hw-quick-popover" hidden></div>
 
-      <!-- macOS Sheet: In-Place Before -> After Playbook Visual Effect Preview -->
+      <!-- macOS Sheet: V20 High-Craft Animated Real-App Effect Preview Stage -->
       <div class="sheet-overlay" id="playbook-preview-modal" hidden>
-        <div class="sheet-dialog" style="width:660px;max-width:94vw;" role="dialog" aria-modal="true" aria-labelledby="pbp-title">
+        <div class="sheet-dialog live-demo-dialog" role="dialog" aria-modal="true" aria-labelledby="pbp-title">
           <div class="sheet-top">
-            <div>
-              <h2 id="pbp-title">场景效果预览</h2>
-              <p id="pbp-sub">看看开启这个场景后，你说的话会自动变成终点 App 里的什么样子。</p>
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+              <div id="pbp-app-icon"></div>
+              <div style="min-width:0;">
+                <h2 id="pbp-title">真实工作流动态效果</h2>
+                <p id="pbp-sub">看看你在真实工作里说完一句话后，目标 App 中实际生成的界面效果。</p>
+              </div>
             </div>
-            <button type="button" class="btn-icon" id="pbp-close" aria-label="Close">
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
-            </button>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button type="button" class="btn btn-default btn-sm" id="pbp-replay">↻ 重播动效</button>
+              <button type="button" class="btn-icon" id="pbp-close" aria-label="Close">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+              </button>
+            </div>
           </div>
-          <div class="sheet-content" id="pbp-body" style="display:flex;flex-direction:column;gap:14px;"></div>
+          <div class="sheet-content live-demo-body" id="pbp-body"></div>
           <div class="sheet-actions" id="pbp-actions"></div>
         </div>
       </div>
@@ -335,7 +341,7 @@
 
   <div class="toast-layer" id="toast-stack" aria-live="polite"></div>
 
-  <script src="data.js?v=19"></script>
-  <script src="app.js?v=19"></script>
+  <script src="data.js?v=20"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>

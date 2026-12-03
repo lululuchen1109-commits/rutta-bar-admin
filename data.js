@@ -25,7 +25,7 @@ window.RUTTA_I18N = {
 
     grpWork: '个人与工作流',
     navHub: '分发中枢',
-    navApps: '连接与配方',
+    navApps: 'App 与工作流',
     navAssets: '24h 语音时间轴',
     navMyR1: '我的 R1 与声纹',
     grpAdmin: '团队管道治理',
@@ -152,8 +152,9 @@ window.createInitialRuttaState = function () {
     connectingAppId: null,
     timelineDay: 'today', // 'today' | 'week'
 
-    // V18: Dedicated Connect & Rules page mode ('agent' | 'prompt' | 'manual') + Developer Subscribe Drawer
-    appsConnectWay: 'agent',
+    // V20: Unified App & Workflow Studio mode ('manual' default shows all Apps + nested workflows; 'agent' & 'prompt' expand batch/OpenClaw connectors cleanly!)
+    appsConnectWay: 'manual',
+    pendingUnlockAppId: null,
     connectWizardMode: 'subscribe',
     agentSelectedApps: ['claude', 'gmail', 'notion', 'hubspot', 'apple'],
     agentAllowRpa: false,
@@ -653,16 +654,16 @@ window.createInitialRuttaState = function () {
           target: 'mcp://localhost:41730/rutta-r1',
           targetOpts: ['mcp://localhost:41730/rutta-r1'],
           fields: ['12 ms 本机低延迟检索', '仅返回本人可见的结构化资产'],
-          samplePreview: { zh: 'Claude 调用 tool `rutta.get_recent_context(topic="后台定位")` ➔ 12ms 返回结构化结论', en: 'MCP tool call returns structured context in 12ms' }
+          samplePreview: { zh: '在 Claude 里随口问“刚才和 Maya 聊了啥”，12ms 自动带出原话与结论', en: 'Ask Claude about recent talks — pulls exact context in 12ms' }
         }
       ],
       gmail: [
         {
           id: 'rt-gmail-draft',
-          enabled: true,
+          enabled: false,
           op: 'CREATE DRAFT',
           opCls: 'op-create',
-          name: { zh: '口头承诺发邮件 ➔ 仅写入草稿箱', en: 'Verbal Promise ➔ Gmail Draft Only' },
+          name: { zh: '客户口头报价承诺 ➔ 拟好 Gmail 草稿（绝不代发）', en: 'Verbal Quote ➔ Gmail Draft Only' },
           trigger: { zh: '说出“今晚发报价给 XX / 晚点回你邮件”', en: 'Saying "I will email you the quote"' },
           target: 'Drafts 草稿箱（人工确认发送）',
           targetOpts: ['Drafts 草稿箱（人工确认发送）', 'Label: R1 Follow-ups'],
@@ -671,10 +672,10 @@ window.createInitialRuttaState = function () {
         },
         {
           id: 'rt-gcal-hold',
-          enabled: true,
+          enabled: false,
           op: 'INSERT HOLD',
           opCls: 'op-append',
-          name: { zh: '口头约时间 ➔ 预占日历空档', en: 'Verbal Time ➔ Calendar Hold' },
+          name: { zh: '顺口约下周对齐 ➔ Google Calendar 自动预占空档', en: 'Verbal Time ➔ Calendar Hold' },
           trigger: { zh: '提到“下周二拉上 Alex 对齐一下”', en: 'Mentioning a meeting slot & guests' },
           target: 'Primary Calendar（默认日历）',
           targetOpts: ['Primary Calendar（默认日历）', 'Northstar Team Sync'],

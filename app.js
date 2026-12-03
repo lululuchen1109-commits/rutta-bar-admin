@@ -296,6 +296,7 @@
     const gc = connectorById('gcal');
     if (gm) gm.connected = true;
     if (gc) gc.connected = true;
+    (state.appRoutes?.gmail || []).forEach((rt) => { rt.enabled = true; });
 
     asset.nudge = null;
     asset.deliveries = [
@@ -964,30 +965,37 @@
 
     let inspectorBody = '';
     if (state.hubInspectorMode === 'routes') {
+      const appConn = connectorById(focusNode.id);
+      const isAppConnected = Boolean(appConn?.connected);
       inspectorBody = `
         <div class="oi-head">
           <div style="display:flex;align-items:center;gap:8px;min-width:0;">
             ${renderToolMark(focusNode.id)}
             <div style="min-width:0;">
-              <strong style="display:block;font-size:13px;color:#FFFFFF;">${esc(focusNode.name)} · ${state.lang === 'zh' ? '怎么帮你记' : 'How R1 Writes'}</strong>
-              <small style="display:block;font-size:10.5px;color:rgba(255,255,255,0.58);">${state.lang === 'zh' ? '直接落进对应的表或文档，不堆砌杂乱文字' : 'Writes cleanly into your real structure'}</small>
+              <strong style="display:block;font-size:13px;color:#FFFFFF;">${esc(focusNode.name)} · ${state.lang === 'zh' ? '预置工作流' : 'Workflows'}</strong>
+              <small style="display:block;font-size:10.5px;color:${isAppConnected ? 'rgba(255,255,255,0.58)' : '#FCD34D'};">${isAppConnected ? '点击 ▶ 可观看真实 App 界面动态效果' : '🔒 需先连接此 App 才可开启以下工作流'}</small>
             </div>
           </div>
           ${oiModeToggleHTML}
         </div>
         <div class="oi-route-list">
           ${focusRoutes.map((rt) => `
-            <div class="oi-route-card ${rt.enabled ? '' : 'is-off'}">
+            <div class="oi-route-card ${rt.enabled && isAppConnected ? '' : 'is-off'}">
               <div class="oi-route-top">
                 <div class="oi-route-title">
                   <span class="op-badge ${rt.opCls}">${esc(humanOpLabel(rt.op))}</span>
                   <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(pick(rt.name))}</span>
                 </div>
-                <button type="button" class="switch" style="transform:scale(0.84);" data-toggle-route="${focusNode.id}:${rt.id}" role="switch" aria-checked="${rt.enabled}"></button>
+                <div style="display:flex;align-items:center;gap:5px;">
+                  <button type="button" class="oi-btn-ghost" style="height:21px;padding:0 7px;font-size:10px;color:#7EF2FC;" data-live-demo="${focusNode.id}:${rt.id}">▶ 动效</button>
+                  ${isAppConnected
+                    ? `<button type="button" class="switch" style="transform:scale(0.82);" data-toggle-route="${focusNode.id}:${rt.id}" role="switch" aria-checked="${rt.enabled}"></button>`
+                    : `<span style="font-size:10px;color:#FCD34D;white-space:nowrap;">🔒 待连</span>`}
+                </div>
               </div>
               <div class="oi-target-row">
                 <span style="font-size:10.5px;color:rgba(255,255,255,0.55);flex-shrink:0;">${state.lang === 'zh' ? '发到' : 'To'}</span>
-                <select class="oi-target-select" data-route-target="${focusNode.id}:${rt.id}">
+                <select class="oi-target-select" data-route-target="${focusNode.id}:${rt.id}" ${isAppConnected ? '' : 'disabled'}>
                   ${(rt.targetOpts || [rt.target]).map((opt) => `<option value="${esc(opt)}" ${opt === rt.target ? 'selected' : ''}>${esc(opt)}</option>`).join('')}
                 </select>
               </div>
@@ -995,8 +1003,10 @@
           `).join('')}
         </div>
         <div style="display:flex;align-items:center;gap:7px;margin-top:auto;">
-          <button type="button" class="oi-btn-glow" style="flex:1;" id="btn-oi-focus-compiler">✨ ${state.lang === 'zh' ? '告诉 R1 新增一条去向' : '+ Tell R1 a New Rule'}</button>
-          <button type="button" class="oi-btn-ghost" data-go-apps="manual" data-cw-app="${focusNode.id}">${state.lang === 'zh' ? '管理授权' : 'Auth'}</button>
+          ${isAppConnected
+            ? `<button type="button" class="oi-btn-glow" style="flex:1;" id="btn-oi-focus-compiler">✨ 告诉 R1 新增一条去向</button>
+               <button type="button" class="oi-btn-ghost" data-go-apps="manual" data-cw-app="${focusNode.id}">管理授权</button>`
+            : `<button type="button" class="oi-btn-glow oi-btn-amber" style="flex:1;" data-go-apps="manual" data-cw-app="${focusNode.id}">⚡ 先去连接 ${esc(focusNode.name)} 解锁 →</button>`}
         </div>
       `;
     } else if (isFocusGmailNudge) {
@@ -1192,11 +1202,19 @@
                         </div>
                       </div>
                       <div class="wc-footer">
-                        <span style="font-size:11.5px;color:#047857;">🔒 ${esc(draft.safetyText)}</span>
-                        <div style="display:flex;align-items:center;gap:8px;">
-                          <button type="button" class="btn btn-default btn-sm" id="btn-discard-compiled">不用了</button>
-                          <button type="button" class="btn btn-primary btn-sm" id="btn-mount-compiled-rule">✓ 就这样，帮我开启自动分发</button>
-                        </div>
+                        ${connectorById(draft.appId)?.connected
+                          ? `<span style="font-size:11.5px;color:#047857;">🔒 ${esc(draft.safetyText)}</span>
+                             <div style="display:flex;align-items:center;gap:8px;">
+                               <button type="button" class="btn btn-default btn-sm" data-live-demo="${draft.appId}:">▶ 看真实界面动效</button>
+                               <button type="button" class="btn btn-default btn-sm" id="btn-discard-compiled">不用了</button>
+                               <button type="button" class="btn btn-primary btn-sm" id="btn-mount-compiled-rule">✓ 就这样，帮我开启自动分发</button>
+                             </div>`
+                          : `<span style="font-size:11.5px;color:#B45309;">○ 你尚未连接 ${esc(draft.appName)}，先花 10 秒连上后此规则自动生效</span>
+                             <div style="display:flex;align-items:center;gap:8px;">
+                               <button type="button" class="btn btn-default btn-sm" data-live-demo="${draft.appId}:">▶ 看真实界面动效</button>
+                               <button type="button" class="btn btn-default btn-sm" id="btn-discard-compiled">不用了</button>
+                               <button type="button" class="btn btn-primary btn-sm" id="btn-connect-then-mount">⚡ 先去连接 ${esc(draft.appName)} 并开启 →</button>
+                             </div>`}
                       </div>
                     </div>
                   </div>
@@ -1264,6 +1282,19 @@
       state.compiledRuleDraft = null;
       renderView();
     });
+    $('#btn-connect-then-mount', root)?.addEventListener('click', () => {
+      const d = state.compiledRuleDraft;
+      if (!d) return;
+      state.pendingUnlockAppId = d.appId;
+      state.appsConnectWay = 'manual';
+      state.activeTab = 'apps';
+      renderAll();
+      showToast(`先在「我的 App 与工作流」连上 ${d.appName}，连好后该规则自动生效`);
+    });
+    $$('[data-live-demo]', root).forEach((b) => b.addEventListener('click', () => {
+      const [aid, rtId] = b.dataset.liveDemo.split(':');
+      openWorkflowLivePreview(aid, rtId || null);
+    }));
     $('#btn-mount-compiled-rule', root)?.addEventListener('click', () => {
       const d = state.compiledRuleDraft;
       if (!d) return;
@@ -1351,10 +1382,10 @@
    * VIEW 2 (DEDICATED SPACIOUS PAGE!): 连接与配方 — ALL 3 WAYS TO CONNECT + PLAYBOOKS
    * ===================================================================== */
   function renderAppsView(root) {
-    const way = state.appsConnectWay || 'agent';
+    const way = state.appsConnectWay || 'manual';
     const isLeo = state.currentAccountId === 'leo';
     const mainAppPool = isLeo ? ['claude', 'gmail', 'notion', 'hubspot', 'slack', 'apple'] : ['claude', 'gmail', 'notion', 'hubspot', 'slack', 'cursor'];
-    const filteredPbs = state.playbooks.filter((p) => state.playbookScopeFilter === 'all' || p.scope === state.playbookScopeFilter);
+    const connectedCount = mainAppPool.filter((id) => connectorById(id)?.connected).length;
 
     let stageHTML = '';
     if (way === 'agent') {
@@ -1456,64 +1487,84 @@
           </div>
         </section>
       `;
-    } else {
-      stageHTML = `
-        <section class="way-stage-card" id="way-stage-manual">
-          <div class="way-stage-head">
-            <div>
-              <h3>逐个查看权限边界，按需自己点授权</h3>
-              <p>每个 App 都会清楚写明「只会做什么」和「绝不做什么」，连上后随时可以调目标表或一键断开。</p>
-            </div>
-          </div>
+    }
 
-          <div class="manual-app-grid">
-            ${mainAppPool.map((aid) => {
-              const c = connectorById(aid);
-              const routes = (state.appRoutes && state.appRoutes[aid]) || [];
-              return `
-                <article class="manual-app-card ${c.connected ? 'is-connected' : ''}">
-                  <div class="mac-top">
-                    <div style="display:flex;align-items:center;gap:10px;">
+    const appStudioHTML = `
+      <div>
+        <div class="apple-section-label">
+          <span>${state.lang === 'zh' ? '我的 App 与内置工作流 · 第 1 步先连上 App，第 2 步直接解锁并开启它里面的真实业务工作流' : 'My Apps & Built-In Workflows (Connect App First -> Unlock Workflows)'}</span>
+          <span class="tag tag-teal" style="height:21px;font-size:11px;">已连接 ${connectedCount} / ${mainAppPool.length} 个 App</span>
+        </div>
+
+        <section class="app-studio-grid" id="app-studio-grid">
+          ${mainAppPool.map((aid) => {
+            const c = connectorById(aid);
+            const routes = (state.appRoutes && state.appRoutes[aid]) || [];
+            const isConn = Boolean(c.connected);
+            const activeCount = isConn ? routes.filter((r) => r.enabled).length : 0;
+            const highlightPending = state.pendingUnlockAppId === aid && !isConn;
+            return `
+              <article class="app-studio-card ${isConn ? '' : 'is-unconnected'}" data-app-card="${aid}" style="${highlightPending ? 'box-shadow:0 0 0 2px #F59E0B, 0 12px 28px rgba(245,158,11,0.16);' : ''}">
+                <div class="asc-step1">
+                  <div class="asc-head">
+                    <div style="display:flex;align-items:center;gap:10px;min-width:0;">
                       ${renderToolMark(aid)}
-                      <div>
-                        <strong style="display:block;font-size:14px;color:var(--ink);">${esc(c.name)}</strong>
-                        <span class="tag ${c.connected ? 'tag-green' : 'tag-amber'}" style="height:19px;font-size:10px;margin-top:2px;">${c.connected ? '● 已连接' : '◌ 尚未连接'}</span>
+                      <div style="min-width:0;">
+                        <div style="display:flex;align-items:center;gap:7px;">
+                          <strong style="font-size:14.5px;color:var(--ink);">${esc(aid === 'gmail' ? 'Gmail & Google Calendar' : c.name)}</strong>
+                          <span class="tag ${isConn ? 'tag-green' : 'tag-amber'}" style="height:19px;font-size:10px;">${isConn ? '● 已连接' : '○ 尚未连接'}</span>
+                        </div>
+                        <small style="display:block;font-size:11px;color:var(--label-3);margin-top:1px;">${isConn ? '第 1 步已完成 · 可随时调节下方工作流' : `第 1 步：先授权连接，即可解锁下方 ${routes.length} 条真实工作流`}</small>
                       </div>
                     </div>
-                    <button type="button" class="btn ${c.connected ? 'btn-default' : 'btn-primary'} btn-sm" data-manual-auth="${aid}">
-                      ${c.connected ? '断开授权' : '一键授权'}
+                    <button type="button" class="btn ${isConn ? 'btn-default' : 'btn-primary'} btn-sm" data-manual-auth="${aid}">
+                      ${isConn ? '断开授权' : '⚡ 一键连接'}
                     </button>
                   </div>
 
-                  <div class="mac-routes">
-                    ${routes.slice(0, 2).map((rt) => `
-                      <div class="mac-route-pill">
-                        <span style="display:flex;align-items:center;gap:6px;min-width:0;">
-                          <span class="op-badge op-badge-light ${rt.opCls}">${esc(humanOpLabel(rt.op))}</span>
-                          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(pick(rt.name))}</span>
-                        </span>
-                        <button type="button" class="switch" style="transform:scale(0.84);" data-apps-toggle-rt="${aid}:${rt.id}" role="switch" aria-checked="${rt.enabled}"></button>
-                      </div>
-                    `).join('')}
+                  <div class="asc-trust-line">
+                    <span class="asc-trust-allow">✓ 只会做：${esc((c.allowedScopes || [])[0] || c.mode)}</span>
+                    <span class="asc-trust-deny">✕ 绝不做：${esc((c.deniedScopes || [])[0] || '绝不读取无关私密数据')}</span>
+                  </div>
+                </div>
+
+                <div class="asc-step2">
+                  <div class="asc-step2-kicker ${isConn ? '' : 'is-locked'}">
+                    <span>${isConn ? `第 2 步 · 预置业务工作流（已启用 ${activeCount}/${routes.length} 条）` : `🔒 第 2 步 · 需先连上 ${aid === 'gmail' ? 'Gmail & 日历' : c.name} 才可开启（可先看动效预览）`}</span>
                   </div>
 
-                  <div class="mac-trust-row">
-                    <div>✓ 只会做：${esc((c.allowedScopes || [])[0] || c.mode)}</div>
-                    <div class="mac-trust-deny">✕ 绝不做：${esc((c.deniedScopes || [])[0] || '绝不读取无关私密数据')}</div>
-                  </div>
-                </article>
-              `;
-            }).join('')}
-          </div>
+                  ${routes.map((rt) => `
+                    <div class="asc-wf-row ${isConn ? '' : 'is-locked'}">
+                      <div class="asc-wf-top">
+                        <div class="asc-wf-name">
+                          <span class="op-badge op-badge-light ${rt.opCls}">${esc(humanOpLabel(rt.op))}</span>
+                          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(pick(rt.name))}</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                          ${isConn
+                            ? `<button type="button" class="switch" style="transform:scale(0.86);" data-apps-toggle-rt="${aid}:${rt.id}" role="switch" aria-checked="${rt.enabled}"></button>`
+                            : `<span class="asc-lock-chip">🔒 先连 App</span>`}
+                        </div>
+                      </div>
+                      <div class="asc-wf-mini-preview">
+                        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">实际效果：${esc(pick(rt.samplePreview))}</span>
+                        <button type="button" class="asc-wf-demo-btn" data-wf-demo="${aid}:${rt.id}">▶ 看动态效果</button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </article>
+            `;
+          }).join('')}
         </section>
-      `;
-    }
+      </div>
+    `;
 
     root.innerHTML = `
       <header class="pane-bar">
         <div class="pb-title">
           <span>${esc(t('navApps'))}</span>
-          <span class="pb-meta">${state.lang === 'zh' ? '3 种简单连接方式任选 · 连上一次，24h 静默流转' : 'Pick your easiest way to connect · Set once, flow 24h'}</span>
+          <span class="pb-meta">${state.lang === 'zh' ? '先连上 App，再直接开启它内置的真实业务工作流 · 点任意条目可看高保真动态效果' : 'Connect each App first, then unlock its real workflows & watch live animated previews'}</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
           <button type="button" class="btn btn-ghost btn-sm" id="btn-open-dev-subscribe">📡 ${state.lang === 'zh' ? '开发者：事件流订阅' : 'Developers: Webhooks & MCP'}</button>
@@ -1523,15 +1574,14 @@
 
       <div class="scroll-y">
         <div class="page-wrap" style="gap:18px;">
-          <!-- 3 LARGE TACTILE CONNECTION-WAY CARDS (IMPOSSIBLE TO MISS!) -->
           <section class="way-selector-grid">
             <button type="button" class="way-card ${way === 'agent' ? 'is-active' : ''}" data-pick-way="agent">
               <div class="way-card-top">
-                <span class="way-num">方式 1 · 推荐</span>
-                <span style="font-size:11px;opacity:0.78;">最省事</span>
+                <span class="way-num">方式 1 · 批量省事</span>
+                <span style="font-size:11px;opacity:0.78;">自动代连</span>
               </div>
               <h3>一键自动帮我连</h3>
-              <p>勾好你常用的 App，Rutta 助理一步步帮你全部连好，自动认出你的 Notion 表和频道。</p>
+              <p>批量勾好常用 App，Rutta 助理一步步帮你全连好并自动解锁下方所有工作流。</p>
             </button>
 
             <button type="button" class="way-card ${way === 'prompt' ? 'is-active' : ''}" data-pick-way="prompt">
@@ -1540,7 +1590,7 @@
                 <span style="font-size:11px;opacity:0.78;">AI 玩家最爱</span>
               </div>
               <h3>发给 Claude 或 OpenClaw 连</h3>
-              <p>复制一句话发给你的 AI，让它自己把 R1 接进来，顺便把日常分发规则也设好。</p>
+              <p>复制一句话发给你的 AI，让它自己把 R1 接进来，顺便把工作流也帮你打开。</p>
             </button>
 
             <button type="button" class="way-card ${way === 'manual' ? 'is-active' : ''}" data-pick-way="manual">
@@ -1548,51 +1598,13 @@
                 <span class="way-num">方式 3 · 逐个可控</span>
                 <span style="font-size:11px;opacity:0.78;">最透明</span>
               </div>
-              <h3>我自己一个个授权</h3>
-              <p>每个工具清清楚楚看到「只会做什么 / 绝不做什么」，按需要逐个点授权或随时关掉。</p>
+              <h3>逐个 App 授权与管理工作流</h3>
+              <p>在下方每个 App 卡片里单独看清权限、逐个授权，并随时查看真实工作流动态效果。</p>
             </button>
           </section>
 
-          <!-- ONE SPACIOUS FOCUSED CONNECTION WORKSPACE AT A TIME -->
           ${stageHTML}
-
-          <!-- CALM READY-TO-USE BENCHMARK SCENARIOS -->
-          <div>
-            <div class="apple-section-label">
-              <span>${state.lang === 'zh' ? '热门现成场景（点开即用，不想自己配规则直接选这里）' : 'Popular Ready-to-Use Templates'}</span>
-              <div class="apple-seg">
-                ${[
-                  { k: 'all', zh: '全部 (6)', en: 'All' },
-                  { k: 'personal', zh: '个人私密', en: 'Personal' },
-                  { k: 'team', zh: '团队协作', en: 'Team' }
-                ].map((f) => `<button type="button" class="apple-seg-btn ${state.playbookScopeFilter === f.k ? 'is-active' : ''}" data-pb-scope="${f.k}">${state.lang === 'zh' ? f.zh : f.en}</button>`).join('')}
-              </div>
-            </div>
-            <section class="playbook-grid-3">
-              ${filteredPbs.map((pb) => {
-                const relatedAsset = visibleAssetsForCurrentUser().find((a) => a.playbookId === pb.id);
-                return `
-                  <article class="playbook-card ${pb.enabled ? 'is-on' : ''}">
-                    <div class="pc-top">
-                      <div style="min-width:0;">
-                        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-                          <span class="pc-apps">${pb.apps.slice(0, 3).map((aid) => renderToolMark(aid, true)).join('')}</span>
-                          <span class="tag ${pb.scope === 'personal' ? 'tag-neutral' : 'tag-teal'}" style="height:19px;font-size:10px;">${pb.scope === 'personal' ? '🔒 私密' : '团队'}</span>
-                        </div>
-                        <h3 class="pc-title">${esc(pick(pb.title))}</h3>
-                      </div>
-                      <button type="button" class="switch" data-toggle-pb="${pb.id}" role="switch" aria-checked="${pb.enabled}"></button>
-                    </div>
-                    <div style="font-size:12px;color:var(--label-2);line-height:1.5;">${esc(pick(pb.action))}</div>
-                    <div class="pc-foot" style="padding-top:7px;">
-                      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(pick(pb.lastTriggered))}</span>
-                      <button type="button" class="btn btn-tinted btn-sm" style="height:24px;font-size:11.5px;" data-pb-preview="${pb.id}">${state.lang === 'zh' ? '预览效果' : 'Preview'}</button>
-                    </div>
-                  </article>
-                `;
-              }).join('')}
-            </section>
-          </div>
+          ${appStudioHTML}
         </div>
       </div>
     `;
@@ -1638,11 +1650,13 @@
         state.agentSelectedApps.forEach((aid) => {
           const c = connectorById(aid);
           if (c) c.connected = true;
+          (state.appRoutes[aid] || []).forEach((rt) => { rt.enabled = true; });
           if (aid === 'gmail') {
             const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
             if (gmAsset && gmAsset.nudge) activateGmailNudgeForAsset(gmAsset);
           }
         });
+        state.pendingUnlockAppId = null;
         state.agentRunState = 'done';
         state.agentStepLog = [
           { done: true, text: '1/4 · 本机软件已秒连就绪，响应延迟 12 ms' },
@@ -1677,19 +1691,22 @@
       }, 520);
     });
 
-    // Way 3 handlers
+    // Individual App Step 1 Auth -> Step 2 Unlock
     $$('[data-manual-auth]', root).forEach((b) => b.addEventListener('click', () => {
       const id = b.dataset.manualAuth;
       const c = connectorById(id);
       if (!c) return;
       if (id === 'gmail' && !c.connected) {
+        state.pendingUnlockAppId = null;
         const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
         if (gmAsset && gmAsset.nudge) { activateGmailNudgeForAsset(gmAsset); return; }
       }
       c.connected = !c.connected;
+      state.pendingUnlockAppId = null;
+      (state.appRoutes[id] || []).forEach((rt) => { rt.enabled = c.connected; });
       state.playbooks.forEach((pb) => { if (pb.apps[0] === id) pb.enabled = c.connected; });
       renderAll();
-      showToast(`${c.name} ${c.connected ? '已授权连接' : '已断开授权'}`);
+      showToast(c.connected ? `${c.name} 已连接，内置工作流已全部解锁！` : `已断开 ${c.name} 授权，对应工作流已锁定`);
     }));
     $$('[data-apps-toggle-rt]', root).forEach((sw) => sw.addEventListener('click', () => {
       const [aid, rtId] = sw.dataset.appsToggleRt.split(':');
@@ -1697,24 +1714,11 @@
       if (!rt) return;
       rt.enabled = !rt.enabled;
       renderView();
+      showToast(`已${rt.enabled ? '开启' : '暂停'}「${pick(rt.name)}」`);
     }));
-
-    // Playbooks handlers
-    $$('[data-pb-scope]', root).forEach((b) => b.addEventListener('click', () => { state.playbookScopeFilter = b.dataset.pbScope; renderView(); }));
-    $$('[data-toggle-pb]', root).forEach((sw) => sw.addEventListener('click', () => {
-      const pb = state.playbooks.find((p) => p.id === sw.dataset.togglePb);
-      if (!pb) return;
-      if (pb.id === 'pb-gmail' && !pb.enabled) {
-        const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
-        if (gmAsset && gmAsset.nudge) { activateGmailNudgeForAsset(gmAsset); return; }
-      }
-      pb.enabled = !pb.enabled;
-      if (pb.enabled) pb.apps.forEach((aid) => { const c = connectorById(aid); if (c) c.connected = true; });
-      renderAll();
-      showToast(`已${pb.enabled ? '开启' : '暂停'}「${pick(pb.title)}」`);
-    }));
-    $$('[data-pb-preview]', root).forEach((b) => b.addEventListener('click', () => {
-      openPlaybookPreview(b.dataset.pbPreview);
+    $$('[data-wf-demo]', root).forEach((b) => b.addEventListener('click', () => {
+      const [aid, rtId] = b.dataset.wfDemo.split(':');
+      openWorkflowLivePreview(aid, rtId);
     }));
   }
 
@@ -2927,52 +2931,275 @@
   }
 
   /* =====================================================================
-   * V19: IN-PLACE BEFORE -> AFTER SCENARIO EFFECT PREVIEW (#playbook-preview-modal)
+   * V20: CINEMA-GRADE ANIMATED REAL-APP WORKFLOW EFFECT PREVIEW (#playbook-preview-modal)
    * ===================================================================== */
-  function openPlaybookPreview(pbId) {
-    const pb = state.playbooks.find((p) => p.id === pbId);
+  let lastPreviewArgs = null;
+
+  function buildRealAppMockupHTML(appId, route) {
+    const rtId = route?.id || '';
+    const dots = '<div class="ld-dots"><i style="background:#FF5F57;"></i><i style="background:#FEBC2E;"></i><i style="background:#28C840;"></i></div>';
+
+    if (appId === 'claude') {
+      return {
+        sceneTime: '上午 10:15 零散灵感 ⌒ 下午 14:20 与 Maya 桌边对齐',
+        spokenHTML: '“我觉得 R1 后台千万别做成重型会议软件，它本质是 <span class="ld-hl">24 小时静默语音数据源</span>，把刚聊完的定位直接同步进 <span class="ld-hl">Claude Project 记忆</span>，我回工位就能免前情接着深化。”',
+        extracts: ['跨时段缝合：10:15 灵感 + 14:20 桌边结论', '写入目标：Claude Project「R1 Product Core」', '传输协议：本机 MCP 12ms 直连，原声留本机'],
+        relatedAssetId: 'asset-claude-pos',
+        appMockHTML: `
+          <div class="ld-app-window mock-claude">
+            <div class="ld-win-bar">${dots}<span>Claude Desktop · Projects / R1 Product Core</span><span style="color:#D97757;">✦ MCP 已连</span></div>
+            <div class="ld-win-body">
+              <div class="mc-kb-pill ld-anim-1">
+                <span><strong>Project Knowledge</strong> · Rutta R1 自动更新</span>
+                <span class="mn-pill mn-pill-green">● 刚刚注入 14:32</span>
+              </div>
+              <div class="mc-user-msg ld-anim-2">按刚才我和 Maya 聊的定位，帮我列一下极简后台的核心模块和官网首屏卖点？</div>
+              <div class="mc-ai-msg ld-anim-3">
+                <div style="font-size:10.5px;color:#D97757;font-weight:650;margin-bottom:4px;">✦ Claude（已自动读取 10:15 + 14:20 两段讨论，无需重复背景）</div>
+                基于你们刚才敲定的<strong>「24h 语音数据源 + 轻量化分发中枢」</strong>定调，建议官网与后台紧扣 3 点：<br>
+                1. <strong>零打扰采集</strong>：USB-C 常驻本机，合盖待机且原声 100% 留 Mac；<br>
+                2. <strong>丝滑直达日常 App</strong>：直接写进 Claude / Notion / Gmail 草稿箱 / HubSpot，不抢占用户工作流。
+              </div>
+            </div>
+          </div>
+        `
+      };
+    }
+
+    if (appId === 'gmail') {
+      return {
+        sceneTime: '上午 11:15 工位旁 45 秒站立对话（销售跟进）',
+        spokenHTML: '“行，今晚我把 <span class="ld-hl-amber">10 台 R1 早鸟报价（$79/台 + 首 3 月 $7.20/人）</span> 发邮件给 Acme 的 <span class="ld-hl">Sarah</span>，顺手约个 <span class="ld-hl">下周二 15:00</span> 拉 Alex 对齐本地部署。”',
+        extracts: ['通讯录自动匹配：sarah@acme-design.io', '锁定准确报价数字：10 台 $79/台 · 0 预付', '同时检查下周二 15:00 日历空档'],
+        relatedAssetId: 'asset-gmail-nudge',
+        appMockHTML: `
+          <div class="ld-app-window mock-gmail">
+            <div class="ld-win-bar">${dots}<span>Gmail · 新邮件草稿（绝不自动发送）</span><span style="color:#0B57D0;">Draft Saved</span></div>
+            <div class="ld-win-body">
+              <div class="ld-anim-1">
+                <div class="mg-field"><span style="width:42px;color:#6B7280;">收件人</span><span class="mg-chip">Sarah Chen &lt;sarah@acme-design.io&gt;</span></div>
+                <div class="mg-field"><span style="width:42px;color:#6B7280;">主题</span><strong style="color:#111827;">Updated Rutta Bar R1 Early-Access Quote (10 units)</strong></div>
+              </div>
+              <div class="mg-body ld-anim-2">
+                Hi Sarah,<br>
+                Following up on our chat — here is the early-access quote for Acme:<br>
+                · <strong>10× Rutta Bar R1</strong> at <strong>$79/unit</strong> (includes 1 complimentary unit)<br>
+                · Workspace plan at <strong>$7.20/member/mo</strong> for first 3 months ($0 upfront, 18-mo warranty)
+              </div>
+              <div class="mg-footer ld-anim-2">
+                <span class="mg-send-btn">发送 ▾</span>
+                <span style="font-size:11px;color:#047857;font-weight:600;">← 停在草稿箱，等你亲自点发送</span>
+              </div>
+              <div class="mg-gcal-strip ld-anim-3">
+                <strong style="font-size:13px;">31</strong>
+                <div>
+                  <strong style="display:block;">Google Calendar 已预占：下周二 15:00 – 15:30</strong>
+                  <span style="font-size:11px;color:#1E40AF;">Acme 本地部署复盘 · 参会人：Sarah, Alex, Leo（待你点发送邀请）</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `
+      };
+    }
+
+    if (appId === 'notion') {
+      const isTasks = rtId === 'rt-notion-tasks';
+      const isVoc = rtId && rtId.startsWith('rt-custom');
+      return {
+        sceneTime: isTasks ? '下午 14:20 桌边产品评审分工' : '昨天 16:40 办公室白板前 2 分钟口头改期',
+        spokenHTML: isTasks
+          ? '“这周把 <span class="ld-hl">4 色阳极铝 R1 官方 3D 实图</span> 补齐到控制台里，<span class="ld-hl-amber">Leo 负责</span>，<span class="ld-hl">周五前</span> 落库，顺便把定位文档也更新一下。”'
+          : '“等硬件小批压测结果吧，<span class="ld-hl">R1 Firmware Launch</span> 上线时间从 <span class="ld-hl-amber">12 月 3 号顺延到 12 月 10 号</span>，别新建重复任务，直接改原排期表！”',
+        extracts: isTasks
+          ? ['识别行动项：补齐 4 色 R1 官方 3D 实图', '字段自动填充：负责人 Leo · 截止 Dec 5', '目标库：Notion「Tasks 团队待办库」']
+          : ['先检索已有项目行：R1 Firmware Launch', '原地更新字段：Dec 3 ➔ Dec 10（0 重复行）', '顺带同步 Linear RUT-48 与 Slack #product'],
+        relatedAssetId: isTasks ? 'asset-claude-pos' : 'asset-notion-shift',
+        appMockHTML: `
+          <div class="ld-app-window mock-notion">
+            <div class="ld-win-bar">${dots}<span>Notion · Northstar / ${isVoc ? '用户原声库 VoC' : isTasks ? 'Tasks 团队待办库' : 'Q4 Roadmap 排期表'}</span><span style="color:#2F95A0;">✓ 真实表结构</span></div>
+            <div class="ld-win-body">
+              <div style="display:flex;align-items:center;justify-content:space-between;" class="ld-anim-1">
+                <strong style="font-size:13.5px;color:#37352F;">📋 ${isVoc ? '用户原声库 (Voice of Customer)' : isTasks ? 'Tasks 团队待办库' : 'Q4 Roadmap 排期表'}</strong>
+                <span class="mn-pill mn-pill-green">via Rutta R1 · 自动同步</span>
+              </div>
+              <table class="mn-table ld-anim-2">
+                <thead>
+                  <tr><th>${isVoc ? '客户与原声卡点' : '项目 / 任务名称'}</th><th>${isVoc ? '紧急度' : '日期'}</th><th>状态</th><th>负责人</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td style="color:#787774;">Mac 本地声纹 0.86 门禁压测</td>
+                    <td style="color:#787774;">Nov 28</td>
+                    <td><span class="mn-pill mn-pill-blue">已完成</span></td>
+                    <td style="color:#787774;">Sam</td>
+                  </tr>
+                  <tr class="mn-row-highlight ld-anim-3">
+                    <td><strong>${isVoc ? 'Acme：担忧线上录音外泄，要求原声留本机' : isTasks ? '补齐 4 色 R1 官方 3D 实图' : 'R1 Firmware Launch'}</strong></td>
+                    <td>${isVoc ? '<span class="mn-pill mn-pill-red">🔴 P0 高</span>' : isTasks ? '<strong>Dec 5</strong>' : '<s style="color:#9CA3AF;">Dec 3</s> ➔ <span class="mn-pill mn-pill-green">Dec 10</span>'}</td>
+                    <td><span class="mn-pill mn-pill-green">${isVoc ? '待跟进' : isTasks ? 'To Do' : '顺延压测'}</span></td>
+                    <td><strong>${isVoc ? 'Maya' : isTasks ? 'Leo' : 'Maya, Leo'}</strong></td>
+                  </tr>
+                </tbody>
+              </table>
+              <div style="font-size:11px;color:#2F95A0;font-weight:580;" class="ld-anim-3">
+                ✓ ${isTasks ? '已按真实表头字段新建结构化行，绝非堆砌纯文本' : '已自动定位旧记录原地修改日期，绝不产生垃圾重复卡片'}
+              </div>
+            </div>
+          </div>
+        `
+      };
+    }
+
+    if (appId === 'hubspot' || appId === 'slack') {
+      return {
+        sceneTime: '下午 15:04 挂断 Acme 客户 Zoom 通话后 3 分钟桌边真话复盘',
+        spokenHTML: '“刚 Zoom 里客户没直说，其实 Acme 根本不是嫌 $79 贵，他们真正卡点是 <span class="ld-hl-amber">IT 安全部怕云端录音外泄</span>。我们 <span class="ld-hl">今晚发本地存储白皮书，周四再演示 15 分钟</span>。”',
+        extracts: ['Zoom 会议机器人已离线，24h R1 接住桌边真话', '自动关联 HubSpot 商机：Acme Corp (10 units)', '同步推精简卡至 Slack #deals-war-room'],
+        relatedAssetId: 'asset-hubspot-debrief',
+        appMockHTML: `
+          <div class="ld-app-window mock-hubspot">
+            <div class="ld-win-bar">${dots}<span>HubSpot CRM · Deals / Acme Corp</span><span style="color:#FF7A59;">● 已写入</span></div>
+            <div class="ld-win-body">
+              <div class="mh-deal-top ld-anim-1">
+                <div>
+                  <strong style="font-size:13px;color:#2E475D;display:block;">Acme Corp — 10× R1 Early Access</strong>
+                  <span style="font-size:11px;color:#516F90;">阶段：Security Review · 金额：$2,950（锁定不可改）</span>
+                </div>
+                <span class="mn-pill mn-pill-green">Next Step 已更新</span>
+              </div>
+              <div class="mh-note-card ld-anim-2">
+                <div style="font-size:10.5px;color:#FF7A59;font-weight:700;margin-bottom:4px;">NOTE · LOGGED VIA RUTTA R1 · 15:08</div>
+                <div><strong>真实卡点：</strong>并非价格问题，IT InfoSec 顾虑云端录音外泄，要求原声 100% 留本机 Mac。</div>
+                <div style="margin-top:4px;"><strong>Next Step：</strong>今晚发本地安全架构白皮书，周四安排 15m 技术验证。</div>
+              </div>
+              <div class="mh-slack-card ld-anim-3">
+                <div style="font-size:10.5px;color:#4A154B;font-weight:700;margin-bottom:2px;">#deals-war-room · Slack 同步播报</div>
+                <div>Acme Corp 卡点已更新（本地安全白皮书优先）— 已关联 HubSpot 商机，远程队友零遗漏。</div>
+              </div>
+            </div>
+          </div>
+        `
+      };
+    }
+
+    if (appId === 'apple') {
+      return {
+        sceneTime: '上午 09:42 独自在工位对着 Mac 随口自言自语',
+        spokenHTML: '“对了，<span class="ld-hl-amber">今天下午五点前</span> 一定记得把 <span class="ld-hl">rutta.io 域名续费了</span>；另外 <span class="ld-hl">弱网重传退避间隔改 15 秒</span> 应该能省电 20%，先记下来。”',
+        extracts: ['100% 在本机 Mac 本地完成语义拆分（0 云端）', '带时间动作 ➔ Apple 提醒事项设 17:00 闹钟', '技术灵感 ➔ Apple 备忘录私密收件箱'],
+        relatedAssetId: 'asset-private-solo',
+        appMockHTML: `
+          <div class="ld-app-window mock-apple">
+            <div class="ld-win-bar">${dots}<span>macOS 原生联动 · 备忘录 & 提醒事项</span><span style="color:#047857;">🔒 0ms 仅本机</span></div>
+            <div class="ld-win-body">
+              <div class="ma-split">
+                <div class="ma-rem-card ld-anim-1">
+                  <div style="font-size:11px;font-weight:700;color:#D97706;">Apple 提醒事项 · 今日行动</div>
+                  <div class="ma-rem-row ld-anim-2">
+                    <span class="ma-circle"></span>
+                    <div>
+                      <strong style="display:block;">续费 rutta.io 域名</strong>
+                      <span style="font-size:10.5px;color:#DC2626;font-weight:600;">⏰ 今天 17:00</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="ma-note-sheet ld-anim-2">
+                  <div style="font-size:11px;font-weight:700;color:#92400E;margin-bottom:5px;">Apple 备忘录 · 24h 灵感箱</div>
+                  <div class="ld-anim-3">
+                    <strong>09:42 弱网固件优化点子</strong><br>
+                    将弱网重传退避间隔改为 15 秒，预计合盖待机功耗可再降 20%。
+                  </div>
+                </div>
+              </div>
+              <div style="font-size:11px;color:#047857;font-weight:580;padding-top:4px;" class="ld-anim-3">
+                🔒 严格锁定为本人本机私密，不进任何团队空间，管理员永远不可见。
+              </div>
+            </div>
+          </div>
+        `
+      };
+    }
+
+    // Cursor / Linear engineering workflow
+    return {
+      sceneTime: '周一 16:20 研发在工位旁讨论键盘声抑噪验证结果',
+      spokenHTML: '“<span class="ld-hl">15.7mm 双孔基线</span> 的键盘声门禁阈值调到 <span class="ld-hl">0.86</span> 后误触发已经归零，<span class="ld-hl-amber">Linear R1-108</span> 可以直接结单，参数同步给 Cursor 写下一版固件。”',
+      extracts: ['本地 MCP 暴露给 Cursor Composer', '自动匹配并更新 Linear 工单 R1-108', '绝不上传任何本地源代码仓库'],
+      relatedAssetId: 'asset-acoustics',
+      appMockHTML: `
+        <div class="ld-app-window mock-cursor">
+          <div class="ld-win-bar">${dots}<span>Cursor Composer (MCP) + Linear</span><span style="color:#67DFE9;">● 12 ms</span></div>
+          <div class="ld-win-body">
+            <div class="ld-anim-1" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="mcu-chip">@rutta-r1 · 16:20 声学评审上下文</span>
+              <span style="font-size:11px;color:#94A3B8;">已就绪，写代码时可直接引用</span>
+            </div>
+            <div style="padding:10px 12px;border-radius:9px;background:rgba(255,255,255,0.05);font-size:12px;line-height:1.58;color:#CBD5E1;" class="ld-anim-2">
+              <strong>载入参数摘要：</strong>15.7mm 双孔声学门禁阈值定为 <code>0.86</code>，台式机械键盘实测误触发率 = <code>0%</code>。
+            </div>
+            <div class="mcu-linear-row ld-anim-3">
+              <div>
+                <strong style="color:#FFFFFF;">Linear · R1-108 双孔键盘声抑制调优</strong>
+                <div style="font-size:11px;color:#A5B4FC;margin-top:2px;">已附 16:20 实测数据摘要并自动流转状态</div>
+              </div>
+              <span class="mn-pill mn-pill-green">In Progress ➔ Done</span>
+            </div>
+          </div>
+        </div>
+      `
+    };
+  }
+
+  function openWorkflowLivePreview(appId, routeId = null) {
     const modal = $('#playbook-preview-modal');
-    if (!pb || !modal) return;
-    const demo = pb.demo || {};
-    const relatedAsset = visibleAssetsForCurrentUser().find((a) => a.playbookId === pb.id);
+    if (!modal) return;
+    lastPreviewArgs = { appId, routeId };
+    const conn = connectorById(appId);
+    const routes = (state.appRoutes && state.appRoutes[appId]) || [];
+    const route = (routeId && routes.find((r) => r.id === routeId)) || routes[0] || null;
+    const isConn = Boolean(conn?.connected);
+    const spec = buildRealAppMockupHTML(appId, route);
+    const relatedAsset = visibleAssetsForCurrentUser().find((a) => a.id === spec.relatedAssetId);
 
-    $('#pbp-title').textContent = pick(pb.title);
-    $('#pbp-sub').textContent = `触发时机：${pick(pb.trigger)}`;
+    $('#pbp-app-icon').innerHTML = renderToolMark(appId);
+    $('#pbp-title').textContent = route ? pick(route.name) : `${conn?.name || appId} 真实工作流动态效果`;
+    $('#pbp-sub').textContent = `${spec.sceneTime} · 看看你在真实工作里说完话后，目标软件里实际生成的效果`;
 
+    const waveDelays = [0, 0.12, 0.28, 0.08, 0.36, 0.18, 0.42, 0.05, 0.24, 0.38, 0.14, 0.30, 0.06, 0.22, 0.34, 0.10, 0.26, 0.16];
     $('#pbp-body').innerHTML = `
-      <div class="pbp-step-box">
-        <div class="pbp-step-label">
-          <span>① 你平时随口说的话</span>
-          <span style="font-weight:500;color:var(--label-3);">${esc(demo.when || '')}</span>
-        </div>
-        <div class="pbp-quote">${esc(demo.spoken || '')}</div>
-      </div>
-
-      <div class="pbp-arrow-divider">↓ R1 24h 静默识别并自动整理（原声留本机 Mac）↓</div>
-
-      <div class="wysiwyg-card">
-        <div class="wc-bar">
-          <div style="display:flex;align-items:center;gap:8px;">
-            ${renderToolMark(demo.destAppId || pb.apps[0], true)}
-            <strong style="font-size:12.5px;color:var(--ink);">${esc(demo.destHeader || '')}</strong>
+      <div class="ld-stage">
+        <!-- LEFT: REAL R1 VOICE CAPTURE SCENE WITH ANIMATED WAVEFORM -->
+        <div class="ld-source-panel">
+          <div class="ld-r1-pill"><span class="led-dot is-ready"></span><span>Rutta Bar R1 · 24h 静默捕获</span></div>
+          <div class="ld-wave" aria-hidden="true">
+            ${waveDelays.map((d) => `<span style="animation-delay:${d}s;"></span>`).join('')}
           </div>
-          <span class="tag tag-green" style="height:20px;font-size:10.5px;">② 自动生成的真实效果</span>
-        </div>
-        <div class="wc-visual-body">
-          <div class="wc-row-title">${esc(demo.resultTitle || '')}</div>
-          <div class="wc-props-grid">
-            ${(demo.resultProps || []).map((pr) => `<span class="wc-prop-pill"><small>${esc(pr.k)}</small><strong>${esc(pr.v)}</strong></span>`).join('')}
+          <div style="font-size:11px;color:rgba(255,255,255,0.58);">真实工作现场原话：</div>
+          <div class="ld-quote-card">${spec.spokenHTML}</div>
+          <div class="ld-extract-list">
+            ${spec.extracts.map((ex) => `<div class="ld-extract-item"><i></i><span>${esc(ex)}</span></div>`).join('')}
           </div>
         </div>
-        <div class="wc-footer">
-          <span style="font-size:11.5px;color:#047857;">🔒 ${esc(pick(pb.safety))}</span>
+
+        <!-- CENTER: ANIMATED FLOWING OPTICAL PACKET BRIDGE -->
+        <div class="ld-bridge" aria-hidden="true">
+          <div class="ld-bridge-line"><span class="ld-bridge-packet"></span></div>
         </div>
+
+        <!-- RIGHT: PIXEL-AUTHENTIC ANIMATED DESTINATION APP UI -->
+        ${spec.appMockHTML}
       </div>
     `;
 
     $('#pbp-actions').innerHTML = `
-      ${relatedAsset ? `<button type="button" class="btn btn-default" id="btn-pbp-real-record">去 24h 时间轴看今日真记录 →</button>` : ''}
-      <button type="button" class="btn btn-primary" id="btn-pbp-toggle-enable">${pb.enabled ? '✓ 已开启，知道了' : '✓ 立即开启这个场景'}</button>
+      <div style="display:flex;align-items:center;gap:8px;margin-right:auto;font-size:12px;color:${isConn ? '#047857' : '#B45309'};">
+        <span>${isConn ? `● ${esc(conn?.name || appId)} 已连接，可直接开启此工作流` : `🔒 需先连接 ${esc(appId === 'gmail' ? 'Gmail & 日历' : conn?.name || appId)}，连好后此工作流自动生效`}</span>
+      </div>
+      ${relatedAsset ? `<button type="button" class="btn btn-default" id="btn-pbp-real-record">回听 24h 时间轴原声 →</button>` : ''}
+      ${isConn
+        ? `<button type="button" class="btn btn-primary" id="btn-pbp-toggle-enable">${route?.enabled ? '✓ 已开启，知道了' : '✓ 立即开启此工作流'}</button>`
+        : `<button type="button" class="btn btn-primary" id="btn-pbp-connect-unlock">⚡ 立即连接 ${esc(appId === 'gmail' ? 'Gmail & 日历' : conn?.name || appId)} 并开启</button>`}
     `;
 
     $('#btn-pbp-real-record')?.addEventListener('click', () => {
@@ -2984,17 +3211,25 @@
     });
 
     $('#btn-pbp-toggle-enable')?.addEventListener('click', () => {
-      if (!pb.enabled) {
-        if (pb.id === 'pb-gmail') {
-          const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
-          if (gmAsset && gmAsset.nudge) { modal.hidden = true; activateGmailNudgeForAsset(gmAsset); return; }
-        }
-        pb.enabled = true;
-        pb.apps.forEach((aid) => { const c = connectorById(aid); if (c) c.connected = true; });
+      if (route && !route.enabled) {
+        route.enabled = true;
         renderAll();
-        showToast(`已开启「${pick(pb.title)}」`);
+        showToast(`已开启「${pick(route.name)}」`);
       }
       modal.hidden = true;
+    });
+
+    $('#btn-pbp-connect-unlock')?.addEventListener('click', () => {
+      modal.hidden = true;
+      if (appId === 'gmail') {
+        const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
+        if (gmAsset && gmAsset.nudge) { activateGmailNudgeForAsset(gmAsset); return; }
+      }
+      if (conn) conn.connected = true;
+      (state.appRoutes[appId] || []).forEach((r) => { r.enabled = true; });
+      state.pendingUnlockAppId = null;
+      renderAll();
+      showToast(`已连接 ${conn?.name || appId}，内置工作流已全部自动解锁开启！`);
     });
 
     modal.hidden = false;
@@ -3341,8 +3576,11 @@
       if (dev) setDevicePhysicalState(dev, dev.state === 'muted' ? 'online' : 'muted');
     });
 
-    // V19 Playbook Preview Modal & V18 Developer Subscribe Modal close
+    // V20 Live App Effect Preview Modal & Replay + Developer Subscribe Modal close
     $('#pbp-close')?.addEventListener('click', () => { $('#playbook-preview-modal').hidden = true; });
+    $('#pbp-replay')?.addEventListener('click', () => {
+      if (lastPreviewArgs) openWorkflowLivePreview(lastPreviewArgs.appId, lastPreviewArgs.routeId);
+    });
     $('#cw-close')?.addEventListener('click', () => { $('#connect-wizard-modal').hidden = true; });
 
     // Stack Picker Modal
