@@ -57,7 +57,28 @@
     pause: '<svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor"><rect x="2.6" y="2.2" width="2.3" height="7.6" rx="0.6"/><rect x="7.1" y="2.2" width="2.3" height="7.6" rx="0.6"/></svg>',
     edit: '<svg width="12.5" height="12.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M10.8 2.8l2.4 2.4-7.4 7.4-3 .6.6-3 7.4-7.4z"/></svg>',
     close: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
-    plus: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3.2v9.6M3.2 8h9.6"/></svg>'
+    plus: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3.2v9.6M3.2 8h9.6"/></svg>',
+    bolt: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M9.1 2L3.8 9h4.1l-1 5 5.3-7H8.1l1-5z"/></svg>',
+    check: '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4l3.1 3.1 6.5-6.8"/></svg>',
+    radio: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/><path d="M5.2 5.2a4 4 0 000 5.6M10.8 5.2a4 4 0 010 5.6M3 3a7 7 0 000 10M13 3a7 7 0 010 10"/></svg>',
+    copy: '<svg width="12.5" height="12.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 5.5V3.9A1.4 1.4 0 009.1 2.5H3.9A1.4 1.4 0 002.5 3.9v5.2a1.4 1.4 0 001.4 1.4h1.6"/></svg>',
+    terminal: '<svg width="13.5" height="13.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 5.2L6.4 8l-3.2 2.8M8.2 11h4.6"/></svg>',
+    sliders: '<svg width="13.5" height="13.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/><circle cx="5.5" cy="4.5" r="1.5" fill="#FFFFFF"/><circle cx="10.5" cy="8" r="1.5" fill="#FFFFFF"/><circle cx="6.8" cy="11.5" r="1.5" fill="#FFFFFF"/></svg>',
+    playCircle: '<svg width="11.5" height="11.5" viewBox="0 0 16 16" fill="currentColor"><path d="M5.2 3.4l8 4.6-8 4.6V3.4z"/></svg>'
+  };
+
+  /* Authentic Official Vector Brand SVGs (Zero Letter-in-a-Box Low-Fi Icons!) */
+  const BRAND_SVGS = {
+    claude: '<svg viewBox="0 0 24 24" fill="none"><g stroke="#D97757" stroke-width="2.1" stroke-linecap="round"><path d="M12 2.8v18.4M2.8 12h18.4M5.5 5.5l13 13M18.5 5.5l-13 13"/><path d="M8.5 3.5l7 17M15.5 3.5l-7 17M3.5 8.5l17 7M20.5 8.5l-17 7" stroke-width="1.45" opacity="0.88"/></g><circle cx="12" cy="12" r="2.2" fill="#D97757"/></svg>',
+    chatgpt: '<svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.2a3.7 3.7 0 013.6 2.8 3.7 3.7 0 012.7 5 3.7 3.7 0 01-1.6 4.7 3.7 3.7 0 01-4.7 1.1 3.7 3.7 0 01-4.7-1.1 3.7 3.7 0 01-1.6-4.7 3.7 3.7 0 012.7-5A3.7 3.7 0 0112 4.2z"/><circle cx="12" cy="12" r="2.6"/></svg>',
+    gmail: '<svg viewBox="0 0 24 24" fill="none"><path d="M3.5 7.4v10.2c0 .9.7 1.6 1.6 1.6h2.1v-7.1l4.8 3.6 4.8-3.6v7.1h2.1c.9 0 1.6-.7 1.6-1.6V7.4c0-1.4-1.6-2.2-2.7-1.3L12 10.5 6.2 6.1C5.1 5.2 3.5 6 3.5 7.4z" fill="#EA4335"/><path d="M3.5 7.4v10.2c0 .9.7 1.6 1.6 1.6h2.1v-7.8L3.5 8.6V7.4z" fill="#4285F4"/><path d="M20.5 7.4v10.2c0 .9-.7 1.6-1.6 1.6h-2.1v-7.8l3.7-2.8V7.4z" fill="#34A853"/><path d="M16.8 11.4V6.9l1-.8c1.1-.9 2.7-.1 2.7 1.3v1.2l-3.7 2.8z" fill="#FBBC04"/><path d="M7.2 11.4V6.9l-1-.8C5.1 5.2 3.5 6 3.5 7.4v1.2l3.7 2.8z" fill="#C5221F"/></svg>',
+    gcal: '<svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="4" width="17" height="16.5" rx="2.8" fill="#FFFFFF" stroke="#4285F4" stroke-width="1.8"/><path d="M16.5 4h1.2A2.8 2.8 0 0120.5 6.8V8h-4V4z" fill="#EA4335"/><path d="M20.5 16v1.7a2.8 2.8 0 01-2.8 2.8H16V16h4.5z" fill="#34A853"/><path d="M3.5 16H8v4.5H6.3A2.8 2.8 0 013.5 17.7V16z" fill="#FBBC04"/><text x="12" y="15.4" text-anchor="middle" fill="#1A73E8" font-size="9.5" font-weight="800" font-family="-apple-system,sans-serif">31</text></svg>',
+    notion: '<svg viewBox="0 0 24 24" fill="none"><path d="M4.8 4.4l10.8-.8c1.1-.1 1.6.1 2.2.6l2.3 1.7c.4.3.5.5.5.9v12.1c0 .8-.3 1.2-1.2 1.3L7.6 21c-.8 0-1.2-.1-1.7-.7l-2-2.6c-.4-.5-.6-.9-.6-1.5V5.7c0-.7.3-1.2 1.5-1.3z" fill="#FFFFFF" stroke="#111214" stroke-width="1.65" stroke-linejoin="round"/><path d="M8.8 16.8V9.2l5.7 7.6h1.2V8.8h-1.4v5.7l-4.5-6H7.5v8.3h1.3z" fill="#111214"/></svg>',
+    slack: '<svg viewBox="0 0 24 24" fill="none"><path d="M6.2 14.8a1.9 1.9 0 11-1.9-1.9h1.9v1.9zm1 0a1.9 1.9 0 113.8 0v4.8a1.9 1.9 0 11-3.8 0v-4.8z" fill="#E01E5A"/><path d="M9.1 6.2a1.9 1.9 0 111.9-1.9v1.9H9.1zm0 1a1.9 1.9 0 110 3.8H4.3a1.9 1.9 0 110-3.8h4.8z" fill="#36C5F0"/><path d="M17.8 9.1a1.9 1.9 0 111.9 1.9h-1.9V9.1zm-1 0a1.9 1.9 0 11-3.8 0V4.3a1.9 1.9 0 113.8 0v4.8z" fill="#2EB67D"/><path d="M14.9 17.8a1.9 1.9 0 11-1.9 1.9v-1.9h1.9zm0-1a1.9 1.9 0 110-3.8h4.8a1.9 1.9 0 110 3.8h-4.8z" fill="#ECB22E"/></svg>',
+    hubspot: '<svg viewBox="0 0 24 24" fill="none"><circle cx="15.2" cy="13.2" r="4.1" stroke="#FF7A59" stroke-width="2.2"/><circle cx="15.2" cy="5.2" r="1.7" fill="#FF7A59"/><path d="M15.2 6.8v2.3" stroke="#FF7A59" stroke-width="2.1" stroke-linecap="round"/><circle cx="6.2" cy="10.2" r="1.9" fill="#FF7A59"/><path d="M7.9 10.8l3.5 1.3" stroke="#FF7A59" stroke-width="2.1" stroke-linecap="round"/><circle cx="8.2" cy="18.3" r="1.6" fill="#FF7A59"/><path d="M9.6 17.3l2.6-1.7" stroke="#FF7A59" stroke-width="2.1" stroke-linecap="round"/></svg>',
+    apple: '<svg viewBox="0 0 24 24" fill="#FFFFFF"><path d="M15.2 3.3c.7-.9 1.2-2.1 1-3.3-1 .1-2.3.7-3 1.6-.6.8-1.2 2-1 3.2 1.2.1 2.3-.6 3-1.5zM18.9 13c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.8-2.1-1.6-.2-3.1 1-3.9 1-.8 0-2.1-.9-3.4-.9-1.8 0-3.4 1-4.3 2.6-1.9 3.2-.5 8 1.3 10.6.9 1.3 1.9 2.7 3.3 2.6 1.3-.1 1.8-.9 3.4-.9s2 .9 3.4.8c1.4 0 2.3-1.3 3.2-2.6 1-1.5 1.4-2.9 1.5-3-.1-.1-2.9-1.1-2.9-4.2z" transform="translate(0, 0.8) scale(0.92)" transform-origin="12 12"/></svg>',
+    linear: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.2" stroke="#FFFFFF" stroke-width="1.7" opacity="0.3"/><path d="M4.6 14.3l5.1 5.1a8.2 8.2 0 01-5.1-5.1zM4 11.4l8.6 8.6a8.2 8.2 0 01-1.9.2L3.8 13.3c0-.6.1-1.3.2-1.9zm1.2-3.3l10.7 10.7c-.5.3-1 .6-1.6.8L4.4 9.7c.2-.6.5-1.1.8-1.6zm2.5-2.5L18.4 16.3a8.2 8.2 0 00-10.7-10.7z" fill="#FFFFFF"/></svg>',
+    cursor: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 3.2l7.8 4.5v8.6L12 20.8l-7.8-4.5V7.7L12 3.2z" fill="#2A2F3D" stroke="#FFFFFF" stroke-width="1.3" stroke-linejoin="round"/><path d="M12 3.2l7.8 4.5L12 12.2 4.2 7.7 12 3.2z" fill="#FFFFFF" opacity="0.92"/><path d="M12 12.2l7.8-4.5v8.6L12 20.8v-8.6z" fill="#7EF2FC" opacity="0.65"/></svg>'
   };
 
   function esc(str) {
@@ -169,11 +190,12 @@
     return `<span class="${cls}"${bgStyle}>${esc(member.initials)}</span>`;
   }
 
-  function renderToolMark(appId, small = false) {
+  function renderToolMark(appId, size = 'md') {
     const c = connectorById(appId);
     const cls = c?.cls || 'tm-notion';
-    const mark = c?.mark || appId.slice(0, 1).toUpperCase();
-    return `<span class="tool-mark ${small ? 'tool-mark-sm' : ''} ${cls}" title="${esc(c?.name || appId)}">${esc(mark)}</span>`;
+    const szCls = size === true || size === 'sm' ? 'tool-mark-sm' : size === 'lg' ? 'tool-mark-lg' : '';
+    const svg = BRAND_SVGS[appId] || BRAND_SVGS.notion;
+    return `<span class="tool-mark ${szCls} ${cls}" title="${esc(c?.name || appId)}" aria-hidden="true">${svg}</span>`;
   }
 
   function showToast(msg, actionLabel = null, onAction = null) {
@@ -766,8 +788,8 @@
         name: 'Apple Notes',
         x: 400, y: 318,
         mode: pbApple?.enabled ? 'private' : 'pending',
-        statusZh: '🔒 本机私密 0ms 直连',
-        statusEn: '🔒 Private 0ms local',
+        statusZh: '本机私密 · 0ms 直连',
+        statusEn: 'Private · 0ms local',
         assetId: 'asset-private-solo',
         playbookId: 'pb-apple-solo'
       } : {
@@ -972,8 +994,8 @@
           <div style="display:flex;align-items:center;gap:8px;min-width:0;">
             ${renderToolMark(focusNode.id)}
             <div style="min-width:0;">
-              <strong style="display:block;font-size:13px;color:#FFFFFF;">${esc(focusNode.name)} · ${state.lang === 'zh' ? '预置工作流' : 'Workflows'}</strong>
-              <small style="display:block;font-size:10.5px;color:${isAppConnected ? 'rgba(255,255,255,0.58)' : '#FCD34D'};">${isAppConnected ? '点击 ▶ 可观看真实 App 界面动态效果' : '🔒 需先连接此 App 才可开启以下工作流'}</small>
+              <strong style="display:block;font-size:13px;color:#FFFFFF;">${esc(focusNode.name)} · ${state.lang === 'zh' ? '内置工作流' : 'Workflows'}</strong>
+              <small style="display:block;font-size:10.5px;color:${isAppConnected ? 'rgba(255,255,255,0.58)' : '#FCD34D'};">${isAppConnected ? '点「演示」查看真实 App 写入效果' : '需先连接此 App 才可启用'}</small>
             </div>
           </div>
           ${oiModeToggleHTML}
@@ -983,18 +1005,17 @@
             <div class="oi-route-card ${rt.enabled && isAppConnected ? '' : 'is-off'}">
               <div class="oi-route-top">
                 <div class="oi-route-title">
-                  <span class="op-badge ${rt.opCls}">${esc(humanOpLabel(rt.op))}</span>
-                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(pick(rt.name))}</span>
+                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(rt.feature || pick(rt.name))}</span>
                 </div>
-                <div style="display:flex;align-items:center;gap:5px;">
-                  <button type="button" class="oi-btn-ghost" style="height:21px;padding:0 7px;font-size:10px;color:#7EF2FC;" data-live-demo="${focusNode.id}:${rt.id}">▶ 动效</button>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <button type="button" class="oi-btn-ghost" style="height:22px;padding:0 7px;font-size:10.5px;color:#7EF2FC;display:inline-flex;align-items:center;gap:4px;" data-live-demo="${focusNode.id}:${rt.id}">${ICONS.playCircle}<span>演示</span></button>
                   ${isAppConnected
                     ? `<button type="button" class="switch" style="transform:scale(0.82);" data-toggle-route="${focusNode.id}:${rt.id}" role="switch" aria-checked="${rt.enabled}"></button>`
-                    : `<span style="font-size:10px;color:#FCD34D;white-space:nowrap;">🔒 待连</span>`}
+                    : `<span style="color:#FCD34D;display:inline-flex;align-items:center;" title="需先连接 App">${ICONS.lock}</span>`}
                 </div>
               </div>
               <div class="oi-target-row">
-                <span style="font-size:10.5px;color:rgba(255,255,255,0.55);flex-shrink:0;">${state.lang === 'zh' ? '发到' : 'To'}</span>
+                <span style="font-size:10.5px;color:rgba(255,255,255,0.55);flex-shrink:0;">${state.lang === 'zh' ? '目标' : 'To'}</span>
                 <select class="oi-target-select" data-route-target="${focusNode.id}:${rt.id}" ${isAppConnected ? '' : 'disabled'}>
                   ${(rt.targetOpts || [rt.target]).map((opt) => `<option value="${esc(opt)}" ${opt === rt.target ? 'selected' : ''}>${esc(opt)}</option>`).join('')}
                 </select>
@@ -1004,9 +1025,9 @@
         </div>
         <div style="display:flex;align-items:center;gap:7px;margin-top:auto;">
           ${isAppConnected
-            ? `<button type="button" class="oi-btn-glow" style="flex:1;" id="btn-oi-focus-compiler">✨ 告诉 R1 新增一条去向</button>
+            ? `<button type="button" class="oi-btn-glow" style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;" id="btn-oi-focus-compiler">${ICONS.spark}<span>告诉 R1 新增一条规则</span></button>
                <button type="button" class="oi-btn-ghost" data-go-apps="manual" data-cw-app="${focusNode.id}">管理授权</button>`
-            : `<button type="button" class="oi-btn-glow oi-btn-amber" style="flex:1;" data-go-apps="manual" data-cw-app="${focusNode.id}">⚡ 先去连接 ${esc(focusNode.name)} 解锁 →</button>`}
+            : `<button type="button" class="oi-btn-glow oi-btn-amber" style="flex:1;" data-go-apps="manual" data-cw-app="${focusNode.id}">先连接 ${esc(focusNode.name)} 解锁 →</button>`}
         </div>
       `;
     } else if (isFocusGmailNudge) {
@@ -1016,7 +1037,7 @@
             ${renderToolMark('gmail')}
             <div style="min-width:0;">
               <strong style="display:block;font-size:13px;color:#FFFFFF;">${state.lang === 'zh' ? 'Gmail & 日历' : 'Gmail & Cal'}</strong>
-              <small style="font-size:10.5px;color:#FCD34D;">◌ ${state.lang === 'zh' ? '待你确认 · 命中报价承诺' : 'Ready · Quote matched'}</small>
+              <small style="font-size:10.5px;color:#FCD34D;">${state.lang === 'zh' ? '未连接 · 命中报价承诺' : 'Not connected · 1 match'}</small>
             </div>
           </div>
           ${oiModeToggleHTML}
@@ -1024,14 +1045,14 @@
         <div class="oi-payload-box">
           <div class="oi-dest-title">${state.lang === 'zh' ? '刚在工位旁捕捉到 45 秒口头承诺：' : 'Captured 45s verbal promise:'}</div>
           <div class="oi-line" style="border-left-color:#F59E0B;">${state.lang === 'zh' ? '“今晚发 10 台 R1 早鸟报价（$79/台 + 首 3 月 $7.20/人）给 Acme 的 Sarah，并约下周二 15:00 拉 Alex 对齐。”' : '"Email Sarah the 10-unit early-access quote tonight & book Tuesday 3 PM with Alex."'}</div>
-          <div style="font-size:11px;color:rgba(255,255,255,0.68);line-height:1.48;">
-            ${ICONS.lock} ${state.lang === 'zh' ? '点亮后只放进 Gmail 草稿箱和日历预占，绝不未经你同意自动发邮件。' : 'Drafts only — never sends emails automatically.'}
+          <div style="font-size:11px;color:rgba(255,255,255,0.68);line-height:1.48;display:flex;align-items:center;gap:5px;">
+            ${ICONS.shield}<span>${state.lang === 'zh' ? '仅写入 Gmail Drafts 与日历预占，绝不自动外发邮件。' : 'Drafts only — never sends emails automatically.'}</span>
           </div>
         </div>
         <div style="display:flex;flex-direction:column;gap:7px;margin-top:auto;">
-          <button type="button" class="oi-btn-glow oi-btn-amber" id="btn-hub-fire-gmail">⚡ ${state.lang === 'zh' ? '点亮圆弧并立即生成 Gmail 草稿' : 'Light Up Arc & Draft in Gmail'}</button>
+          <button type="button" class="oi-btn-glow oi-btn-amber" id="btn-hub-fire-gmail">${state.lang === 'zh' ? '连接 Gmail 并生成报价草稿' : 'Connect Gmail & Create Draft'}</button>
           <div style="display:flex;gap:7px;">
-            <button type="button" class="oi-btn-ghost" style="flex:1;" data-go-apps="manual" data-cw-app="gmail">${state.lang === 'zh' ? '查看授权细节' : 'View Auth'}</button>
+            <button type="button" class="oi-btn-ghost" style="flex:1;" data-live-demo="gmail:rt-gmail-draft">${state.lang === 'zh' ? '看真实界面演示' : 'Live Demo'}</button>
             <button type="button" class="oi-btn-ghost" style="flex:1;" data-hub-open-timeline="${focusAsset.id}">${state.lang === 'zh' ? '回放原声 →' : 'Timeline →'}</button>
           </div>
         </div>
@@ -1084,7 +1105,7 @@
           <span class="pb-meta">${state.lang === 'zh' ? 'R1 24h 静默记录，自动流向你每天在用的 App' : 'R1 listens quietly 24h & flows into your daily apps'}</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
-          <button type="button" class="btn btn-primary btn-sm" id="btn-go-connect-apps">+ ${state.lang === 'zh' ? '连接 / 管理 App' : 'Connect Apps'}</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-go-connect-apps">${ICONS.plus}<span>${state.lang === 'zh' ? '连接 / 管理 App' : 'Connect Apps'}</span></button>
           ${renderHardwareCapsuleHTML()}
         </div>
       </header>
@@ -1101,8 +1122,8 @@
                   <code>${state.lang === 'zh' ? `今日过滤 ${state.filteredNoiseToday} 段杂音` : `${state.filteredNoiseToday} noise dropped`}</code>
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;">
-                  <button type="button" class="os-btn-pulse" id="btn-fire-pulse">⚡ ${state.lang === 'zh' ? '模拟分发' : 'Pulse'}</button>
-                  <button type="button" class="os-btn-connect" id="btn-stage-add-app">+ ${state.lang === 'zh' ? '连接新 App' : 'Add App'}</button>
+                  <button type="button" class="os-btn-pulse" id="btn-fire-pulse">${ICONS.bolt}<span>${state.lang === 'zh' ? '模拟分发' : 'Pulse'}</span></button>
+                  <button type="button" class="os-btn-connect" id="btn-stage-add-app">${ICONS.plus}<span>${state.lang === 'zh' ? '连接 App' : 'Add App'}</span></button>
                 </div>
               </div>
 
@@ -1151,32 +1172,32 @@
           <section class="assist-hub" id="nl-compiler-section">
             <div class="assist-head">
               <div class="assist-title-group">
-                <div class="assist-orb">✦</div>
+                <div class="assist-orb">${ICONS.spark}</div>
                 <div>
                   <h2>${state.lang === 'zh' ? '告诉 R1 你想怎么分发' : 'Tell R1 Where to Send Things'}</h2>
-                  <p>${state.lang === 'zh' ? '不用懂任何技术配置，像交代助理一样说一句就行——确认效果后 24 小时自动静默执行，平时无需打开这里。' : 'Just say what you want in plain words — preview the real card, confirm once, and let it run silently.'}</p>
+                  <p>${state.lang === 'zh' ? '像交代助理一样说一句，确认试跑卡片后 24 小时自动静默执行。' : 'Describe your rule in plain words — preview the card, confirm once, and let it run silently.'}</p>
                 </div>
               </div>
-              <button type="button" class="btn btn-ghost btn-sm" data-go-apps="prompt">${state.lang === 'zh' ? '想直接让 Claude / OpenClaw 帮你配？ →' : 'Prefer pairing via Claude / OpenClaw? →'}</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-go-apps="prompt">${state.lang === 'zh' ? '通过 Claude / OpenClaw 配对 →' : 'Pair via Claude / OpenClaw →'}</button>
             </div>
 
             <div class="assist-input-bar">
-              <input type="text" id="nl-rule-input" value="${esc(state.ruleCompilerInput)}" placeholder="${state.lang === 'zh' ? '试试直接说：以后我和同事聊到的客户吐槽，不要放待办，直接记进 Notion「用户原声库」…' : 'Try: Save customer feedback into my Notion VoC database with Priority…'}">
-              <button type="button" class="assist-send-btn" id="btn-compile-rule">${state.lang === 'zh' ? '发给 R1 试试看 ↵' : 'Preview ↵'}</button>
+              <input type="text" id="nl-rule-input" value="${esc(state.ruleCompilerInput)}" placeholder="${state.lang === 'zh' ? '例如：以后聊到的客户吐槽，不要进待办，直接写入 Notion「用户原声库」并标出紧急度…' : 'Try: Save customer feedback into my Notion VoC database with Priority…'}">
+              <button type="button" class="assist-send-btn" id="btn-compile-rule">${state.lang === 'zh' ? '试跑预览 ↵' : 'Preview ↵'}</button>
             </div>
 
             <div class="assist-prompts-row">
-              <span style="font-size:11.5px;color:var(--label-3);">${state.lang === 'zh' ? '点一句立刻试：' : 'Try one:'}</span>
-              <button type="button" class="assist-prompt-chip" data-nl-ex="以后我和同事聊到的客户吐槽，不要进待办，直接记进 Notion「用户原声库」并标出紧急度">💬 客户吐槽 ➔ Notion「用户原声库」</button>
-              <button type="button" class="assist-prompt-chip" data-nl-ex="嘴上答应发报价邮件或约时间时，提前帮我写好 Gmail 草稿并占好日历">✉️ 答应发邮件 ➔ 自动拟好 Gmail 草稿</button>
-              <button type="button" class="assist-prompt-chip" data-nl-ex="办公室口头改期时，直接改 Notion 原排期日期并通知 Slack，不要重复新建">📅 口头改期 ➔ 直接改 Notion 原排期</button>
+              <span style="font-size:11.5px;color:var(--label-3);">${state.lang === 'zh' ? '快捷示例：' : 'Examples:'}</span>
+              <button type="button" class="assist-prompt-chip" data-nl-ex="以后我和同事聊到的客户吐槽，不要进待办，直接记进 Notion「用户原声库」并标出紧急度">${renderToolMark('notion', 'sm')}<span>客户吐槽 → Notion「用户原声库」</span></button>
+              <button type="button" class="assist-prompt-chip" data-nl-ex="嘴上答应发报价邮件或约时间时，提前帮我写好 Gmail 草稿并占好日历">${renderToolMark('gmail', 'sm')}<span>报价承诺 → Gmail Drafts + Calendar</span></button>
+              <button type="button" class="assist-prompt-chip" data-nl-ex="办公室口头改期时，直接改 Notion 原排期日期并通知 Slack，不要重复新建">${renderToolMark('slack', 'sm')}<span>口头改期 → 更新 Roadmap 原行</span></button>
             </div>
 
             ${draft ? `
               <div class="assist-conversation" id="compiled-rule-preview">
                 <div class="assist-user-bubble">${esc(draft.userText)}</div>
                 <div class="assist-reply-wrap">
-                  <div class="assist-orb" style="width:28px;height:28px;font-size:12px;border-radius:9px;">✦</div>
+                  <div class="assist-orb" style="width:28px;height:28px;border-radius:9px;">${ICONS.spark}</div>
                   <div class="assist-reply-body">
                     <div class="assist-reply-text">${esc(draft.replyText)}</div>
 
@@ -1184,12 +1205,12 @@
                     <div class="wysiwyg-card">
                       <div class="wc-bar">
                         <div style="display:flex;align-items:center;gap:8px;">
-                          ${renderToolMark(draft.appId, true)}
+                          ${renderToolMark(draft.appId, 'sm')}
                           <strong style="font-size:12.5px;color:var(--ink);">${esc(draft.appName)} · ${esc(humanOpLabel(draft.op))}</strong>
-                          <span class="tag tag-green" style="height:20px;font-size:10.5px;">试跑效果预览</span>
+                          <span class="tag tag-green" style="height:20px;font-size:10.5px;">试跑预览</span>
                         </div>
                         <div style="display:flex;align-items:center;gap:6px;">
-                          <span style="font-size:11.5px;color:var(--label-3);">发到：</span>
+                          <span style="font-size:11.5px;color:var(--label-3);">写入目标：</span>
                           <select class="wc-target-select" id="sel-draft-target">
                             ${(draft.targetOpts || [draft.target]).map((opt) => `<option value="${esc(opt)}" ${opt === draft.target ? 'selected' : ''}>${esc(opt)}</option>`).join('')}
                           </select>
@@ -1203,17 +1224,17 @@
                       </div>
                       <div class="wc-footer">
                         ${connectorById(draft.appId)?.connected
-                          ? `<span style="font-size:11.5px;color:#047857;">🔒 ${esc(draft.safetyText)}</span>
+                          ? `<span style="font-size:11.5px;color:#047857;display:inline-flex;align-items:center;gap:5px;">${ICONS.shield}<span>${esc(draft.safetyText)}</span></span>
                              <div style="display:flex;align-items:center;gap:8px;">
-                               <button type="button" class="btn btn-default btn-sm" data-live-demo="${draft.appId}:">▶ 看真实界面动效</button>
-                               <button type="button" class="btn btn-default btn-sm" id="btn-discard-compiled">不用了</button>
-                               <button type="button" class="btn btn-primary btn-sm" id="btn-mount-compiled-rule">✓ 就这样，帮我开启自动分发</button>
+                               <button type="button" class="btn btn-default btn-sm" data-live-demo="${draft.appId}:">${ICONS.playCircle}<span>真实界面演示</span></button>
+                               <button type="button" class="btn btn-default btn-sm" id="btn-discard-compiled">取消</button>
+                               <button type="button" class="btn btn-primary btn-sm" id="btn-mount-compiled-rule">${ICONS.check}<span>启用自动分发</span></button>
                              </div>`
-                          : `<span style="font-size:11.5px;color:#B45309;">○ 你尚未连接 ${esc(draft.appName)}，先花 10 秒连上后此规则自动生效</span>
+                          : `<span style="font-size:11.5px;color:#B45309;display:inline-flex;align-items:center;gap:5px;">${ICONS.lock}<span>需先连接 ${esc(draft.appName)} 后启用此规则</span></span>
                              <div style="display:flex;align-items:center;gap:8px;">
-                               <button type="button" class="btn btn-default btn-sm" data-live-demo="${draft.appId}:">▶ 看真实界面动效</button>
-                               <button type="button" class="btn btn-default btn-sm" id="btn-discard-compiled">不用了</button>
-                               <button type="button" class="btn btn-primary btn-sm" id="btn-connect-then-mount">⚡ 先去连接 ${esc(draft.appName)} 并开启 →</button>
+                               <button type="button" class="btn btn-default btn-sm" data-live-demo="${draft.appId}:">${ICONS.playCircle}<span>真实界面演示</span></button>
+                               <button type="button" class="btn btn-default btn-sm" id="btn-discard-compiled">取消</button>
+                               <button type="button" class="btn btn-primary btn-sm" id="btn-connect-then-mount">先连接 ${esc(draft.appName)} 并启用 →</button>
                              </div>`}
                       </div>
                     </div>
@@ -1393,25 +1414,25 @@
         <section class="way-stage-card" id="way-stage-agent">
           <div class="way-stage-head">
             <div>
-              <h3>勾出你每天在用的 App，Rutta 助理一步步帮你连好</h3>
-              <p>本机软件（Claude / Apple 备忘录等）3 秒自动配好；云端软件自动弹出官方允许页，连完自动识别你的真实数据库和频道。</p>
+              <h3>勾选常用 App，由 Rutta Agent 批量连接并同步表结构</h3>
+              <p>本机软件自动注入 Local MCP / IPC；云端 App 依次拉起官方 OAuth 授权，不接触账号密码。</p>
             </div>
-            <span class="tag tag-teal">已选 ${state.agentSelectedApps.length} 个常用工具</span>
+            <span class="tag tag-teal">已选 ${state.agentSelectedApps.length} 个</span>
           </div>
 
           <div class="agent-tile-grid">
             ${mainAppPool.map((aid) => {
               const c = connectorById(aid);
               const picked = state.agentSelectedApps.includes(aid);
-              const tip = c.authChannel === 'local-mcp' ? '本机自动连 · 无需折腾' : c.authChannel === 'local-ipc' ? '本机直连 · 不经云端' : (c.connected ? '已连好 · 可重新同步结构' : '点击即连 · 仅申请最小权限');
+              const tip = c.authChannel === 'local-mcp' ? '本机 MCP · 自动配置' : c.authChannel === 'local-ipc' ? 'macOS IPC · 零云端' : (c.connected ? '已授权 · 可刷新表结构' : 'OAuth 最小权限');
               return `
                 <button type="button" class="agent-tile ${picked ? 'is-selected' : ''}" data-apps-agent-pick="${aid}">
                   ${renderToolMark(aid)}
                   <div style="min-width:0;flex:1;">
-                    <strong>${esc(c.name)}</strong>
+                    <strong>${esc(aid === 'gmail' ? 'Gmail & Calendar' : c.name)}</strong>
                     <small>${esc(tip)}</small>
                   </div>
-                  <span class="agent-tile-check">${picked ? '✓' : '+'}</span>
+                  <span class="agent-tile-check">${picked ? ICONS.check : ICONS.plus}</span>
                 </button>
               `;
             }).join('')}
@@ -1421,7 +1442,7 @@
             <div class="cw-stepper" id="apps-agent-stepper">
               ${state.agentStepLog.map((st) => `
                 <div class="cw-step-row">
-                  <span class="cw-step-dot ${st.done ? '' : 'is-run'}">${st.done ? '✓' : '…'}</span>
+                  <span class="cw-step-dot ${st.done ? '' : 'is-run'}">${st.done ? ICONS.check : '…'}</span>
                   <span>${esc(st.text)}</span>
                 </div>
               `).join('')}
@@ -1431,12 +1452,12 @@
           <div class="agent-action-bar">
             <label style="display:flex;align-items:center;gap:9px;font-size:12px;color:var(--label-2);cursor:pointer;">
               <button type="button" class="switch" id="sw-apps-rpa" role="switch" aria-checked="${state.agentAllowRpa}"></button>
-              <span>如遇无官方接口的封闭软件，允许助理辅助代点配置（类 Computer Use，不接触密码，随时可关）</span>
+              <span>允许无开放 API 的封闭软件启用辅助点击配置（类 Computer Use，不读取密码）</span>
             </label>
             <div style="display:flex;align-items:center;gap:8px;">
-              ${state.agentRunState === 'done' ? `<button type="button" class="btn btn-tinted" id="btn-apps-back-hub">去分发中枢看圆弧 →</button>` : ''}
+              ${state.agentRunState === 'done' ? `<button type="button" class="btn btn-tinted" id="btn-apps-back-hub">返回分发中枢 →</button>` : ''}
               <button type="button" class="btn btn-primary" id="btn-apps-run-agent" ${state.agentRunState === 'running' ? 'disabled' : ''}>
-                ⚡ ${state.agentRunState === 'running' ? '正在自动连接与读取表结构…' : `一键连接选中的 ${state.agentSelectedApps.length} 个 App`}
+                ${ICONS.bolt}<span>${state.agentRunState === 'running' ? '正在连接并读取表结构…' : `批量连接选中的 ${state.agentSelectedApps.length} 个 App`}</span>
               </button>
             </div>
           </div>
@@ -1444,14 +1465,14 @@
       `;
     } else if (way === 'prompt') {
       const hostName = state.promptHost === 'openclaw' ? 'OpenClaw' : state.promptHost === 'cursor' ? 'Cursor' : 'Claude';
-      const promptText = `请帮我把电脑上的 Rutta Bar R1 语音数据源连进来（一次性安全配对码：rutta_pair_9f2a8c，5 分钟内有效，只同步结构化摘要、绝不上传原始录音）。${state.promptIncludeRoutes ? '\n\n顺便帮我把这两条日常规则设好：\n1. 和同事聊拍板的待办 ➔ 记进我的 Notion「Tasks 团队待办库」\n2. 嘴上答应发邮件时 ➔ 提前写好草稿放进 Gmail 草稿箱（不要自动发送）' : ''}`;
+      const promptText = `请帮我接入本机 Rutta Bar R1 语音数据源（一次性配对凭证：rutta_pair_9f2a8c，5 分钟内有效；仅同步结构化摘要，原始录音保留在本地 Mac）。${state.promptIncludeRoutes ? '\n\n请同时配置以下 2 条默认分发：\n1. 团队分工行动项 → Notion「Database · Tasks」\n2. 口头邮件承诺 → Gmail「Drafts」（严禁自动发送）' : ''}`;
 
       stageHTML = `
         <section class="way-stage-card" id="way-stage-prompt">
           <div class="way-stage-head">
             <div>
-              <h3>把下面这句话发给你的 ${esc(hostName)}，让它自己来连 R1</h3>
-              <p>像 OpenClaw 一样，不需要自己懂任何配置——复制粘贴给你的 AI，它会自动完成握手并帮你设好去向。</p>
+              <h3>复制配对指令发给 ${esc(hostName)}，自动反向握手</h3>
+              <p>类似 OpenClaw 配对机制：无需手动配置端口，由你的 AI 客户端自动完成接入与规则初始化。</p>
             </div>
             <div class="apple-seg">
               <button type="button" class="apple-seg-btn ${state.promptHost === 'claude' ? 'is-active' : ''}" data-apps-host="claude">Claude</button>
@@ -1461,28 +1482,28 @@
           </div>
 
           <div class="prompt-3step-row">
-            <div class="p3-step"><span>1</span><div>选你正在用的 AI（Claude / OpenClaw / Cursor）</div></div>
-            <div class="p3-step"><span>2</span><div>点右下角一键复制，直接粘贴发给它</div></div>
-            <div class="p3-step"><span>3</span><div>等 3 秒，下方状态灯自动变绿即完成</div></div>
+            <div class="p3-step"><span>1</span><div>选择当前使用的 AI 宿主</div></div>
+            <div class="p3-step"><span>2</span><div>复制下方指令粘贴发送</div></div>
+            <div class="p3-step"><span>3</span><div>等待本机雷达自动握手完成</div></div>
           </div>
 
-          <div class="cw-prompt-box" id="apps-prompt-text" style="font-family:var(--sans);font-size:13px;line-height:1.68;">${esc(promptText)}</div>
+          <div class="cw-prompt-box" id="apps-prompt-text" style="font-family:var(--sans);font-size:12.5px;line-height:1.68;">${esc(promptText)}</div>
 
-          <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink);cursor:pointer;">
+          <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--label-2);cursor:pointer;">
             <input type="checkbox" id="chk-apps-prompt-routes" ${state.promptIncludeRoutes ? 'checked' : ''}>
-            <span>顺便把「Notion 待办」和「Gmail 草稿箱」的常用规则一起告诉它</span>
+            <span>附带初始化 Notion Database · Tasks 与 Gmail Drafts 工作流</span>
           </label>
 
           <div class="cw-radar-bar ${state.promptHandshakeState === 'paired' ? 'is-paired' : ''}" id="apps-radar-bar">
             <div>
-              <strong>${state.promptHandshakeState === 'paired' ? `✓ 太好了！已收到 ${hostName} 自动回连，科技圆弧已点亮` : state.promptHandshakeState === 'handshaking' ? `⚡ 正在和 ${hostName} 核对安全配对码…` : `◌ 正在静候 ${hostName} 反向连过来…`}</strong>
+              <strong>${state.promptHandshakeState === 'paired' ? `已收到 ${hostName} 反向握手，连接就绪` : state.promptHandshakeState === 'handshaking' ? `正在核对 ${hostName} 配对凭证…` : `正在监听 ${hostName} 反向连接…`}</strong>
               <div style="font-size:11.5px;color:var(--label-3);margin-top:2px;">
-                ${state.promptHandshakeState === 'paired' ? '现在直接回到你的 AI 里就能免前情接着聊了' : '粘贴发送后，不需要你再做任何手动授权'}
+                ${state.promptHandshakeState === 'paired' ? '现在可在 AI 客户端内直接免前情调用 R1 语境' : '发送后自动完成授权，无需人工干预'}
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
-              <button type="button" class="btn btn-default btn-sm" id="btn-apps-sim-pair">${state.promptHandshakeState === 'paired' ? '再试一次' : '⚡ 体验自动回连'}</button>
-              <button type="button" class="btn btn-primary btn-sm" id="btn-apps-copy-prompt">📋 复制这句话给 ${esc(hostName)}</button>
+              <button type="button" class="btn btn-default btn-sm" id="btn-apps-sim-pair">${state.promptHandshakeState === 'paired' ? '重新测试握手' : '模拟反向握手'}</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-apps-copy-prompt">${ICONS.copy}<span>复制指令给 ${esc(hostName)}</span></button>
             </div>
           </div>
         </section>
@@ -1490,116 +1511,106 @@
     }
 
     const appStudioHTML = `
-      <div>
-        <div class="apple-section-label">
-          <span>${state.lang === 'zh' ? '我的 App 与内置工作流 · 第 1 步先连上 App，第 2 步直接解锁并开启它里面的真实业务工作流' : 'My Apps & Built-In Workflows (Connect App First -> Unlock Workflows)'}</span>
-          <span class="tag tag-teal" style="height:21px;font-size:11px;">已连接 ${connectedCount} / ${mainAppPool.length} 个 App</span>
-        </div>
-
-        <section class="app-studio-grid" id="app-studio-grid">
-          ${mainAppPool.map((aid) => {
-            const c = connectorById(aid);
-            const routes = (state.appRoutes && state.appRoutes[aid]) || [];
-            const isConn = Boolean(c.connected);
-            const activeCount = isConn ? routes.filter((r) => r.enabled).length : 0;
-            const highlightPending = state.pendingUnlockAppId === aid && !isConn;
-            return `
-              <article class="app-studio-card ${isConn ? '' : 'is-unconnected'}" data-app-card="${aid}" style="${highlightPending ? 'box-shadow:0 0 0 2px #F59E0B, 0 12px 28px rgba(245,158,11,0.16);' : ''}">
-                <div class="asc-step1">
-                  <div class="asc-head">
-                    <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-                      ${renderToolMark(aid)}
-                      <div style="min-width:0;">
-                        <div style="display:flex;align-items:center;gap:7px;">
-                          <strong style="font-size:14.5px;color:var(--ink);">${esc(aid === 'gmail' ? 'Gmail & Google Calendar' : c.name)}</strong>
-                          <span class="tag ${isConn ? 'tag-green' : 'tag-amber'}" style="height:19px;font-size:10px;">${isConn ? '● 已连接' : '○ 尚未连接'}</span>
-                        </div>
-                        <small style="display:block;font-size:11px;color:var(--label-3);margin-top:1px;">${isConn ? '第 1 步已完成 · 可随时调节下方工作流' : `第 1 步：先授权连接，即可解锁下方 ${routes.length} 条真实工作流`}</small>
-                      </div>
+      <section class="app-studio-grid" id="app-studio-grid">
+        ${mainAppPool.map((aid) => {
+          const c = connectorById(aid);
+          const routes = (state.appRoutes && state.appRoutes[aid]) || [];
+          const isConn = Boolean(c.connected);
+          const highlightPending = state.pendingUnlockAppId === aid && !isConn;
+          const displayName = aid === 'gmail' ? 'Gmail & Google Calendar' : c.name;
+          const scopeTooltip = `允许：${(c.allowedScopes || []).join('；')} | 禁止：${(c.deniedScopes || []).join('；')}`;
+          return `
+            <article class="app-studio-card ${isConn ? '' : 'is-unconnected'} ${highlightPending ? 'is-highlighted' : ''}" data-app-card="${aid}">
+              <div class="asc-header">
+                <div class="asc-id">
+                  ${renderToolMark(aid, 'lg')}
+                  <div class="asc-meta">
+                    <div class="asc-name-row">
+                      <strong class="asc-name">${esc(displayName)}</strong>
+                      <span class="asc-status-dot ${isConn ? '' : 'is-off'}"><i></i>${isConn ? '已连接' : '未连接'}</span>
                     </div>
-                    <button type="button" class="btn ${isConn ? 'btn-default' : 'btn-primary'} btn-sm" data-manual-auth="${aid}">
-                      ${isConn ? '断开授权' : '⚡ 一键连接'}
-                    </button>
-                  </div>
-
-                  <div class="asc-trust-line">
-                    <span class="asc-trust-allow">✓ 只会做：${esc((c.allowedScopes || [])[0] || c.mode)}</span>
-                    <span class="asc-trust-deny">✕ 绝不做：${esc((c.deniedScopes || [])[0] || '绝不读取无关私密数据')}</span>
+                    <div class="asc-trust-sub" title="${esc(scopeTooltip)}">
+                      ${ICONS.shield}
+                      <span>${esc(c.trustBrief || c.mode)}</span>
+                    </div>
                   </div>
                 </div>
+                <button type="button" class="asc-auth-btn ${isConn ? 'is-connected' : 'is-connect'}" data-manual-auth="${aid}">
+                  ${isConn ? '断开' : '连接 App'}
+                </button>
+              </div>
 
-                <div class="asc-step2">
-                  <div class="asc-step2-kicker ${isConn ? '' : 'is-locked'}">
-                    <span>${isConn ? `第 2 步 · 预置业务工作流（已启用 ${activeCount}/${routes.length} 条）` : `🔒 第 2 步 · 需先连上 ${aid === 'gmail' ? 'Gmail & 日历' : c.name} 才可开启（可先看动效预览）`}</span>
-                  </div>
-
-                  ${routes.map((rt) => `
-                    <div class="asc-wf-row ${isConn ? '' : 'is-locked'}">
-                      <div class="asc-wf-top">
-                        <div class="asc-wf-name">
-                          <span class="op-badge op-badge-light ${rt.opCls}">${esc(humanOpLabel(rt.op))}</span>
-                          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(pick(rt.name))}</span>
-                        </div>
-                        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-                          ${isConn
-                            ? `<button type="button" class="switch" style="transform:scale(0.86);" data-apps-toggle-rt="${aid}:${rt.id}" role="switch" aria-checked="${rt.enabled}"></button>`
-                            : `<span class="asc-lock-chip">🔒 先连 App</span>`}
-                        </div>
-                      </div>
-                      <div class="asc-wf-mini-preview">
-                        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">实际效果：${esc(pick(rt.samplePreview))}</span>
-                        <button type="button" class="asc-wf-demo-btn" data-wf-demo="${aid}:${rt.id}">▶ 看动态效果</button>
-                      </div>
-                    </div>
-                  `).join('')}
+              ${!isConn ? `
+                <div class="asc-lock-banner">
+                  <span>${ICONS.lock}<span>连接后即可启用以下 ${routes.length} 项工作流</span></span>
+                  <span style="font-size:11px;opacity:0.8;">可先点击「演示」预览效果</span>
                 </div>
-              </article>
-            `;
-          }).join('')}
-        </section>
-      </div>
+              ` : ''}
+
+              <div class="asc-wf-list">
+                ${routes.map((rt) => `
+                  <div class="asc-wf-item ${isConn ? '' : 'is-locked'} ${isConn && !rt.enabled ? 'is-disabled' : ''}">
+                    <div class="asc-wf-main">
+                      <div class="asc-wf-title-row">
+                        <span class="asc-wf-feature">${esc(rt.feature || pick(rt.name))}</span>
+                        ${rt.scopeTag ? `<span class="asc-wf-target">${esc(rt.scopeTag)}</span>` : ''}
+                      </div>
+                      <div class="asc-wf-desc">${esc(pick(rt.capability || rt.samplePreview))}</div>
+                    </div>
+                    <div class="asc-wf-controls">
+                      <button type="button" class="asc-demo-trigger" data-wf-demo="${aid}:${rt.id}">
+                        ${ICONS.playCircle}<span>演示</span>
+                      </button>
+                      ${isConn
+                        ? `<button type="button" class="switch" style="transform:scale(0.86);" data-apps-toggle-rt="${aid}:${rt.id}" role="switch" aria-checked="${rt.enabled}" aria-label="${esc(rt.feature || pick(rt.name))}"></button>`
+                        : `<span class="asc-locked-indicator" title="请先连接 ${esc(displayName)}">${ICONS.lock}</span>`}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </article>
+          `;
+        }).join('')}
+      </section>
     `;
 
     root.innerHTML = `
       <header class="pane-bar">
         <div class="pb-title">
           <span>${esc(t('navApps'))}</span>
-          <span class="pb-meta">${state.lang === 'zh' ? '先连上 App，再直接开启它内置的真实业务工作流 · 点任意条目可看高保真动态效果' : 'Connect each App first, then unlock its real workflows & watch live animated previews'}</span>
+          <span class="pb-meta">${state.lang === 'zh' ? `已连接 ${connectedCount} / ${mainAppPool.length} 个工具 · 点击工作流「演示」查看真实界面效果` : `${connectedCount}/${mainAppPool.length} apps connected · Click Demo on any workflow`}</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-open-dev-subscribe">📡 ${state.lang === 'zh' ? '开发者：事件流订阅' : 'Developers: Webhooks & MCP'}</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-open-dev-subscribe">${ICONS.radio}<span>${state.lang === 'zh' ? '事件流订阅' : 'Webhooks & MCP'}</span></button>
           ${renderHardwareCapsuleHTML()}
         </div>
       </header>
 
       <div class="scroll-y">
-        <div class="page-wrap" style="gap:18px;">
+        <div class="page-wrap" style="gap:15px;">
           <section class="way-selector-grid">
             <button type="button" class="way-card ${way === 'agent' ? 'is-active' : ''}" data-pick-way="agent">
-              <div class="way-card-top">
-                <span class="way-num">方式 1 · 批量省事</span>
-                <span style="font-size:11px;opacity:0.78;">自动代连</span>
+              <span class="way-icon-box">${ICONS.bolt}</span>
+              <div class="way-card-body">
+                <div class="way-card-title"><span>Rutta 连接 Agent</span>${way === 'agent' ? '<i class="way-dot-active"></i>' : ''}</div>
+                <div class="way-card-sub">批量自动连接本机 MCP 与云端 OAuth</div>
               </div>
-              <h3>一键自动帮我连</h3>
-              <p>批量勾好常用 App，Rutta 助理一步步帮你全连好并自动解锁下方所有工作流。</p>
             </button>
 
             <button type="button" class="way-card ${way === 'prompt' ? 'is-active' : ''}" data-pick-way="prompt">
-              <div class="way-card-top">
-                <span class="way-num">方式 2 · 类 OpenClaw</span>
-                <span style="font-size:11px;opacity:0.78;">AI 玩家最爱</span>
+              <span class="way-icon-box">${ICONS.terminal}</span>
+              <div class="way-card-body">
+                <div class="way-card-title"><span>Claude / OpenClaw 配对</span>${way === 'prompt' ? '<i class="way-dot-active"></i>' : ''}</div>
+                <div class="way-card-sub">复制配对指令给 AI，自动反向握手</div>
               </div>
-              <h3>发给 Claude 或 OpenClaw 连</h3>
-              <p>复制一句话发给你的 AI，让它自己把 R1 接进来，顺便把工作流也帮你打开。</p>
             </button>
 
             <button type="button" class="way-card ${way === 'manual' ? 'is-active' : ''}" data-pick-way="manual">
-              <div class="way-card-top">
-                <span class="way-num">方式 3 · 逐个可控</span>
-                <span style="font-size:11px;opacity:0.78;">最透明</span>
+              <span class="way-icon-box">${ICONS.sliders}</span>
+              <div class="way-card-body">
+                <div class="way-card-title"><span>逐个 App 授权与管理</span>${way === 'manual' ? '<i class="way-dot-active"></i>' : ''}</div>
+                <div class="way-card-sub">按应用独立授权并管理内置工作流</div>
               </div>
-              <h3>逐个 App 授权与管理工作流</h3>
-              <p>在下方每个 App 卡片里单独看清权限、逐个授权，并随时查看真实工作流动态效果。</p>
             </button>
           </section>
 
@@ -2931,7 +2942,7 @@
   }
 
   /* =====================================================================
-   * V20: CINEMA-GRADE ANIMATED REAL-APP WORKFLOW EFFECT PREVIEW (#playbook-preview-modal)
+   * V21: PHOTOREALISTIC FULL-CHROME ANIMATED REAL-APP DEMO STAGE (#playbook-preview-modal)
    * ===================================================================== */
   let lastPreviewArgs = null;
 
@@ -2940,26 +2951,75 @@
     const dots = '<div class="ld-dots"><i style="background:#FF5F57;"></i><i style="background:#FEBC2E;"></i><i style="background:#28C840;"></i></div>';
 
     if (appId === 'claude') {
+      const isMcp = rtId === 'rt-claude-mcp';
       return {
-        sceneTime: '上午 10:15 零散灵感 ⌒ 下午 14:20 与 Maya 桌边对齐',
-        spokenHTML: '“我觉得 R1 后台千万别做成重型会议软件，它本质是 <span class="ld-hl">24 小时静默语音数据源</span>，把刚聊完的定位直接同步进 <span class="ld-hl">Claude Project 记忆</span>，我回工位就能免前情接着深化。”',
-        extracts: ['跨时段缝合：10:15 灵感 + 14:20 桌边结论', '写入目标：Claude Project「R1 Product Core」', '传输协议：本机 MCP 12ms 直连，原声留本机'],
+        sceneTime: isMcp ? '14:35 · 回到工位在 Claude 对话中随口回查' : '10:15 灵感 ⌒ 14:20 与 Maya 桌边对齐（跨时段自动缝合）',
+        spokenHTML: isMcp
+          ? '“刚才下午和 <span class="ld-hl">Maya</span> 聊的定位，顺便帮我拉出 <span class="ld-hl-amber">R1 后台三层结构</span> 的原话结论，我要直接写 PRD。”'
+          : '“R1 后台千万别做成重型会议软件，它本质是 <span class="ld-hl">24 小时静默语音数据源</span>，把刚聊完的定位直接同步进 <span class="ld-hl">Claude Project Knowledge</span>，回去免前情接着聊。”',
+        extracts: isMcp
+          ? ['触发工具：Local MCP Server (rutta-r1)', '本机检索延迟：12 ms · 零云端上传原声', '返回范围：仅限本人可见的结构化语境']
+          : ['跨时段缝合：10:15 灵感 + 14:20 桌边对齐', '写入位置：Project「R1 Product Core」Knowledge', '隐私边界：不读取其他项目历史聊天'],
         relatedAssetId: 'asset-claude-pos',
         appMockHTML: `
-          <div class="ld-app-window mock-claude">
-            <div class="ld-win-bar">${dots}<span>Claude Desktop · Projects / R1 Product Core</span><span style="color:#D97757;">✦ MCP 已连</span></div>
-            <div class="ld-win-body">
-              <div class="mc-kb-pill ld-anim-1">
-                <span><strong>Project Knowledge</strong> · Rutta R1 自动更新</span>
-                <span class="mn-pill mn-pill-green">● 刚刚注入 14:32</span>
-              </div>
-              <div class="mc-user-msg ld-anim-2">按刚才我和 Maya 聊的定位，帮我列一下极简后台的核心模块和官网首屏卖点？</div>
-              <div class="mc-ai-msg ld-anim-3">
-                <div style="font-size:10.5px;color:#D97757;font-weight:650;margin-bottom:4px;">✦ Claude（已自动读取 10:15 + 14:20 两段讨论，无需重复背景）</div>
-                基于你们刚才敲定的<strong>「24h 语音数据源 + 轻量化分发中枢」</strong>定调，建议官网与后台紧扣 3 点：<br>
-                1. <strong>零打扰采集</strong>：USB-C 常驻本机，合盖待机且原声 100% 留 Mac；<br>
-                2. <strong>丝滑直达日常 App</strong>：直接写进 Claude / Notion / Gmail 草稿箱 / HubSpot，不抢占用户工作流。
-              </div>
+          <div class="real-app-win real-claude">
+            <div class="raw-titlebar">
+              ${dots}
+              <span>Claude — Projects / R1 Product Core</span>
+              <span class="raw-sync-pill"><i></i>${isMcp ? 'MCP 12 ms' : 'Knowledge Updated'}</span>
+            </div>
+            <div class="rc-shell">
+              <aside class="rc-sidebar">
+                <div class="rc-new-chat">+ New chat</div>
+                <div style="font-size:9.5px;color:#8E8A80;padding:4px 6px 2px;font-weight:600;">PROJECTS</div>
+                <div class="rc-nav-item is-active">R1 Product Core</div>
+                <div class="rc-nav-item">Q4 GTM Launch</div>
+                <div style="font-size:9.5px;color:#8E8A80;padding:8px 6px 2px;font-weight:600;">RECENTS</div>
+                <div class="rc-nav-item">Console Architecture</div>
+                <div class="rc-nav-item">15.7mm Acoustic Spec</div>
+              </aside>
+              <main class="rc-chat">
+                <div class="rc-chat-head">
+                  <strong style="color:#1F1E1B;">R1 Product Core</strong>
+                  <span style="font-size:10.5px;">Claude 3.7 Sonnet ▾</span>
+                </div>
+                <div class="rc-user-msg ld-anim-1">按刚才我和 Maya 聊的定位，帮我列出极简控制台的三层核心模块与官网首屏主张。</div>
+                <div class="rc-ai-msg ld-anim-2">
+                  <span style="width:20px;height:20px;flex-shrink:0;margin-top:1px;">${BRAND_SVGS.claude}</span>
+                  <div style="min-width:0;flex:1;">
+                    ${isMcp ? `<div style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:6px;background:#ECE8DE;color:#5C5951;font-family:var(--mono);font-size:10px;margin-bottom:6px;">mcp: rutta-r1/get_context · 12 ms</div>` : ''}
+                    <div>已自动结合你们 <strong>10:15 与 14:20</strong> 敲定的定位结论（无需补充前情）：</div>
+                    <div style="margin-top:5px;padding:8px 10px;border-radius:8px;background:#FFFFFF;box-shadow:inset 0 0 0 0.5px #E5E2D8;line-height:1.6;">
+                      1. <strong>分发中枢</strong>：以 3D R1 为核，将语境直推至日常 App；<br>
+                      2. <strong>24h 语音时间轴</strong>：本地原声留存，跨时段自动缝合；<br>
+                      3. <strong>物理隐私边界</strong>：机械静音橙标 + 管理员零窥探隔离。
+                    </div>
+                  </div>
+                </div>
+                <div class="rc-composer ld-anim-3">
+                  <span>Reply to Claude…</span>
+                  <span style="display:inline-flex;align-items:center;gap:5px;color:#15803D;font-weight:600;"><i style="width:6px;height:6px;border-radius:50%;background:#22C55E;"></i>rutta-r1 MCP</span>
+                </div>
+              </main>
+              <aside class="rc-kb-rail">
+                <div style="display:flex;align-items:center;justify-content:space-between;font-size:10.5px;font-weight:650;color:#3D3A34;">
+                  <span>Project knowledge</span>
+                  <span style="color:#8E8A80;font-weight:500;">32%</span>
+                </div>
+                <div style="height:3px;border-radius:99px;background:#E5E2D8;overflow:hidden;"><div style="width:32%;height:100%;background:#D97757;"></div></div>
+                <div class="rc-kb-file">
+                  <strong style="display:block;font-size:10.5px;">R1-Hardware-Spec.md</strong>
+                  <span style="font-size:9.5px;color:#8E8A80;">18 KB · Yesterday</span>
+                </div>
+                <div class="rc-kb-file">
+                  <strong style="display:block;font-size:10.5px;">Pricing-EarlyAccess.md</strong>
+                  <span style="font-size:9.5px;color:#8E8A80;">6 KB · Dec 1</span>
+                </div>
+                <div class="rc-kb-file is-live ld-anim-2">
+                  <strong style="display:block;font-size:10.5px;color:#B85233;">Rutta R1 · Live Memory</strong>
+                  <span style="font-size:9.5px;color:#15803D;font-weight:600;">Updated 14:32 · 10:15⌒14:20</span>
+                </div>
+              </aside>
             </div>
           </div>
         `
@@ -2967,36 +3027,81 @@
     }
 
     if (appId === 'gmail') {
+      const focusCal = rtId === 'rt-gcal-hold';
       return {
-        sceneTime: '上午 11:15 工位旁 45 秒站立对话（销售跟进）',
+        sceneTime: '11:15 · 工位旁 45 秒站立对话（销售报价跟进）',
         spokenHTML: '“行，今晚我把 <span class="ld-hl-amber">10 台 R1 早鸟报价（$79/台 + 首 3 月 $7.20/人）</span> 发邮件给 Acme 的 <span class="ld-hl">Sarah</span>，顺手约个 <span class="ld-hl">下周二 15:00</span> 拉 Alex 对齐本地部署。”',
-        extracts: ['通讯录自动匹配：sarah@acme-design.io', '锁定准确报价数字：10 台 $79/台 · 0 预付', '同时检查下周二 15:00 日历空档'],
+        extracts: ['匹配通讯录：sarah@acme-design.io', '写入 Gmail Drafts（严禁自动发送）', '同步检测 Google Calendar 周二 15:00 空档'],
         relatedAssetId: 'asset-gmail-nudge',
         appMockHTML: `
-          <div class="ld-app-window mock-gmail">
-            <div class="ld-win-bar">${dots}<span>Gmail · 新邮件草稿（绝不自动发送）</span><span style="color:#0B57D0;">Draft Saved</span></div>
-            <div class="ld-win-body">
-              <div class="ld-anim-1">
-                <div class="mg-field"><span style="width:42px;color:#6B7280;">收件人</span><span class="mg-chip">Sarah Chen &lt;sarah@acme-design.io&gt;</span></div>
-                <div class="mg-field"><span style="width:42px;color:#6B7280;">主题</span><strong style="color:#111827;">Updated Rutta Bar R1 Early-Access Quote (10 units)</strong></div>
-              </div>
-              <div class="mg-body ld-anim-2">
-                Hi Sarah,<br>
-                Following up on our chat — here is the early-access quote for Acme:<br>
-                · <strong>10× Rutta Bar R1</strong> at <strong>$79/unit</strong> (includes 1 complimentary unit)<br>
-                · Workspace plan at <strong>$7.20/member/mo</strong> for first 3 months ($0 upfront, 18-mo warranty)
-              </div>
-              <div class="mg-footer ld-anim-2">
-                <span class="mg-send-btn">发送 ▾</span>
-                <span style="font-size:11px;color:#047857;font-weight:600;">← 停在草稿箱，等你亲自点发送</span>
-              </div>
-              <div class="mg-gcal-strip ld-anim-3">
-                <strong style="font-size:13px;">31</strong>
-                <div>
-                  <strong style="display:block;">Google Calendar 已预占：下周二 15:00 – 15:30</strong>
-                  <span style="font-size:11px;color:#1E40AF;">Acme 本地部署复盘 · 参会人：Sarah, Alex, Leo（待你点发送邀请）</span>
+          <div class="real-app-win real-gmail">
+            <div class="raw-titlebar">
+              ${dots}
+              <span>Gmail & Google Calendar — northstar.co</span>
+              <span class="raw-sync-pill"><i></i>Draft Saved · Never Auto-Sent</span>
+            </div>
+            <div class="rg-topbar">
+              <span style="display:inline-flex;align-items:center;gap:6px;font-weight:680;font-size:12.5px;color:#444746;">
+                <span style="width:18px;height:18px;display:inline-block;">${BRAND_SVGS.gmail}</span>Gmail
+              </span>
+              <div class="rg-search">${ICONS.search}<span>Search mail</span></div>
+              <span style="margin-left:auto;width:22px;height:22px;border-radius:50%;background:#1E293B;color:#FFFFFF;font-size:9.5px;font-weight:700;display:grid;place-items:center;">LP</span>
+            </div>
+            <div class="rg-shell">
+              <aside class="rg-nav">
+                <div class="rg-compose-btn">Compose</div>
+                <div class="rg-nav-row"><span>Inbox</span><span>12</span></div>
+                <div class="rg-nav-row"><span>Starred</span></div>
+                <div class="rg-nav-row"><span>Sent</span></div>
+                <div class="rg-nav-row is-draft ld-anim-1"><span>Drafts</span><span>1</span></div>
+              </aside>
+              <main class="rg-center">
+                <div class="rg-inbox-bg">
+                  <div class="rg-inbox-row"><strong>Sarah Chen (Acme)</strong><span>Re: R1 Local Audio Spec · 10:42</span></div>
+                  <div class="rg-inbox-row"><strong>Maya Lin</strong><span>Q4 Roadmap update · 09:18</span></div>
+                  <div class="rg-inbox-row"><strong>Linear</strong><span>[R1-108] Status updated · Mon</span></div>
                 </div>
-              </div>
+                <div class="rg-compose-win ld-anim-2" style="${focusCal ? 'opacity:0.84;' : 'box-shadow:0 -2px 22px rgba(11,87,208,0.16), inset 0 0 0 1.2px #1A73E8;'}">
+                  <div class="rg-cw-head">
+                    <span>New Message · Draft</span>
+                    <span style="font-size:10px;color:#047857;font-weight:600;">via Rutta R1</span>
+                  </div>
+                  <div class="rg-cw-line"><span style="width:36px;">To</span><span class="rg-chip">Sarah Chen &lt;sarah@acme-design.io&gt;</span></div>
+                  <div class="rg-cw-line"><span style="width:36px;">Subject</span><strong style="color:#202124;">Updated Rutta Bar R1 Early-Access Quote (10 units)</strong></div>
+                  <div class="rg-cw-body">
+                    Hi Sarah,<br>
+                    Following up on our chat — here is the quote for Acme:<br>
+                    • <strong>10× Rutta Bar R1</strong> at <strong>$79/unit</strong> (1 complimentary unit included)<br>
+                    • Team plan at <strong>$7.20/member/mo</strong> for 3 months ($0 upfront, 18-mo warranty)
+                  </div>
+                  <div class="rg-cw-foot">
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <span class="rg-send-pill">Send ▾</span>
+                      <span style="font-size:10px;color:#5F6368;letter-spacing:3px;">B I U</span>
+                    </div>
+                    <span style="font-size:10px;color:#047857;font-weight:600;">仅存草稿 · 待人工点击发送</span>
+                  </div>
+                </div>
+              </main>
+              <aside class="rg-cal-dock" style="${focusCal ? 'background:#F8FBFF;box-shadow:inset 2px 0 0 #1A73E8;' : ''}">
+                <div class="rg-cal-head">
+                  <span style="width:16px;height:16px;display:inline-block;">${BRAND_SVGS.gcal}</span>
+                  <span>Tue, Dec 8</span>
+                </div>
+                <div class="rg-cal-grid">
+                  <div class="rg-cal-slot">14:00</div>
+                  <div class="rg-cal-slot">
+                    15:00
+                    <div class="rg-cal-event ld-anim-3">
+                      <strong style="display:block;">Acme 本地部署复盘</strong>
+                      <div style="opacity:0.9;">15:00 – 15:30</div>
+                      <div style="opacity:0.85;margin-top:2px;">Sarah, Alex · 待确认</div>
+                    </div>
+                  </div>
+                  <div class="rg-cal-slot">16:00</div>
+                  <div class="rg-cal-slot">17:00</div>
+                </div>
+              </aside>
             </div>
           </div>
         `
@@ -3005,46 +3110,111 @@
 
     if (appId === 'notion') {
       const isTasks = rtId === 'rt-notion-tasks';
+      const isWiki = rtId === 'rt-notion-wiki';
       const isVoc = rtId && rtId.startsWith('rt-custom');
+      const pageName = isVoc ? '用户原声库 VoC' : isTasks ? 'Tasks' : isWiki ? 'Wiki · 产品定位与决策' : 'Q4 Roadmap';
+
+      const mainBodyHTML = isWiki ? `
+        <div class="rn-page-title ld-anim-1"><span>Wiki · 产品定位与决策</span></div>
+        <div style="font-size:11.5px;color:#787774;border-bottom:1px solid #EFEFED;padding-bottom:8px;">Northstar Product OS · Last synced via Rutta R1 · 14:32</div>
+        <div style="font-size:11.5px;color:#5F5E5B;line-height:1.6;">
+          <strong style="color:#37352F;display:block;margin-bottom:3px;">历史背景</strong>
+          早期版本尝试将控制台设计为独立会议纪要工具，团队反馈打开成本高，更希望信息直接进入日常工作软件。
+        </div>
+        <div class="rn-wiki-callout ld-anim-2">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <strong style="color:#164E63;">2026-12-03 拍板结论 · 定位升级</strong>
+            <span class="rn-prop-pill rn-pill-green">via Rutta R1 · 14:20</span>
+          </div>
+          <div>R1 后台明确为 <strong>24h 静默语音数据源 + 轻量化分发中枢</strong>：原始录音 100% 留存本机，结构化结论直写 Claude / Notion / Gmail / HubSpot。</div>
+          <div style="font-size:10.5px;color:#2F95A0;">溯源锚点：10:15 灵感片段 ⌒ 14:20 桌边对齐（Maya Lin, Leo Park）</div>
+        </div>
+        <div class="rn-toast ld-anim-3">已追加 Callout 区块至 Wiki Page</div>
+      ` : `
+        <div class="rn-page-title ld-anim-1"><span>${esc(pageName)}</span></div>
+        <div class="rn-toolbar ld-anim-1">
+          <div class="rn-views">
+            <span class="rn-view-tab is-active">Table</span>
+            <span class="rn-view-tab">Board</span>
+            <span class="rn-view-tab">Timeline</span>
+          </div>
+          <div class="rn-tools-right">
+            <span>Filter</span><span>Sort</span><span class="rn-new-btn">New ▾</span>
+          </div>
+        </div>
+        <table class="rn-db-table ld-anim-2">
+          <thead>
+            <tr>
+              <th>Aa ${isVoc ? 'Feedback' : 'Name'}</th>
+              <th>${isVoc ? 'Priority' : 'Target Date'}</th>
+              <th>Status</th>
+              <th>Assignee</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="color:#787774;">Mac 本地声纹 0.86 门禁压测</td>
+              <td style="color:#787774;">Nov 28</td>
+              <td><span class="rn-prop-pill rn-pill-blue">Done</span></td>
+              <td style="color:#787774;">Sam</td>
+            </tr>
+            <tr>
+              <td style="color:#787774;">USB-C 合盖低功耗待机验证</td>
+              <td style="color:#787774;">Dec 1</td>
+              <td><span class="rn-prop-pill rn-pill-blue">Done</span></td>
+              <td style="color:#787774;">Leo</td>
+            </tr>
+            <tr class="rn-row-live ld-anim-3">
+              <td><strong>${isVoc ? 'Acme：IT 顾虑云端录音外泄，要求原声留本机' : isTasks ? '补齐 4 色 R1 官方 3D 机身实图' : 'R1 Firmware Launch'}</strong></td>
+              <td>${isVoc ? '<span class="rn-prop-pill rn-pill-red">P0 High</span>' : isTasks ? '<strong>Dec 5</strong>' : '<s style="color:#9B9A97;">Dec 3</s> → <span class="rn-prop-pill rn-pill-green">Dec 10</span>'}</td>
+              <td><span class="rn-prop-pill ${isVoc ? 'rn-pill-amber' : isTasks ? 'rn-pill-amber' : 'rn-pill-green'}">${isVoc ? 'In Triage' : isTasks ? 'To Do' : 'Rescheduled'}</span></td>
+              <td><strong>${isVoc ? 'Maya' : isTasks ? 'Leo' : 'Maya, Leo'}</strong></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="rn-toast ld-anim-3">
+          ${isTasks ? 'Rutta R1 已在 Database · Tasks 新建 1 条结构化任务' : isVoc ? 'Rutta R1 已写入用户原声库 VoC · 标定 P0' : 'Rutta R1 已原地更新 Target Date（0 重复行）'}
+        </div>
+      `;
+
       return {
-        sceneTime: isTasks ? '下午 14:20 桌边产品评审分工' : '昨天 16:40 办公室白板前 2 分钟口头改期',
+        sceneTime: isTasks ? '14:20 · 桌边产品评审分工' : isWiki ? '14:20 · 定位讨论拍板结论' : '昨天 16:40 · 白板前 2 分钟口头改期',
         spokenHTML: isTasks
-          ? '“这周把 <span class="ld-hl">4 色阳极铝 R1 官方 3D 实图</span> 补齐到控制台里，<span class="ld-hl-amber">Leo 负责</span>，<span class="ld-hl">周五前</span> 落库，顺便把定位文档也更新一下。”'
-          : '“等硬件小批压测结果吧，<span class="ld-hl">R1 Firmware Launch</span> 上线时间从 <span class="ld-hl-amber">12 月 3 号顺延到 12 月 10 号</span>，别新建重复任务，直接改原排期表！”',
+          ? '“这周把 <span class="ld-hl">4 色阳极铝 R1 官方 3D 实图</span> 补齐到控制台，<span class="ld-hl-amber">Leo 负责</span>，<span class="ld-hl">周五前</span> 落库。”'
+          : isWiki
+            ? '“R1 后台定调为 <span class="ld-hl">24h 语音数据源 + 轻量化分发中枢</span>，不抢占用户原有工具，结论直接沉淀进团队 Wiki。”'
+            : '“等硬件小批压测结果吧，<span class="ld-hl">R1 Firmware Launch</span> 上线从 <span class="ld-hl-amber">12 月 3 号顺延到 12 月 10 号</span>，直接改原排期表，不要新建重复行。”',
         extracts: isTasks
-          ? ['识别行动项：补齐 4 色 R1 官方 3D 实图', '字段自动填充：负责人 Leo · 截止 Dec 5', '目标库：Notion「Tasks 团队待办库」']
-          : ['先检索已有项目行：R1 Firmware Launch', '原地更新字段：Dec 3 ➔ Dec 10（0 重复行）', '顺带同步 Linear RUT-48 与 Slack #product'],
-        relatedAssetId: isTasks ? 'asset-claude-pos' : 'asset-notion-shift',
+          ? ['操作类型：Database · Tasks 新建行', '自动映射字段：Title / Assignee / Due / Status', '目标库：Northstar / Tasks']
+          : isWiki
+            ? ['操作类型：Wiki Page 追加 Callout 块', '附带 24h 时间轴溯源锚点', '权限边界：绝不触碰未授权私人页面']
+            : ['操作类型：Query + Update 原地更新', '定位原有 Page：R1 Firmware Launch', '修改属性：Target Date Dec 3 → Dec 10'],
+        relatedAssetId: isTasks || isWiki ? 'asset-claude-pos' : 'asset-notion-shift',
         appMockHTML: `
-          <div class="ld-app-window mock-notion">
-            <div class="ld-win-bar">${dots}<span>Notion · Northstar / ${isVoc ? '用户原声库 VoC' : isTasks ? 'Tasks 团队待办库' : 'Q4 Roadmap 排期表'}</span><span style="color:#2F95A0;">✓ 真实表结构</span></div>
-            <div class="ld-win-body">
-              <div style="display:flex;align-items:center;justify-content:space-between;" class="ld-anim-1">
-                <strong style="font-size:13.5px;color:#37352F;">📋 ${isVoc ? '用户原声库 (Voice of Customer)' : isTasks ? 'Tasks 团队待办库' : 'Q4 Roadmap 排期表'}</strong>
-                <span class="mn-pill mn-pill-green">via Rutta R1 · 自动同步</span>
-              </div>
-              <table class="mn-table ld-anim-2">
-                <thead>
-                  <tr><th>${isVoc ? '客户与原声卡点' : '项目 / 任务名称'}</th><th>${isVoc ? '紧急度' : '日期'}</th><th>状态</th><th>负责人</th></tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td style="color:#787774;">Mac 本地声纹 0.86 门禁压测</td>
-                    <td style="color:#787774;">Nov 28</td>
-                    <td><span class="mn-pill mn-pill-blue">已完成</span></td>
-                    <td style="color:#787774;">Sam</td>
-                  </tr>
-                  <tr class="mn-row-highlight ld-anim-3">
-                    <td><strong>${isVoc ? 'Acme：担忧线上录音外泄，要求原声留本机' : isTasks ? '补齐 4 色 R1 官方 3D 实图' : 'R1 Firmware Launch'}</strong></td>
-                    <td>${isVoc ? '<span class="mn-pill mn-pill-red">🔴 P0 高</span>' : isTasks ? '<strong>Dec 5</strong>' : '<s style="color:#9CA3AF;">Dec 3</s> ➔ <span class="mn-pill mn-pill-green">Dec 10</span>'}</td>
-                    <td><span class="mn-pill mn-pill-green">${isVoc ? '待跟进' : isTasks ? 'To Do' : '顺延压测'}</span></td>
-                    <td><strong>${isVoc ? 'Maya' : isTasks ? 'Leo' : 'Maya, Leo'}</strong></td>
-                  </tr>
-                </tbody>
-              </table>
-              <div style="font-size:11px;color:#2F95A0;font-weight:580;" class="ld-anim-3">
-                ✓ ${isTasks ? '已按真实表头字段新建结构化行，绝非堆砌纯文本' : '已自动定位旧记录原地修改日期，绝不产生垃圾重复卡片'}
-              </div>
+          <div class="real-app-win real-notion">
+            <div class="raw-titlebar">
+              ${dots}
+              <span>Notion — Northstar / ${esc(pageName)}</span>
+              <span class="raw-sync-pill"><i></i>Schema Synced</span>
+            </div>
+            <div class="rn-shell">
+              <aside class="rn-sidebar">
+                <div class="rn-ws"><span class="rn-ws-badge">N</span><span>Northstar</span></div>
+                <div class="rn-nav-item">Search</div>
+                <div class="rn-nav-item">Inbox</div>
+                <div class="rn-nav-sec">Teamspaces</div>
+                <div class="rn-nav-item ${isTasks ? 'is-active' : ''}">Tasks</div>
+                <div class="rn-nav-item ${!isTasks && !isWiki && !isVoc ? 'is-active' : ''}">Q4 Roadmap</div>
+                <div class="rn-nav-item ${isWiki ? 'is-active' : ''}">Wiki · 产品决策</div>
+                <div class="rn-nav-item ${isVoc ? 'is-active' : ''}">用户原声库 VoC</div>
+              </aside>
+              <main class="rn-main">
+                <div class="rn-crumb">
+                  <span>Northstar / Teamspaces / <strong style="color:#37352F;">${esc(pageName)}</strong></span>
+                  <span>Share · •••</span>
+                </div>
+                ${mainBodyHTML}
+              </main>
             </div>
           </div>
         `
@@ -3052,31 +3222,64 @@
     }
 
     if (appId === 'hubspot' || appId === 'slack') {
+      const isSlack = appId === 'slack';
       return {
-        sceneTime: '下午 15:04 挂断 Acme 客户 Zoom 通话后 3 分钟桌边真话复盘',
-        spokenHTML: '“刚 Zoom 里客户没直说，其实 Acme 根本不是嫌 $79 贵，他们真正卡点是 <span class="ld-hl-amber">IT 安全部怕云端录音外泄</span>。我们 <span class="ld-hl">今晚发本地存储白皮书，周四再演示 15 分钟</span>。”',
-        extracts: ['Zoom 会议机器人已离线，24h R1 接住桌边真话', '自动关联 HubSpot 商机：Acme Corp (10 units)', '同步推精简卡至 Slack #deals-war-room'],
+        sceneTime: '15:04 · 挂断 Acme 客户 Zoom 后 3 分钟桌边真话复盘',
+        spokenHTML: '“刚电话里客户没直说，其实 Acme 根本不是嫌 $79 贵，真正卡点是 <span class="ld-hl-amber">IT 安全部担忧云端录音外泄</span>。我们 <span class="ld-hl">今晚发本地安全白皮书，周四再演示 15 分钟</span>。”',
+        extracts: ['Zoom 会议机器人离线后，24h R1 捕获桌边复盘', '匹配 HubSpot Deal：Acme Corp (Amount 锁定不改)', '同步写入 Timeline Note 并播报 Slack #deals-war-room'],
         relatedAssetId: 'asset-hubspot-debrief',
         appMockHTML: `
-          <div class="ld-app-window mock-hubspot">
-            <div class="ld-win-bar">${dots}<span>HubSpot CRM · Deals / Acme Corp</span><span style="color:#FF7A59;">● 已写入</span></div>
-            <div class="ld-win-body">
-              <div class="mh-deal-top ld-anim-1">
+          <div class="real-app-win real-hubspot">
+            <div class="raw-titlebar">
+              ${dots}
+              <span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:15px;height:15px;display:inline-block;">${BRAND_SVGS.hubspot}</span>HubSpot CRM · Deals / Acme Corp</span>
+              <span style="font-size:10px;color:#FF9F87;font-weight:600;">Synced 15:08</span>
+            </div>
+            <div class="rh-shell">
+              <aside class="rh-left">
                 <div>
-                  <strong style="font-size:13px;color:#2E475D;display:block;">Acme Corp — 10× R1 Early Access</strong>
-                  <span style="font-size:11px;color:#516F90;">阶段：Security Review · 金额：$2,950（锁定不可改）</span>
+                  <strong style="font-size:13px;color:#33475B;display:block;">Acme Corp — 10× R1</strong>
+                  <span style="font-size:10.5px;color:#7C98B6;">Early Access Pipeline</span>
                 </div>
-                <span class="mn-pill mn-pill-green">Next Step 已更新</span>
-              </div>
-              <div class="mh-note-card ld-anim-2">
-                <div style="font-size:10.5px;color:#FF7A59;font-weight:700;margin-bottom:4px;">NOTE · LOGGED VIA RUTTA R1 · 15:08</div>
-                <div><strong>真实卡点：</strong>并非价格问题，IT InfoSec 顾虑云端录音外泄，要求原声 100% 留本机 Mac。</div>
-                <div style="margin-top:4px;"><strong>Next Step：</strong>今晚发本地安全架构白皮书，周四安排 15m 技术验证。</div>
-              </div>
-              <div class="mh-slack-card ld-anim-3">
-                <div style="font-size:10.5px;color:#4A154B;font-weight:700;margin-bottom:2px;">#deals-war-room · Slack 同步播报</div>
-                <div>Acme Corp 卡点已更新（本地安全白皮书优先）— 已关联 HubSpot 商机，远程队友零遗漏。</div>
-              </div>
+                <div class="rh-prop"><small>STAGE</small><strong>Security Review</strong></div>
+                <div class="rh-prop">
+                  <small>AMOUNT (LOCKED)</small>
+                  <strong style="display:flex;align-items:center;gap:5px;">$2,950 <span style="font-size:9.5px;color:#7C98B6;font-weight:500;">只读保护</span></strong>
+                </div>
+                <div class="rh-prop is-updated ld-anim-2">
+                  <small style="color:#047857;">NEXT STEP · UPDATED</small>
+                  <strong style="color:#065F46;line-height:1.45;">今晚发本地安全架构白皮书，周四 15m 技术验证</strong>
+                </div>
+              </aside>
+              <main class="rh-right">
+                <div class="rh-tabs">
+                  <span>Overview</span><span>Activities</span><span class="rh-tab is-active">Notes</span><span>Emails</span>
+                </div>
+                <div class="rh-note-card ld-anim-1" style="${isSlack ? 'opacity:0.86;' : ''}">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
+                    <span style="font-size:10px;font-weight:700;color:#FF7A59;">TIMELINE NOTE · VIA RUTTA R1</span>
+                    <span style="font-size:10px;color:#7C98B6;">Today 15:08</span>
+                  </div>
+                  <div><strong>真实卡点：</strong>并非价格顾虑，IT InfoSec 要求原始录音 100% 留存本机 Mac，禁止上传云端。</div>
+                  <div style="margin-top:4px;"><strong>推进动作：</strong>Sam 今晚发出本地存储白皮书，预约周四 15m 实机演示。</div>
+                </div>
+                <div class="rh-slack-box ld-anim-3" style="${isSlack ? 'box-shadow:0 4px 18px rgba(63,14,64,0.18), inset 0 0 0 1.2px #4A154B;' : ''}">
+                  <div class="rh-slack-bar">
+                    <span># deals-war-room</span>
+                    <span style="font-weight:400;opacity:0.75;">Slack Block Kit</span>
+                  </div>
+                  <div class="rh-slack-msg">
+                    ${renderToolMark('slack', 'sm')}
+                    <div style="min-width:0;flex:1;">
+                      <div><strong>Rutta R1</strong> <span style="font-size:10px;color:#616061;">APP · 15:08</span></div>
+                      <div class="rh-slack-att">
+                        <strong>Acme Corp 商机卡点更新</strong><br>
+                        核心顾虑为本地录音合规（非价格）· 已同步写入 HubSpot Timeline Note，不 @channel。
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </main>
             </div>
           </div>
         `
@@ -3084,36 +3287,49 @@
     }
 
     if (appId === 'apple') {
+      const focusNotes = rtId === 'rt-apple-note';
       return {
-        sceneTime: '上午 09:42 独自在工位对着 Mac 随口自言自语',
+        sceneTime: '09:42 · 独自在工位对着 Mac 随口自言自语',
         spokenHTML: '“对了，<span class="ld-hl-amber">今天下午五点前</span> 一定记得把 <span class="ld-hl">rutta.io 域名续费了</span>；另外 <span class="ld-hl">弱网重传退避间隔改 15 秒</span> 应该能省电 20%，先记下来。”',
-        extracts: ['100% 在本机 Mac 本地完成语义拆分（0 云端）', '带时间动作 ➔ Apple 提醒事项设 17:00 闹钟', '技术灵感 ➔ Apple 备忘录私密收件箱'],
+        extracts: ['100% 在本机 Mac 本地拆分（0 ms · 零云端）', '带时间动作 → macOS Reminders 定时提醒', '技术灵感 → Apple Notes 24h 灵感箱'],
         relatedAssetId: 'asset-private-solo',
         appMockHTML: `
-          <div class="ld-app-window mock-apple">
-            <div class="ld-win-bar">${dots}<span>macOS 原生联动 · 备忘录 & 提醒事项</span><span style="color:#047857;">🔒 0ms 仅本机</span></div>
-            <div class="ld-win-body">
-              <div class="ma-split">
-                <div class="ma-rem-card ld-anim-1">
-                  <div style="font-size:11px;font-weight:700;color:#D97706;">Apple 提醒事项 · 今日行动</div>
-                  <div class="ma-rem-row ld-anim-2">
-                    <span class="ma-circle"></span>
+          <div class="real-app-win real-apple">
+            <div class="raw-titlebar">
+              ${dots}
+              <span>macOS Native · Reminders & Notes</span>
+              <span class="raw-sync-pill"><i></i>Local IPC · 0 ms</span>
+            </div>
+            <div class="ra-split">
+              <div class="ra-win ld-anim-1" style="${!focusNotes ? 'box-shadow:0 6px 20px rgba(255,149,0,0.16), inset 0 0 0 1px rgba(255,149,0,0.45);' : ''}">
+                <div class="ra-win-top"><span>Reminders</span><span style="color:#FF9500;">今日行动</span></div>
+                <div class="ra-rem-tiles">
+                  <div class="ra-rem-tile"><span>今天</span><strong>1</strong></div>
+                  <div class="ra-rem-tile"><span>计划</span><strong>3</strong></div>
+                </div>
+                <div class="ra-rem-body">
+                  <div style="font-size:15px;font-weight:720;color:#FF9500;">今日行动</div>
+                  <div class="ra-rem-item ld-anim-2">
+                    <span class="ra-radio"></span>
                     <div>
-                      <strong style="display:block;">续费 rutta.io 域名</strong>
-                      <span style="font-size:10.5px;color:#DC2626;font-weight:600;">⏰ 今天 17:00</span>
+                      <strong style="display:block;font-size:12px;color:#1C1C1E;">续费 rutta.io 域名</strong>
+                      <span style="font-size:10.5px;color:#FF3B30;font-weight:600;">今天 17:00 · 定时提醒</span>
                     </div>
                   </div>
                 </div>
-                <div class="ma-note-sheet ld-anim-2">
-                  <div style="font-size:11px;font-weight:700;color:#92400E;margin-bottom:5px;">Apple 备忘录 · 24h 灵感箱</div>
-                  <div class="ld-anim-3">
-                    <strong>09:42 弱网固件优化点子</strong><br>
-                    将弱网重传退避间隔改为 15 秒，预计合盖待机功耗可再降 20%。
+              </div>
+              <div class="ra-win ld-anim-2" style="${focusNotes ? 'box-shadow:0 6px 20px rgba(234,179,8,0.20), inset 0 0 0 1px rgba(234,179,8,0.55);' : ''}">
+                <div class="ra-win-top"><span>Notes</span><span style="color:#B45309;">24h 灵感箱</span></div>
+                <div class="ra-note-canvas">
+                  <div style="font-size:10px;color:#A1A1AA;text-align:center;">今天 09:42 · via Rutta R1</div>
+                  <strong style="font-size:13px;color:#1C1C1E;">弱网固件省电优化</strong>
+                  <div style="font-size:11.5px;line-height:1.6;color:#3F3A2D;" class="ld-anim-3">
+                    将弱网重传退避间隔调整为 <strong>15 秒</strong>，预计合盖待机功耗可再降低约 <strong>20%</strong>。
+                  </div>
+                  <div style="margin-top:auto;padding-top:8px;border-top:0.5px solid #F3E8C8;font-size:10px;color:#047857;display:flex;align-items:center;gap:4px;">
+                    ${ICONS.lock}<span>仅存本机 · 管理员与团队不可见</span>
                   </div>
                 </div>
-              </div>
-              <div style="font-size:11px;color:#047857;font-weight:580;padding-top:4px;" class="ld-anim-3">
-                🔒 严格锁定为本人本机私密，不进任何团队空间，管理员永远不可见。
               </div>
             </div>
           </div>
@@ -3121,29 +3337,44 @@
       };
     }
 
-    // Cursor / Linear engineering workflow
+    // Cursor IDE & Linear Full Chrome
+    const focusLinear = rtId === 'rt-linear-sync';
     return {
-      sceneTime: '周一 16:20 研发在工位旁讨论键盘声抑噪验证结果',
-      spokenHTML: '“<span class="ld-hl">15.7mm 双孔基线</span> 的键盘声门禁阈值调到 <span class="ld-hl">0.86</span> 后误触发已经归零，<span class="ld-hl-amber">Linear R1-108</span> 可以直接结单，参数同步给 Cursor 写下一版固件。”',
-      extracts: ['本地 MCP 暴露给 Cursor Composer', '自动匹配并更新 Linear 工单 R1-108', '绝不上传任何本地源代码仓库'],
+      sceneTime: '周一 16:20 · 工位旁讨论双孔键盘声抑噪验证结果',
+      spokenHTML: '“<span class="ld-hl">15.7mm 双孔基线</span> 的键盘声门禁阈值调到 <span class="ld-hl">0.86</span> 后误触发已归零，<span class="ld-hl-amber">Linear R1-108</span> 可以直接结单，参数同步给 Cursor 写下一版固件。”',
+      extracts: ['通过本地 MCP 暴露 @rutta-r1 上下文给 Cursor', '自动检索并流转 Linear Issue R1-108 状态', '严格不读取或上传任何本地源码仓库'],
       relatedAssetId: 'asset-acoustics',
       appMockHTML: `
-        <div class="ld-app-window mock-cursor">
-          <div class="ld-win-bar">${dots}<span>Cursor Composer (MCP) + Linear</span><span style="color:#67DFE9;">● 12 ms</span></div>
-          <div class="ld-win-body">
-            <div class="ld-anim-1" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <span class="mcu-chip">@rutta-r1 · 16:20 声学评审上下文</span>
-              <span style="font-size:11px;color:#94A3B8;">已就绪，写代码时可直接引用</span>
-            </div>
-            <div style="padding:10px 12px;border-radius:9px;background:rgba(255,255,255,0.05);font-size:12px;line-height:1.58;color:#CBD5E1;" class="ld-anim-2">
-              <strong>载入参数摘要：</strong>15.7mm 双孔声学门禁阈值定为 <code>0.86</code>，台式机械键盘实测误触发率 = <code>0%</code>。
-            </div>
-            <div class="mcu-linear-row ld-anim-3">
-              <div>
-                <strong style="color:#FFFFFF;">Linear · R1-108 双孔键盘声抑制调优</strong>
-                <div style="font-size:11px;color:#A5B4FC;margin-top:2px;">已附 16:20 实测数据摘要并自动流转状态</div>
+        <div class="real-app-win real-cursor">
+          <div class="raw-titlebar">
+            ${dots}
+            <span>Cursor Composer (MCP) + Linear Sprint R1</span>
+            <span style="font-size:10px;color:#7EF2FC;font-family:var(--mono);">12 ms local</span>
+          </div>
+          <div class="rcu-stack">
+            <div class="rcu-ide-pane ld-anim-1" style="${!focusLinear ? 'border-color:rgba(103,223,233,0.45);' : ''}">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="font-size:11px;font-weight:620;color:#F8FAFC;">Cursor · Composer</span>
+                <span class="rcu-mcp-tag">@rutta-r1 · Acoustic Review 16:20</span>
               </div>
-              <span class="mn-pill mn-pill-green">In Progress ➔ Done</span>
+              <div class="rcu-code ld-anim-2">
+                <span style="color:#64748B;">// Pulled from local MCP (zero source upload)</span><br>
+                const DUAL_MIC_BASELINE_MM = <span style="color:#7EF2FC;">15.7</span>;<br>
+                const KEYBOARD_GATE_THRESHOLD = <span style="color:#6EE7B7;">0.86</span>; <span style="color:#64748B;">// 0% false triggers</span>
+              </div>
+            </div>
+            <div class="rcu-linear-pane ld-anim-2" style="${focusLinear ? 'border-color:rgba(129,140,248,0.75);box-shadow:0 0 20px rgba(94,106,210,0.22);' : ''}">
+              <div style="display:flex;align-items:center;justify-content:space-between;font-size:10.5px;color:#A5B4FC;">
+                <span>Northstar / Sprint R1 / <strong>R1-108</strong></span>
+                <span>Updated via Rutta R1</span>
+              </div>
+              <div class="rcu-lin-row ld-anim-3">
+                <div>
+                  <strong style="font-size:12px;color:#FFFFFF;">R1-108 · 双孔键盘声抑制阈值调优</strong>
+                  <div style="font-size:10.5px;color:#94A3B8;margin-top:2px;">已附 16:20 实测验证数据：阈值 0.86 误触发率 0%</div>
+                </div>
+                <span class="rn-prop-pill rn-pill-green">In Progress → Done</span>
+              </div>
             </div>
           </div>
         </div>
@@ -3154,52 +3385,84 @@
   function openWorkflowLivePreview(appId, routeId = null) {
     const modal = $('#playbook-preview-modal');
     if (!modal) return;
-    lastPreviewArgs = { appId, routeId };
     const conn = connectorById(appId);
     const routes = (state.appRoutes && state.appRoutes[appId]) || [];
     const route = (routeId && routes.find((r) => r.id === routeId)) || routes[0] || null;
+    lastPreviewArgs = { appId, routeId: route?.id || null };
     const isConn = Boolean(conn?.connected);
     const spec = buildRealAppMockupHTML(appId, route);
     const relatedAsset = visibleAssetsForCurrentUser().find((a) => a.id === spec.relatedAssetId);
+    const displayName = appId === 'gmail' ? 'Gmail & Google Calendar' : (conn?.name || appId);
 
-    $('#pbp-app-icon').innerHTML = renderToolMark(appId);
-    $('#pbp-title').textContent = route ? pick(route.name) : `${conn?.name || appId} 真实工作流动态效果`;
-    $('#pbp-sub').textContent = `${spec.sceneTime} · 看看你在真实工作里说完话后，目标软件里实际生成的效果`;
+    const routeFeature = route ? (route.feature || pick(route.name)) : '';
+    const selfNamed = /^(Gmail|Google Calendar|Reminders|Notes|Cursor|Linear)/.test(routeFeature);
+    $('#pbp-app-icon').innerHTML = renderToolMark(appId, 'lg');
+    $('#pbp-title').textContent = routeFeature ? (selfNamed ? routeFeature : `${displayName} · ${routeFeature}`) : displayName;
+    $('#pbp-sub').textContent = spec.sceneTime;
 
-    const waveDelays = [0, 0.12, 0.28, 0.08, 0.36, 0.18, 0.42, 0.05, 0.24, 0.38, 0.14, 0.30, 0.06, 0.22, 0.34, 0.10, 0.26, 0.16];
+    const tabsEl = $('#pbp-route-tabs');
+    if (tabsEl) {
+      if (routes.length > 1) {
+        tabsEl.hidden = false;
+        tabsEl.innerHTML = routes.map((r) => `
+          <button type="button" class="ld-route-tab ${r.id === route?.id ? 'is-active' : ''}" data-switch-demo-rt="${r.id}">${esc(r.feature || pick(r.name))}</button>
+        `).join('');
+        $$('[data-switch-demo-rt]', tabsEl).forEach((btn) => btn.addEventListener('click', () => {
+          openWorkflowLivePreview(appId, btn.dataset.switchDemoRt);
+        }));
+      } else {
+        tabsEl.hidden = true;
+        tabsEl.innerHTML = '';
+      }
+    }
+
+    const waveDelays = [0, 0.12, 0.28, 0.08, 0.36, 0.18, 0.42, 0.05, 0.24, 0.38, 0.14, 0.30, 0.06, 0.22, 0.34, 0.10];
     $('#pbp-body').innerHTML = `
+      <div class="ld-timeline-bar">
+        <div class="ld-phase ld-phase-1">
+          <div class="ld-phase-label"><code>01</code><span>R1 现场语音捕获</span></div>
+          <div class="ld-phase-track"><div class="ld-phase-fill"></div></div>
+        </div>
+        <div class="ld-phase ld-phase-2">
+          <div class="ld-phase-label"><code>02</code><span>语义解析与字段映射</span></div>
+          <div class="ld-phase-track"><div class="ld-phase-fill"></div></div>
+        </div>
+        <div class="ld-phase ld-phase-3">
+          <div class="ld-phase-label"><code>03</code><span>实时写入 ${esc(displayName)}</span></div>
+          <div class="ld-phase-track"><div class="ld-phase-fill"></div></div>
+        </div>
+      </div>
+
       <div class="ld-stage">
-        <!-- LEFT: REAL R1 VOICE CAPTURE SCENE WITH ANIMATED WAVEFORM -->
         <div class="ld-source-panel">
-          <div class="ld-r1-pill"><span class="led-dot is-ready"></span><span>Rutta Bar R1 · 24h 静默捕获</span></div>
+          <div class="ld-r1-pill"><span class="led-dot is-ready"></span><span>Rutta Bar R1 · 24h 捕获</span></div>
           <div class="ld-wave" aria-hidden="true">
             ${waveDelays.map((d) => `<span style="animation-delay:${d}s;"></span>`).join('')}
           </div>
-          <div style="font-size:11px;color:rgba(255,255,255,0.58);">真实工作现场原话：</div>
+          <div style="font-size:10.5px;color:rgba(255,255,255,0.52);letter-spacing:0.02em;">工作现场原话</div>
           <div class="ld-quote-card">${spec.spokenHTML}</div>
           <div class="ld-extract-list">
             ${spec.extracts.map((ex) => `<div class="ld-extract-item"><i></i><span>${esc(ex)}</span></div>`).join('')}
           </div>
         </div>
 
-        <!-- CENTER: ANIMATED FLOWING OPTICAL PACKET BRIDGE -->
         <div class="ld-bridge" aria-hidden="true">
           <div class="ld-bridge-line"><span class="ld-bridge-packet"></span></div>
         </div>
 
-        <!-- RIGHT: PIXEL-AUTHENTIC ANIMATED DESTINATION APP UI -->
         ${spec.appMockHTML}
       </div>
     `;
 
     $('#pbp-actions').innerHTML = `
-      <div style="display:flex;align-items:center;gap:8px;margin-right:auto;font-size:12px;color:${isConn ? '#047857' : '#B45309'};">
-        <span>${isConn ? `● ${esc(conn?.name || appId)} 已连接，可直接开启此工作流` : `🔒 需先连接 ${esc(appId === 'gmail' ? 'Gmail & 日历' : conn?.name || appId)}，连好后此工作流自动生效`}</span>
+      <div style="display:flex;align-items:center;gap:6px;margin-right:auto;font-size:12px;color:${isConn ? '#15803D' : '#B45309'};">
+        ${isConn ? ICONS.shield : ICONS.lock}
+        <span>${isConn ? `${esc(displayName)} 已连接 · ${esc(conn?.trustBrief || '最小权限安全运行')}` : `需先连接 ${esc(displayName)}，连好后自动解锁全部工作流`}</span>
       </div>
-      ${relatedAsset ? `<button type="button" class="btn btn-default" id="btn-pbp-real-record">回听 24h 时间轴原声 →</button>` : ''}
+      ${relatedAsset ? `<button type="button" class="btn btn-default" id="btn-pbp-real-record">查看 24h 时间轴原声 →</button>` : ''}
       ${isConn
-        ? `<button type="button" class="btn btn-primary" id="btn-pbp-toggle-enable">${route?.enabled ? '✓ 已开启，知道了' : '✓ 立即开启此工作流'}</button>`
-        : `<button type="button" class="btn btn-primary" id="btn-pbp-connect-unlock">⚡ 立即连接 ${esc(appId === 'gmail' ? 'Gmail & 日历' : conn?.name || appId)} 并开启</button>`}
+        ? `<button type="button" class="btn btn-primary" id="btn-pbp-toggle-enable">${route?.enabled ? '已完成预览' : '立即开启此工作流'}</button>`
+        : `<button type="button" class="btn btn-primary" id="btn-pbp-connect-unlock">连接 ${esc(appId === 'gmail' ? 'Gmail & 日历' : displayName)} 并启用</button>`}
     `;
 
     $('#btn-pbp-real-record')?.addEventListener('click', () => {
@@ -3214,7 +3477,7 @@
       if (route && !route.enabled) {
         route.enabled = true;
         renderAll();
-        showToast(`已开启「${pick(route.name)}」`);
+        showToast(`已开启「${route.feature || pick(route.name)}」`);
       }
       modal.hidden = true;
     });
@@ -3229,7 +3492,7 @@
       (state.appRoutes[appId] || []).forEach((r) => { r.enabled = true; });
       state.pendingUnlockAppId = null;
       renderAll();
-      showToast(`已连接 ${conn?.name || appId}，内置工作流已全部自动解锁开启！`);
+      showToast(`已连接 ${displayName}，内置工作流已解锁`);
     });
 
     modal.hidden = false;

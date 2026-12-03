@@ -517,81 +517,91 @@ window.createInitialRuttaState = function () {
       }
     ],
 
-    // Mainstream Overseas Apps & Agent Connectors (with transparent minimum scopes & discovered schemas!)
+    // Mainstream Overseas Apps & Agent Connectors (with concise trust guardrails & authentic schemas)
     connectors: [
       {
         id: 'claude', name: 'Claude', mark: 'C', cls: 'tm-claude', kind: 'AI Agent · MCP & Projects',
-        connected: true, authChannel: 'local-mcp', target: 'Project · R1 Product Core', mode: 'MCP + Memory Push', scope: 'personal',
-        allowedScopes: ['仅同步你授权的项目讨论摘要，方便回去免前情续聊', '本机自动连入 Claude 桌面版，无需手动配置'],
-        deniedScopes: ['绝不读取你与其他项目的历史聊天', '绝不上传原始录音用于模型训练'],
+        connected: true, authChannel: 'local-mcp', target: 'Project · R1 Product Core', mode: 'MCP + Projects', scope: 'personal',
+        trustBrief: '仅同步授权 Project · 不读取其他聊天',
+        allowedScopes: ['同步授权项目的讨论摘要至 Project Knowledge', '通过本机 MCP 提供低延迟上下文召回'],
+        deniedScopes: ['绝不读取其他项目或私密聊天记录', '绝不上传原始录音用于模型训练'],
         discoveredTargets: ['Project · R1 Product Core', 'Project · Q4 Growth', 'Personal Memory']
       },
       {
-        id: 'chatgpt', name: 'ChatGPT', mark: 'G', cls: 'tm-chatgpt', kind: 'AI Agent · Memory & Apps',
+        id: 'chatgpt', name: 'ChatGPT', mark: 'G', cls: 'tm-chatgpt', kind: 'AI Agent · Memory & Projects',
         connected: true, authChannel: 'oauth', target: 'Personal & Team Projects', mode: 'Connector Sync', scope: 'personal',
+        trustBrief: '仅同步指定项目 · 不读临时对话',
         allowedScopes: ['仅同步你指定的项目上下文摘要', '自动识别可用的 ChatGPT 项目空间'],
         deniedScopes: ['绝不读取你的临时私密对话', '绝不用于模型训练'],
         discoveredTargets: ['Personal Projects', 'Northstar Team Space']
       },
       {
         id: 'gmail', name: 'Gmail', mark: 'M', cls: 'tm-gmail', kind: 'Google Workspace',
-        connected: false, authChannel: 'oauth', target: 'Drafts Only (Zero Auto-Send)', mode: 'OAuth Drafts', scope: 'personal',
-        allowedScopes: ['仅允许在草稿箱帮你写好邮件草稿', '按通讯录自动补全收件人邮箱'],
-        deniedScopes: ['绝不自动替你发送邮件（无发信权限）', '绝不删除或读取其他无关信件'],
-        discoveredTargets: ['Drafts 草稿箱（人工确认发送）', 'Label: R1 Follow-ups']
+        connected: false, authChannel: 'oauth', target: 'Drafts Only · Calendar Hold', mode: 'OAuth Drafts', scope: 'personal',
+        trustBrief: '仅写草稿与日程预占 · 绝不代发邮件',
+        allowedScopes: ['仅在 Gmail Drafts 生成草稿并匹配通讯录收件人', '查看 Google Calendar Free/Busy 空档创建待确认日程'],
+        deniedScopes: ['绝不自动发送邮件（无发信权限）', '绝不改动或取消已有会议'],
+        discoveredTargets: ['Drafts 草稿箱', 'Label: R1 Follow-ups']
       },
       {
         id: 'gcal', name: 'Google Calendar', mark: '31', cls: 'tm-gcal', kind: 'Google Workspace',
         connected: false, authChannel: 'oauth', target: 'Primary Calendar Holds', mode: 'OAuth Events', scope: 'personal',
-        allowedScopes: ['仅查看空闲时间并帮你预占待确认日程', '自动填入对话中提到的参会同事'],
-        deniedScopes: ['绝不改动或取消你已确认的会议', '绝不未经你确认向外发日程邀请'],
-        discoveredTargets: ['Primary Calendar（默认日历）', 'Northstar Team Sync']
+        trustBrief: '仅查空档与预占 · 不改已有日程',
+        allowedScopes: ['仅查看空闲时间并创建待确认日程', '自动填入对话中提到的参会同事'],
+        deniedScopes: ['绝不改动或取消你已确认的会议', '绝不未经确认向外发日程邀请'],
+        discoveredTargets: ['Primary Calendar', 'Northstar Team Sync']
       },
       {
-        id: 'notion', name: 'Notion', mark: 'N', cls: 'tm-notion', kind: 'Team Docs & To-Dos',
-        connected: true, authChannel: 'oauth', target: 'Northstar · Decisions & Q4', mode: 'Schema CRUD Sync', scope: 'team',
-        allowedScopes: ['只向你勾选的待办库、排期表与决策页写入或更新日期', '自动适配你的真实表头字段，不乱倒纯文本'],
-        deniedScopes: ['绝不触碰未勾选的个人私密页面', '绝不执行任何删除页面操作'],
+        id: 'notion', name: 'Notion', mark: 'N', cls: 'tm-notion', kind: 'Team Databases & Wiki',
+        connected: true, authChannel: 'oauth', target: 'Northstar Workspace', mode: 'Schema CRUD', scope: 'team',
+        trustBrief: '仅读写勾选库与页面 · 绝不删页',
+        allowedScopes: ['按真实表头向勾选的 Database 写入或更新属性', '向指定 Wiki Page 追加决策 Callout'],
+        deniedScopes: ['绝不触碰未勾选的个人私密页面', '绝不执行删除页面操作'],
         discoveredTargets: ['Tasks 团队待办库 (DB)', 'Q4 Roadmap 排期表 (DB)', 'Wiki · 产品定位与决策 (Page)', '用户原声库 VoC (DB)']
       },
       {
-        id: 'slack', name: 'Slack', mark: '#', cls: 'tm-slack', kind: 'Team Office',
-        connected: true, authChannel: 'oauth', target: '#product, #deals-war-room', mode: 'Channel Cards', scope: 'team',
-        allowedScopes: ['仅向你指定的公开频道发送精简同步卡片', '列出可选的目标协作频道'],
-        deniedScopes: ['绝不监听或读取你的私聊消息', '绝不 @channel 全员打扰'],
+        id: 'slack', name: 'Slack', mark: '#', cls: 'tm-slack', kind: 'Team Channels',
+        connected: true, authChannel: 'oauth', target: '#product, #deals-war-room', mode: 'Block Kit Cards', scope: 'team',
+        trustBrief: '仅推指定公开频道 · 不读私聊',
+        allowedScopes: ['仅向你指定的公开频道发送精简 Block Kit 卡片', '读取可选的公开频道列表'],
+        deniedScopes: ['绝不监听或读取你的私聊 DM 消息', '绝不 @channel 全员打扰'],
         discoveredTargets: ['#product', '#deals-war-room', '#engineering-r1', '#customer-feedback']
       },
       {
-        id: 'hubspot', name: 'HubSpot', mark: 'H', cls: 'tm-hubspot', kind: 'SMB CRM',
-        connected: true, authChannel: 'oauth', target: 'Deals · Timeline Notes', mode: 'CRM Search & Upsert', scope: 'team',
-        allowedScopes: ['按客户名自动匹配对应商机，写入复盘备注与下一步动作', '保留桌边真实卡点，省去会后手填 CRM'],
-        deniedScopes: ['绝不修改合同金额或删除商机', '成员私密底价讨论绝不外发至 CRM'],
-        discoveredTargets: ['Deals · Timeline Notes', 'Deals · Next Step 字段更新', 'Contacts · Call Log']
+        id: 'hubspot', name: 'HubSpot', mark: 'H', cls: 'tm-hubspot', kind: 'CRM · Deals',
+        connected: true, authChannel: 'oauth', target: 'Deals · Timeline & Fields', mode: 'CRM Upsert', scope: 'team',
+        trustBrief: '仅写商机备注与 Next Step · 不改金额',
+        allowedScopes: ['按客户名匹配 Deals，写入 Timeline Notes 与 Next Step', '同步会后真实卡点与推进动作'],
+        deniedScopes: ['绝不修改合同金额或删除商机', '私密底价讨论绝不外发至 CRM'],
+        discoveredTargets: ['Deals · Timeline Notes', 'Deals · Next Step', 'Contacts · Call Log']
       },
       {
-        id: 'apple', name: 'Apple Notes & Reminders', mark: '', cls: 'tm-apple', kind: 'macOS Native (Local)',
-        connected: true, authChannel: 'local-ipc', target: 'iCloud Local Vault', mode: 'macOS IPC 0ms', scope: 'personal',
-        allowedScopes: ['直接在本机创建提醒事项或记进个人备忘录', '自动区分带时间的提醒与零散灵感'],
-        deniedScopes: ['全程 100% 不经过云端服务器', '团队管理员与其他同事永远不可见'],
-        discoveredTargets: ['Reminders · 今日行动', 'Notes · R1 24h 灵感收件箱', 'Notes · 产品随记']
+        id: 'apple', name: 'Apple Notes & Reminders', mark: 'A', cls: 'tm-apple', kind: 'macOS Native (Local)',
+        connected: true, authChannel: 'local-ipc', target: 'iCloud Local Vault', mode: 'macOS IPC · 0ms', scope: 'personal',
+        trustBrief: '0ms 本机直写 · 零云端 · 管理员不可见',
+        allowedScopes: ['通过本机 macOS IPC 写入 Reminders 与 Notes', '自动区分定时提醒与零散灵感'],
+        deniedScopes: ['全程 100% 不经过云端服务器', '团队空间与管理员永远不可见'],
+        discoveredTargets: ['Reminders · 今日行动', 'Notes · 24h 灵感箱', 'Notes · 产品随记']
       },
       {
-        id: 'linear', name: 'Linear / Asana', mark: 'L', cls: 'tm-linear', kind: 'Issue & Project Tracking',
-        connected: true, authChannel: 'oauth', target: 'Northstar · Sprint R1', mode: 'Issue CRUD Sync', scope: 'team',
-        allowedScopes: ['issues:write（按研发口述创建或更新 Issue 状态）', 'cycles:read（同步迭代排期）'],
-        deniedScopes: ['禁止删除历史 Issue 或改写团队权限'],
+        id: 'linear', name: 'Linear', mark: 'L', cls: 'tm-linear', kind: 'Issue Tracking',
+        connected: true, authChannel: 'oauth', target: 'Northstar · Sprint R1', mode: 'Issue Sync', scope: 'team',
+        trustBrief: '仅更新 Issue 状态与备注 · 绝不删单',
+        allowedScopes: ['按口述编号创建或更新 Linear Issue 状态', '同步 Cycle 排期与验证记录'],
+        deniedScopes: ['禁止删除历史 Issue 或修改团队权限'],
         discoveredTargets: ['Northstar · Sprint R1', 'Firmware & Acoustics Backlog']
       },
       {
-        id: 'cursor', name: 'Cursor / Claude Code', mark: '>_', cls: 'tm-cursor', kind: 'Local Coding Agent',
-        connected: true, authChannel: 'local-mcp', target: 'Local MCP Socket', mode: 'stdio / local MCP', scope: 'personal',
-        allowedScopes: ['向 ~/.cursor/mcp.json 注入本地 rutta-r1 Server', '按需向 Coding Agent 提供工位评审上下文'],
-        deniedScopes: ['绝不读取或上传本地源码仓库', '仅按本地端口通信，零外网中转'],
-        discoveredTargets: ['~/.cursor/mcp.json (Local)', 'Claude Code CLI MCP']
+        id: 'cursor', name: 'Cursor & Linear', mark: '>_', cls: 'tm-cursor', kind: 'Local MCP & Issues',
+        connected: true, authChannel: 'local-mcp', target: 'Local MCP + Sprint R1', mode: 'Local MCP · 12ms', scope: 'personal',
+        trustBrief: '仅共享工程评审摘要 · 绝不上传源码',
+        allowedScopes: ['向 ~/.cursor/mcp.json 暴露本机 @rutta-r1 上下文', '同步更新 Linear Issue State 与验证评论'],
+        deniedScopes: ['绝不读取或上传本地源代码仓库', '仅本机端口通信，零外网中转'],
+        discoveredTargets: ['~/.cursor/mcp.json (Local)', 'Linear · Sprint R1']
       }
     ],
 
-    // V17: Schema-Aware Multi-Route CRUD Business Logic per App (Guarantees Usable Structured Output!)
+    // V21: Authentic Official App Feature Taxonomy (Real Product Feature Names — Zero Example Fluff on Cards!)
     appRoutes: {
       notion: [
         {
@@ -599,36 +609,45 @@ window.createInitialRuttaState = function () {
           enabled: true,
           op: 'CREATE',
           opCls: 'op-create',
-          name: { zh: '团队行动项 ➔ 写入待办表', en: 'Action Items ➔ Create Tasks' },
+          feature: 'Database · Tasks',
+          scopeTag: '团队待办库',
+          name: { zh: 'Database · Tasks', en: 'Database · Tasks' },
+          capability: { zh: '新建任务项并自动填充 Assignee / Due / Status', en: 'Create task rows with Assignee, Due & Status' },
           trigger: { zh: '多人协作中拍板的待办与分工', en: 'Assigned action items in team talks' },
           target: 'Tasks 团队待办库 (DB)',
           targetOpts: ['Tasks 团队待办库 (DB)', 'Sprint R1 任务看板 (DB)', '个人待办收件箱 (DB)'],
-          fields: ['任务名 → Title', '负责人 → Assignee', '截止日 → Due Date', '状态 → To Do'],
-          samplePreview: { zh: '新建行：「补齐 4 色 R1 官方 3D 实图」｜负责人：Leo｜状态：To Do｜来源：14:20 桌边对齐', en: 'New Row: "Add 4-finish R1 renders" | Assignee: Leo | Status: To Do' }
+          fields: ['Title', 'Assignee', 'Due Date', 'Status'],
+          samplePreview: { zh: '新建任务行并填充 Assignee / Due / Status', en: 'New task row with Assignee & Due' }
         },
         {
           id: 'rt-notion-roadmap',
           enabled: true,
           op: 'QUERY + UPDATE',
           opCls: 'op-update',
-          name: { zh: '口头改期 ➔ 查旧条目直接改日期', en: 'Date Shift ➔ Query & Update Row' },
+          feature: 'Database · Roadmap',
+          scopeTag: 'Q4 排期表',
+          name: { zh: 'Database · Roadmap', en: 'Database · Roadmap' },
+          capability: { zh: '定位已有 Page 原地更新 Target Date，不建重复行', en: 'Locate existing Page & update Target Date in place' },
           trigger: { zh: '讨论到上线日期延后、提前或变更里程碑', en: 'Launch date or milestone change' },
           target: 'Q4 Roadmap 排期表 (DB)',
           targetOpts: ['Q4 Roadmap 排期表 (DB)', '产品发布日历 (DB)'],
-          fields: ['按项目名检索原卡片', 'Target Date: 12/3 → 12/10', '写入改期原因备注（不新建重复项）'],
-          samplePreview: { zh: '更新原行 [R1 Firmware Launch]：上线日期 12/3 ➔ 12/10，追加备注「等硬件小批压测」', en: 'Updated [R1 Launch]: ETA 12/3 -> 12/10 (Zero duplicates)' }
+          fields: ['Match Page', 'Target Date', 'Comment'],
+          samplePreview: { zh: '原地更新 Target Date，零重复行', en: 'In-place Target Date update (0 duplicates)' }
         },
         {
           id: 'rt-notion-wiki',
           enabled: true,
           op: 'APPEND',
           opCls: 'op-append',
-          name: { zh: '核心定位拍板 ➔ 沉淀决策 Wiki', en: 'Decisions ➔ Append to Wiki' },
+          feature: 'Wiki Page',
+          scopeTag: '产品决策页',
+          name: { zh: 'Wiki Page', en: 'Wiki Page' },
+          capability: { zh: '向指定文档追加结构化 Callout 结论与时间轴溯源', en: 'Append structured Callout blocks with timeline citation' },
           trigger: { zh: '产品定位、定价或方案拍板结论', en: 'Product thesis or pricing decisions' },
           target: 'Wiki · 产品定位与决策 (Page)',
           targetOpts: ['Wiki · 产品定位与决策 (Page)', 'Northstar 团队周报 (Page)'],
-          fields: ['结论摘要 → Callout 区块', '附 24h 时间轴溯源锚点'],
-          samplePreview: { zh: '追加 Callout：「R1 后台定调为 24h 语音数据源 + 科技圆弧分发中枢」· 附 14:20 溯源', en: 'Appended Callout: "R1 as 24h Voice Data Source + Distribution Hub"' }
+          fields: ['Callout Block', 'Timestamp Citation'],
+          samplePreview: { zh: '向 Wiki 追加结构化 Callout 结论块', en: 'Append Callout block to Wiki' }
         }
       ],
       claude: [
@@ -637,24 +656,30 @@ window.createInitialRuttaState = function () {
           enabled: true,
           op: 'UPSERT',
           opCls: 'op-update',
-          name: { zh: '跨时段缝合语境 ➔ 增量融合 Project 记忆', en: 'Stitched Context ➔ Upsert Project Memory' },
+          feature: 'Project Knowledge',
+          scopeTag: 'R1 Product Core',
+          name: { zh: 'Project Knowledge', en: 'Project Knowledge' },
+          capability: { zh: '按主题跨时段融合语境，回 Claude 免前情续聊', en: 'Merge stitched topic context into Project Knowledge' },
           trigger: { zh: '同一主题的全天灵感碎片与桌边对齐', en: 'Same-topic thoughts & desk alignments' },
           target: 'Project · R1 Product Core',
           targetOpts: ['Project · R1 Product Core', 'Project · Q4 Growth', 'Personal Memory'],
-          fields: ['按主题去重合并（非原始逐字稿堆砌）', '自动附带可续聊建议 Prompt'],
-          samplePreview: { zh: '更新记忆模块 [后台定位]：已融合 10:15 灵感 + 14:20 共识，回到 Claude 零前情直接深聊', en: 'Upserted memory [Console Thesis] from 10:15 + 14:20' }
+          fields: ['Topic Merge', 'Continue Prompt'],
+          samplePreview: { zh: '增量融合进 Project Knowledge 知识库', en: 'Upsert into Project Knowledge' }
         },
         {
           id: 'rt-claude-mcp',
           enabled: true,
           op: 'SUBSCRIBE',
           opCls: 'op-stream',
-          name: { zh: '本机 MCP 资源流 ➔ 按需即时召回', en: 'Local MCP Stream ➔ On-Demand Recall' },
-          trigger: { zh: '在 Claude 对话里问“刚才我和 Maya 聊了啥”', en: 'Asking Claude about recent conversations' },
+          feature: 'Local MCP Server',
+          scopeTag: 'localhost:41730',
+          name: { zh: 'Local MCP Server', en: 'Local MCP Server' },
+          capability: { zh: '对话中按需即时召回本机语音摘要 · 12 ms 响应', en: 'On-demand local voice context recall in 12 ms' },
+          trigger: { zh: '在 Claude 对话里询问近期沟通上下文', en: 'Asking Claude about recent conversations' },
           target: 'mcp://localhost:41730/rutta-r1',
           targetOpts: ['mcp://localhost:41730/rutta-r1'],
-          fields: ['12 ms 本机低延迟检索', '仅返回本人可见的结构化资产'],
-          samplePreview: { zh: '在 Claude 里随口问“刚才和 Maya 聊了啥”，12ms 自动带出原话与结论', en: 'Ask Claude about recent talks — pulls exact context in 12ms' }
+          fields: ['Local stdio/MCP', '12 ms Recall'],
+          samplePreview: { zh: '12 ms 本机 MCP 实时上下文召回', en: '12 ms local MCP recall' }
         }
       ],
       gmail: [
@@ -663,24 +688,30 @@ window.createInitialRuttaState = function () {
           enabled: false,
           op: 'CREATE DRAFT',
           opCls: 'op-create',
-          name: { zh: '客户口头报价承诺 ➔ 拟好 Gmail 草稿（绝不代发）', en: 'Verbal Quote ➔ Gmail Draft Only' },
+          feature: 'Gmail · Drafts',
+          scopeTag: '草稿箱',
+          name: { zh: 'Gmail · Drafts', en: 'Gmail · Drafts' },
+          capability: { zh: '按口头承诺自动匹配收件人并拟稿，绝不代发', en: 'Auto-compose Drafts from verbal promises — never sends' },
           trigger: { zh: '说出“今晚发报价给 XX / 晚点回你邮件”', en: 'Saying "I will email you the quote"' },
-          target: 'Drafts 草稿箱（人工确认发送）',
-          targetOpts: ['Drafts 草稿箱（人工确认发送）', 'Label: R1 Follow-ups'],
-          fields: ['匹配通讯录 → To', '精准数字原话 → Body', '严禁自动发送'],
-          samplePreview: { zh: '生成草稿 To: sarah@acme-design.io｜主题：10 台 R1 早鸟报价（$79/台）｜状态：待发送', en: 'Draft to sarah@acme-design.io · 10x R1 Quote · Never auto-sent' }
+          target: 'Drafts 草稿箱',
+          targetOpts: ['Drafts 草稿箱', 'Label: R1 Follow-ups'],
+          fields: ['To', 'Subject', 'Draft Body'],
+          samplePreview: { zh: '在 Drafts 生成待发送报价草稿', en: 'Create draft in Gmail Drafts' }
         },
         {
           id: 'rt-gcal-hold',
           enabled: false,
           op: 'INSERT HOLD',
           opCls: 'op-append',
-          name: { zh: '顺口约下周对齐 ➔ Google Calendar 自动预占空档', en: 'Verbal Time ➔ Calendar Hold' },
+          feature: 'Google Calendar · Events',
+          scopeTag: '主日历',
+          name: { zh: 'Google Calendar · Events', en: 'Google Calendar · Events' },
+          capability: { zh: '查询 Free/Busy 空档并创建带参会人的待确认日程', en: 'Check Free/Busy & insert tentative Calendar hold' },
           trigger: { zh: '提到“下周二拉上 Alex 对齐一下”', en: 'Mentioning a meeting slot & guests' },
-          target: 'Primary Calendar（默认日历）',
-          targetOpts: ['Primary Calendar（默认日历）', 'Northstar Team Sync'],
-          fields: ['Free/Busy 空档匹配', '自动带上提及的参会人', '标记为待确认'],
-          samplePreview: { zh: '预占日程：下周二 15:00–15:30「Acme 本地部署复盘」｜参会人：Sarah, Alex', en: 'Held Tue 15:00-15:30 with Sarah & Alex' }
+          target: 'Primary Calendar',
+          targetOpts: ['Primary Calendar', 'Northstar Team Sync'],
+          fields: ['Free/Busy', 'Time Slot', 'Guests'],
+          samplePreview: { zh: '在 Primary Calendar 预占待确认日程', en: 'Insert tentative Calendar hold' }
         }
       ],
       hubspot: [
@@ -689,24 +720,30 @@ window.createInitialRuttaState = function () {
           enabled: true,
           op: 'SEARCH + CREATE',
           opCls: 'op-create',
-          name: { zh: 'Zoom 挂断后真话复盘 ➔ 关联商机写 Note', en: 'Post-Zoom Debrief ➔ Match Deal Note' },
+          feature: 'Deals · Timeline Notes',
+          scopeTag: '商机时间线',
+          name: { zh: 'Deals · Timeline Notes', en: 'Deals · Timeline Notes' },
+          capability: { zh: '按客户名自动关联对应商机，写入会后复盘备注', en: 'Match Deal by account & log post-call Timeline Note' },
           trigger: { zh: '挂断客户通话后工位旁 2–5 分钟真实复盘', en: '2-5m desk debrief after client call' },
           target: 'Deals · Timeline Notes',
           targetOpts: ['Deals · Timeline Notes', 'Contacts · Call Log'],
-          fields: ['检索客户名 → 绑定 Acme Corp 商机', '提炼真实卡点 + 下一步推进动作'],
-          samplePreview: { zh: '匹配商机 [Acme Corp · 10 台]：写入结构化复盘 Note（卡点：原声本地存储）', en: 'Matched Deal [Acme Corp]: Logged blocker & next action' }
+          fields: ['Deal Match', 'Blocker', 'Timeline Note'],
+          samplePreview: { zh: '自动匹配商机并写入 Timeline Note', en: 'Log Timeline Note on matched Deal' }
         },
         {
           id: 'rt-hs-nextstep',
           enabled: true,
           op: 'UPDATE',
           opCls: 'op-update',
-          name: { zh: '推进动作变更 ➔ 刷新 Deal Next Step', en: 'Next Action ➔ Update Deal Field' },
-          trigger: { zh: '明确提到发架构白皮书 / 安排技术验证', en: 'Clear next step stated in debrief' },
-          target: 'Deals · Next Step 字段更新',
-          targetOpts: ['Deals · Next Step 字段更新', 'Deals · Stage 备注'],
-          fields: ['覆写 Next Step 属性字段', '不触碰合同金额与阶段'],
-          samplePreview: { zh: '更新字段 Next Step ➔「今晚发本地存储安全白皮书，周四做 15m 演示」', en: 'Updated Next Step field on Acme Corp deal' }
+          feature: 'Deals · Next Step',
+          scopeTag: '商机属性',
+          name: { zh: 'Deals · Next Step', en: 'Deals · Next Step' },
+          capability: { zh: '同步刷新 Next Step 属性字段，锁定金额不改动', en: 'Update Next Step property without touching Amount' },
+          trigger: { zh: '明确提到发安全白皮书 / 安排技术演示', en: 'Clear next step stated in debrief' },
+          target: 'Deals · Next Step',
+          targetOpts: ['Deals · Next Step', 'Deals · Stage Note'],
+          fields: ['Next Step', 'Amount Locked'],
+          samplePreview: { zh: '刷新 Next Step 属性字段，金额锁定', en: 'Update Next Step property' }
         }
       ],
       slack: [
@@ -715,24 +752,30 @@ window.createInitialRuttaState = function () {
           enabled: true,
           op: 'POST CARD',
           opCls: 'op-append',
-          name: { zh: '桌边改期拍板 ➔ 播报远程队友', en: 'Desk Pivot ➔ Alert Remote Team' },
+          feature: 'Channel · Block Kit',
+          scopeTag: '#product',
+          name: { zh: 'Channel · Block Kit', en: 'Channel · Block Kit' },
+          capability: { zh: '排期与需求拍板推送精简变更卡片，绝不 @channel', en: 'Post concise Block Kit summary card without @channel' },
           trigger: { zh: '办公室多台 R1 达成排期/需求调整', en: 'In-person schedule or scope pivot' },
           target: '#product',
           targetOpts: ['#product', '#engineering-r1', '#customer-feedback'],
-          fields: ['仅发 3 行结构化变更卡', '附 Notion / Linear 联动链接', '绝不 @channel'],
-          samplePreview: { zh: '发送到 #product：「Q4 上线顺延 12/3 ➔ 12/10，已同步 Notion 与 Linear」', en: 'Posted 3-line summary card to #product' }
+          fields: ['Block Kit Card', 'Notion / Linear Link'],
+          samplePreview: { zh: '向 #product 推送精简变更卡片', en: 'Post Block Kit card to #product' }
         },
         {
           id: 'rt-slack-deals',
           enabled: true,
           op: 'POST CARD',
           opCls: 'op-append',
-          name: { zh: '商机核心卡点 ➔ 同步作战频道', en: 'Deal Blocker ➔ War Room Card' },
+          feature: 'Channel · Alerts',
+          scopeTag: '#deals-war-room',
+          name: { zh: 'Channel · Alerts', en: 'Channel · Alerts' },
+          capability: { zh: '高意向商机卡点即时同步作战频道并关联 CRM', en: 'Sync high-intent Deal blockers into War Room channel' },
           trigger: { zh: '客户复盘命中高意向商机卡点', en: 'High-intent deal blocker detected' },
           target: '#deals-war-room',
           targetOpts: ['#deals-war-room', '#product'],
-          fields: ['客户名 + 真实顾虑 + 需协助角色'],
-          samplePreview: { zh: '发送到 #deals-war-room：「Acme 卡点是录音合规而非价格，需今晚发本地存储白皮书」', en: 'Posted Acme blocker card to #deals-war-room' }
+          fields: ['Account', 'Blocker', 'CRM Link'],
+          samplePreview: { zh: '同步商机卡点至 #deals-war-room', en: 'Post Deal alert to #deals-war-room' }
         }
       ],
       apple: [
@@ -741,24 +784,30 @@ window.createInitialRuttaState = function () {
           enabled: true,
           op: 'CREATE (LOCAL)',
           opCls: 'op-create',
-          name: { zh: '带时间的独白 ➔ Apple Reminders 设提醒', en: 'Timed Solo Note ➔ Apple Reminders' },
+          feature: 'Reminders · 提醒列表',
+          scopeTag: '今日行动',
+          name: { zh: 'Reminders · 提醒列表', en: 'Reminders · Lists' },
+          capability: { zh: '解析时间点在本机创建定时提醒 · 0 ms 零云端', en: 'Create timed local Reminder via macOS IPC (0 ms)' },
           trigger: { zh: '独处提到“下午五点前 / 明天记得…”', en: 'Solo reminders with time cues' },
           target: 'Reminders · 今日行动',
           targetOpts: ['Reminders · 今日行动', 'Reminders · 个人清单'],
-          fields: ['解析提醒时间 → Alarm', '0 ms 本机写入，零云端经手'],
-          samplePreview: { zh: '本机新建提醒：「17:00 续费 rutta.io 域名」｜列表：今日行动', en: 'Local Reminder: "Renew rutta.io at 17:00"' }
+          fields: ['Title', 'Alarm Time', 'Local IPC'],
+          samplePreview: { zh: '本机写入 Reminders 定时提醒', en: 'Create local macOS Reminder' }
         },
         {
           id: 'rt-apple-note',
           enabled: true,
           op: 'APPEND (LOCAL)',
           opCls: 'op-append',
-          name: { zh: '零散技术灵感 ➔ Apple Notes 私密收件箱', en: 'Solo Sparks ➔ Private Apple Notes' },
+          feature: 'Notes · 备忘录文件夹',
+          scopeTag: '24h 灵感箱',
+          name: { zh: 'Notes · 备忘录文件夹', en: 'Notes · Folders' },
+          capability: { zh: '按时间戳静默归档独白灵感，严格本机私密隔离', en: 'Append timestamped solo insights privately on Mac' },
           trigger: { zh: '自言自语的产品/工程优化点子', en: 'Spoken product or technical sparks' },
-          target: 'Notes · R1 24h 灵感收件箱',
-          targetOpts: ['Notes · R1 24h 灵感收件箱', 'Notes · 产品随记'],
-          fields: ['按日期分段追加', '🔒 100% 私密隔离'],
-          samplePreview: { zh: '本机追加笔记：「弱网重传退避间隔改 15 秒，省电 20%」', en: 'Appended private note locally on Mac' }
+          target: 'Notes · 24h 灵感箱',
+          targetOpts: ['Notes · 24h 灵感箱', 'Notes · 产品随记'],
+          fields: ['Timestamp', 'Private Vault'],
+          samplePreview: { zh: '本机归档灵感至 Apple Notes', en: 'Append private note on Mac' }
         }
       ],
       cursor: [
@@ -767,24 +816,30 @@ window.createInitialRuttaState = function () {
           enabled: true,
           op: 'MCP CONTEXT',
           opCls: 'op-stream',
-          name: { zh: '工位工程评审 ➔ Coding Agent 本地接手', en: 'Tech Review ➔ Cursor / Claude Code MCP' },
+          feature: 'Cursor · MCP Context',
+          scopeTag: '@rutta-r1',
+          name: { zh: 'Cursor · MCP Context', en: 'Cursor · MCP Context' },
+          capability: { zh: 'Composer 直接引用 @rutta-r1 评审参数与工程决策', en: 'Reference @rutta-r1 engineering context inside Composer' },
           trigger: { zh: '研发讨论声学参数、Bug 根因或接口改动', en: 'Engineering desk discussions' },
           target: '~/.cursor/mcp.json (Local)',
           targetOpts: ['~/.cursor/mcp.json (Local)', 'Claude Code CLI MCP'],
-          fields: ['暴露为本地 MCP Resource', '仅含工程参数与决策结论'],
-          samplePreview: { zh: 'Cursor 读取最新工位评审：「15.7mm 键盘抑噪阈值调优至 0.86，验证通过」', en: 'Cursor pulled fresh engineering context via local MCP' }
+          fields: ['MCP Resource', 'Parameters'],
+          samplePreview: { zh: '暴露 @rutta-r1 本机工程上下文', en: 'Expose @rutta-r1 local MCP context' }
         },
         {
           id: 'rt-linear-sync',
           enabled: true,
           op: 'UPDATE',
           opCls: 'op-update',
-          name: { zh: '口述结单/顺延 ➔ 同步 Linear Issue', en: 'Verbal Close/Shift ➔ Update Linear' },
+          feature: 'Linear · Issues',
+          scopeTag: 'Sprint R1',
+          name: { zh: 'Linear · Issues', en: 'Linear · Issues' },
+          capability: { zh: '按口述编号自动流转 Issue State 并回写验证数据', en: 'Transition Linear Issue State & attach test summary' },
           trigger: { zh: '提到某个 Issue 编号或验证已通过', en: 'Mentioning Linear issue status' },
           target: 'Northstar · Sprint R1',
           targetOpts: ['Northstar · Sprint R1', 'Firmware & Acoustics Backlog'],
-          fields: ['按编号检索 Issue', '自动更新 State 与评论'],
-          samplePreview: { zh: '更新 Linear [R1-108]：状态 In Progress ➔ Done，附测试数据摘要', en: 'Updated Linear R1-108 to Done' }
+          fields: ['Issue ID', 'State', 'Comment'],
+          samplePreview: { zh: '自动流转 Linear Issue 状态并附验证摘要', en: 'Update Linear Issue state' }
         }
       ]
     },
