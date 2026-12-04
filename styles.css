@@ -1467,7 +1467,7 @@ body:not(.has-menubar) .desk-canvas.is-zoomed { padding-top: 0; }
 }
 .tl24-track-wrap {
   position: relative;
-  height: 158px;
+  height: 138px;
   border-radius: 11px;
   background: rgba(255, 255, 255, 0.035);
   box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.10);
@@ -1493,18 +1493,18 @@ body:not(.has-menubar) .desk-canvas.is-zoomed { padding-top: 0; }
   font-size: 10px; font-family: var(--mono); color: rgba(134, 239, 172, 0.55);
 }
 .tl24-baseline {
-  position: absolute; left: 0; right: 0; top: 76px; height: 1.5px;
+  position: absolute; left: 0; right: 0; top: 66px; height: 1.5px;
   background: linear-gradient(90deg, rgba(148, 163, 184, 0.24) 0%, rgba(103, 223, 233, 0.65) 64%, rgba(34, 197, 94, 0.32) 65%, rgba(255, 255, 255, 0.09) 100%);
 }
 .tl24-noise-tick {
-  position: absolute; top: 69px; width: 2px; height: 15px; border-radius: 1px;
-  background: rgba(148, 163, 184, 0.34); pointer-events: none;
+  position: absolute; top: 60px; width: 2px; height: 13px; border-radius: 1px;
+  background: rgba(148, 163, 184, 0.32); pointer-events: none;
 }
 .tl24-stitch-svg {
   position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2;
 }
 .tl24-stitch-tag {
-  position: absolute; top: 59px; transform: translateX(-50%); z-index: 3;
+  position: absolute; top: 49px; transform: translateX(-50%); z-index: 3;
   padding: 1px 6px; border-radius: 999px;
   background: rgba(7, 18, 38, 0.94); box-shadow: inset 0 0 0 0.5px rgba(103, 223, 233, 0.45);
   font-family: var(--mono); font-size: 9px; color: #7EF2FC; white-space: nowrap; pointer-events: none;
@@ -1516,7 +1516,7 @@ body:not(.has-menubar) .desk-canvas.is-zoomed { padding-top: 0; }
   z-index: 4;
 }
 .tl24-now-pill {
-  position: absolute; top: 6px; transform: translateX(-50%);
+  position: absolute; top: 5px; transform: translateX(-50%);
   padding: 1.5px 8px; border-radius: 999px;
   background: rgba(16, 185, 129, 0.24); box-shadow: inset 0 0 0 0.5px rgba(52, 211, 153, 0.7);
   font-family: var(--mono); font-size: 9.5px; font-weight: 700; color: #86EFAC; white-space: nowrap;
@@ -1528,7 +1528,7 @@ body:not(.has-menubar) .desk-canvas.is-zoomed { padding-top: 0; }
 .tl24-stem.is-nudge { background: rgba(245, 158, 11, 0.6); }
 .tl24-stem.is-private { background: rgba(148, 163, 184, 0.5); }
 .tl24-anchor-dot {
-  position: absolute; top: 72px; width: 9px; height: 9px; border-radius: 50%;
+  position: absolute; top: 62px; width: 9px; height: 9px; border-radius: 50%;
   transform: translateX(-50%); background: #67DFE9;
   box-shadow: 0 0 8px rgba(103, 223, 233, 0.85); pointer-events: none; z-index: 4;
 }
@@ -4022,3 +4022,218 @@ body:not(.has-menubar) .desk-canvas.is-zoomed { padding-top: 0; }
 .assist-collapsed-bar:hover {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.045), 0 12px 26px -10px rgba(0, 0, 0, 0.095), inset 0 0 0 0.5px rgba(0, 0, 0, 0.11);
 }
+
+/* =========================================================================
+ * V29: CALM APPLE-GRADE CLARITY — LOW-DENSITY HUB INSPECTOR & VOICE RECORDINGS
+ * ========================================================================= */
+
+/* Calm Glanceable Orbital Inspector (Zero Nested Card Clutter) */
+.oi-glance-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 6px 2px;
+  flex: 1;
+}
+.oi-glance-dest {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.56);
+}
+.oi-glance-dest strong {
+  color: rgba(255, 255, 255, 0.92);
+  font-weight: 560;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.oi-glance-summary {
+  padding: 15px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.10), inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.oi-glance-headline {
+  font-size: 13.5px;
+  font-weight: 620;
+  line-height: 1.48;
+  color: #FFFFFF;
+}
+.oi-glance-sub {
+  font-size: 12px;
+  line-height: 1.62;
+  color: rgba(255, 255, 255, 0.70);
+}
+.oi-glance-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.48);
+  padding-top: 2px;
+}
+.oi-glance-meta b {
+  font-weight: 560;
+  color: #86EFAC;
+}
+.oi-glance-meta.is-amber b { color: #FCD34D; }
+
+/* Slim Switch Row inside Inspector Rules Tab */
+.oi-simple-route {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+}
+.oi-simple-route.is-off { opacity: 0.56; }
+.oi-sr-info { min-width: 0; flex: 1; }
+.oi-sr-info strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 590;
+  color: #FFFFFF;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.oi-sr-info small {
+  display: block;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.52);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* View 3: Breathable 3-Layer Voice Recording Sheet (Zero Cognitive Overload!) */
+.tl-sheet-clean {
+  background: #FFFFFF;
+  border-radius: 18px;
+  padding: 20px 22px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 10px 26px -12px rgba(0, 0, 0, 0.08), inset 0 0 0 0.5px rgba(0, 0, 0, 0.075);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.tl-takeaway-card {
+  padding: 13px 15px;
+  border-radius: 13px;
+  background: #F7F7F9;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.055);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tl-takeaway-main {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink);
+  font-weight: 500;
+}
+.tl-takeaway-meta {
+  font-size: 11.5px;
+  color: var(--label-3);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tl-audio-slim {
+  padding: 13px 15px;
+  border-radius: 14px;
+  background: #FAFAFC;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tl-audio-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tl-local-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: #1B7F37;
+  font-weight: 520;
+}
+.tl-quote-highlight {
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tl-quote-highlight small {
+  font-size: 11px;
+  color: var(--label-3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.tl-quote-highlight p {
+  font-size: 12.5px;
+  line-height: 1.58;
+  color: var(--ink);
+  margin: 0;
+}
+.tl-disclosure-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+.tl-disclosure-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #F4F4F7;
+  color: var(--label-2);
+  font-size: 12px;
+  font-weight: 560;
+  transition: background 0.14s, color 0.14s;
+}
+.tl-disclosure-btn:hover { background: #EAEAEF; color: var(--ink); }
+.tl-disclosure-btn.is-open { background: rgba(0, 122, 255, 0.10); color: #0066D6; }
+
+/* View 3 Right Column: Scannable Glance Sync Cards with Progressive Expand */
+.dc-glance-summary {
+  font-size: 12.5px;
+  line-height: 1.58;
+  color: var(--label-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.dc-expand-link {
+  font-size: 11.5px;
+  font-weight: 560;
+  color: var(--label-3);
+  padding: 4px 8px;
+  border-radius: 7px;
+  transition: background 0.14s, color 0.14s;
+}
+.dc-expand-link:hover { background: rgba(0, 0, 0, 0.045); color: var(--ink); }

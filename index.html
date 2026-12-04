@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rutta Bar R1 · 24h 语音数据源与工作流分发控制台</title>
+  <title>Rutta Bar R1 · 桌面语音自动同步控制台</title>
   <link rel="icon" type="image/svg+xml" href="assets/monogram.svg">
-  <link rel="stylesheet" href="styles.css?v=28">
+  <link rel="stylesheet" href="styles.css?v=29">
 </head>
 <body class="has-menubar">
   <!-- Authentic macOS Top Menu Bar (Primary Lightweight 24h Ambient Entry) -->
@@ -176,8 +176,8 @@
         <div class="sheet-dialog connect-wizard-dialog" style="width:680px;" role="dialog" aria-modal="true" aria-labelledby="pp-modal-title">
           <div class="sheet-top">
             <div>
-              <h2 id="pp-modal-title">Claude / OpenClaw 指令配对</h2>
-              <p id="pp-modal-sub">复制一次性安全配对指令发送给你的 AI 客户端，自动完成反向握手并解锁待连工具。</p>
+              <h2 id="pp-modal-title">让 AI 自动帮你接入</h2>
+              <p id="pp-modal-sub">复制这段话发给 Claude、OpenClaw 或 Cursor，自动配对本机 R1 并帮你连好常用工具或自定义工具。</p>
             </div>
             <button type="button" class="btn-icon" id="pp-close" aria-label="Close">
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
@@ -193,8 +193,8 @@
         <div class="sheet-dialog connect-wizard-dialog" style="width:680px;" role="dialog" aria-modal="true" aria-labelledby="cw-modal-title">
           <div class="sheet-top">
             <div>
-              <h2 id="cw-modal-title">开发者 · 原始语音资产事件订阅</h2>
-              <p id="cw-modal-sub">将 R1 作为 24h 语音数据源，开放给你的 n8n / Zapier / 自建服务或本地 MCP 客户端订阅。</p>
+              <h2 id="cw-modal-title">手动配置接入（Webhook / MCP）</h2>
+              <p id="cw-modal-sub">适合开发者手动接入飞书、钉钉、n8n、Zapier 或公司内部系统；普通用户推荐优先使用「让 AI 自动帮你接入」。</p>
             </div>
             <button type="button" class="btn-icon" id="cw-close" aria-label="Close">
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
@@ -211,7 +211,7 @@
           <div class="sheet-top">
             <div>
               <h2 id="stack-modal-title">选出你每天在用的工具（10 秒配好）</h2>
-              <p>插上 R1 后平时无需打开后台——勾选你日常干活的 App，系统自动点亮对应的静默分发配方。</p>
+              <p>插上 R1 后平时不用打开后台——勾选常用 App，系统自动开启对应的语音同步。</p>
             </div>
             <button type="button" class="btn-icon" id="stack-close" aria-label="Close">
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
@@ -220,7 +220,7 @@
           <div class="sheet-content" id="stack-modal-body"></div>
           <div class="sheet-actions">
             <button type="button" class="btn btn-default" id="stack-cancel">稍后再配</button>
-            <button type="button" class="btn btn-primary" id="stack-apply">激活匹配配方并后台静默运行</button>
+            <button type="button" class="btn btn-primary" id="stack-apply">开启同步并在后台静默运行</button>
           </div>
         </div>
       </div>
@@ -263,7 +263,7 @@
             <div class="field">
               <span data-i18n="fieldFinish">配发 Rutta Bar R1（可选，无个人硬件亦可绑定声纹）</span>
               <div class="finish-opts" id="enroll-finish-selector">
-                <button type="button" class="finish-opt is-selected" data-finish="none"><span data-i18n="finishNone">纯声纹席位</span></button>
+                <button type="button" class="finish-opt is-selected" data-finish="none"><span data-i18n="finishNone">仅声纹参与</span></button>
                 <button type="button" class="finish-opt" data-finish="silver"><i class="swatch sw-silver"></i><span data-i18n="finishSilver">银色</span></button>
                 <button type="button" class="finish-opt" data-finish="sky"><i class="swatch sw-sky"></i><span data-i18n="finishSky">天蓝</span></button>
                 <button type="button" class="finish-opt" data-finish="starlight"><i class="swatch sw-starlight"></i><span data-i18n="finishStarlight">星光</span></button>
@@ -307,7 +307,7 @@
           </div>
           <div class="sheet-content">
             <p class="del-title" id="delete-desc"></p>
-            <p class="del-note" data-i18n="deleteNote">移除后立即注销本地声纹，所有 R1 遇到该声音均不亮灯、不转写；已投递至外部工具的团队文字记录保留。</p>
+            <p class="del-note" data-i18n="deleteNote">移除后立即注销本地声纹，所有 R1 遇到该声音均不亮灯、不转写；已同步到外部工具的团队文字记录保留。</p>
           </div>
           <div class="sheet-actions">
             <button type="button" class="btn btn-default" id="delete-cancel" data-i18n="cancel">取消</button>
@@ -331,44 +331,44 @@
     </div>
     <div class="dp-items">
       <button type="button" class="dp-row" data-shot="shotHubArc">
-        <span class="dp-key">圆弧</span>
-        <div><strong>首屏 · 科技圆弧分发中枢（Claude 实时光束）</strong><small>真机 3D R1 为核，动态光束丝滑投递至海外主流 App</small></div>
+        <span class="dp-key">同步</span>
+        <div><strong>首屏 · 同步中心（7 大常用工具）</strong><small>真机 R1 为核，查看语音实时同步到各个常用 App</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="shotConnectWizard">
-        <span class="dp-key">3通道连</span>
-        <div><strong>连接配置舱 · 3 种一键接入与最小权限透明授权</strong><small>Rutta 连接 Agent、复制指令给 Claude/OpenClaw、手动 OAuth 与事件订阅</small></div>
+        <span class="dp-key">连App</span>
+        <div><strong>App 与同步 · 个人工具与团队共享分层管理</strong><small>一键连接常用工具、让 AI 自动接入或查看真实效果演示</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="shotNotionCrud">
-        <span class="dp-key">CRUD</span>
-        <div><strong>Notion 多路结构化 CRUD + 一句话规则编译试跑</strong><small>待办 Create / 排期 Update / 决策 Append，支持自然语言编排并 Dry-Run 预览</small></div>
+        <span class="dp-key">规则</span>
+        <div><strong>自定义同步规则 · 一句话告诉 R1</strong><small>支持口语交代同步习惯并预览实际写入卡片</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="shotHubNudge">
-        <span class="dp-key">即将发</span>
-        <div><strong>圆弧轻推 · 琥珀虚线弧待点亮 Gmail 草稿</strong><small>聚焦即将分发的 Gmail 节点，一键发射光束生成报价草稿</small></div>
+        <span class="dp-key">草稿</span>
+        <div><strong>口头承诺提醒 · 一键生成 Gmail 报价草稿</strong><small>聚焦待连接的 Gmail，按刚才原话生成草稿绝不自动发信</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="shotTimeline24h">
-        <span class="dp-key">24h轴</span>
-        <div><strong>24h 连续静默时间轴 · 跨时段自动缝合</strong><small>00:00—24:00 声学全景轴、10:15⌒14:20 缝合光弧与底账</small></div>
+        <span class="dp-key">记录</span>
+        <div><strong>语音记录 · 全天 24h 时间轴回溯</strong><small>按时间回听本机原声，核对每段讨论同步去了哪个 App</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="shotHubspot">
-        <span class="dp-key">CRM</span>
-        <div><strong>Zoom 挂断后 3m 桌边实话 → HubSpot</strong><small>线上会工具下线后 24h R1 接住关键卡点并同步 Slack</small></div>
+        <span class="dp-key">复盘</span>
+        <div><strong>Zoom 挂断后 3m 桌边复盘 → HubSpot</strong><small>通话结束后桌边聊出的真实卡点自动记入商机并同步 Slack</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="shotSolo">
         <span class="dp-key">私密</span>
-        <div><strong>24h 独处自言自语 → Apple Notes（私密隔离）</strong><small>仅本机私密，自动分拣进 Mac 原生 App，管理员完全不可见</small></div>
+        <div><strong>独处随口想法 → Apple Notes（仅自己可见）</strong><small>100% 留在本机私密，自动归档进 Mac 备忘录与提醒事项</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="shotMyR1">
-        <span class="dp-key">R1静音</span>
-        <div><strong>我的 R1 · 4 色真机 3D 与物理静音露橙标</strong><small>切换午夜色真机图、机械静音橙标与本机声纹边界</small></div>
+        <span class="dp-key">硬件</span>
+        <div><strong>我的 R1 · 4 色真机与物理静音橙标</strong><small>检查硬件灯光、物理静音滑键与声纹识别范围</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="shotAdminFlow">
-        <span class="dp-key">治理</span>
-        <div><strong>管理者 · 24h 管道流转总览与零监控防线</strong><small>采集源 ➔ 防火墙 ➔ 团队工具投递实况，无私人语音窥探</small></div>
+        <span class="dp-key">团队</span>
+        <div><strong>管理员 · 团队总览与隐私边界</strong><small>只查看团队共享同步状态与硬件在线，成员录音完全不可见</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="shotBanner">
-        <span class="dp-key">弹窗</span>
-        <div><strong>触发桌面静默送达通知条</strong><small>体验 24h 后台无感送达后右上角轻通知与 5 分钟撤回</small></div>
+        <span class="dp-key">通知</span>
+        <div><strong>触发桌面静默送达通知条</strong><small>体验后台自动同步后的右上角轻通知与 5 分钟转私密</small></div>
       </button>
     </div>
     <div class="dp-opts">
@@ -384,7 +384,7 @@
 
   <div class="toast-layer" id="toast-stack" aria-live="polite"></div>
 
-  <script src="data.js?v=28"></script>
-  <script src="app.js?v=28"></script>
+  <script src="data.js?v=29"></script>
+  <script src="app.js?v=29"></script>
 </body>
 </html>
