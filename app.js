@@ -1327,12 +1327,12 @@
 
     wireHardwareCapsule(root);
 
-    const goApps = (way = null, appId = null) => {
-      const targetWay = way || (getUnconnectedApps().length > 0 ? 'agent' : 'manual');
-      state.appsConnectWay = targetWay;
-      if (appId) state.manualExpandedApp = appId;
+    const goApps = (action = null, appId = null) => {
+      state.appsFilter = 'all';
+      if (appId && !connectorById(appId)?.connected) state.pendingUnlockAppId = appId;
       state.activeTab = 'apps';
       renderAll();
+      if (action === 'prompt') openPromptPairModal();
     };
     $('#btn-go-connect-apps', root)?.addEventListener('click', () => goApps());
     $('#btn-stage-add-app', root)?.addEventListener('click', () => goApps());
@@ -1396,7 +1396,7 @@
       const d = state.compiledRuleDraft;
       if (!d) return;
       state.pendingUnlockAppId = d.appId;
-      state.appsConnectWay = 'manual';
+      state.appsFilter = 'all';
       state.activeTab = 'apps';
       renderAll();
       showToast(`先在「App 与工作流」连接 ${d.appName}，连好后即可启用此规则`);
@@ -1489,227 +1489,134 @@
   }
 
   /* =====================================================================
-   * VIEW 2 (DEDICATED SPACIOUS PAGE!): App 与工作流 — SINGLE SOURCE OF TRUTH (v22)
+   * VIEW 2 (UNIFIED SINGLE-SURFACE PAGE!): App 与工作流 (v23)
+   * Zero top/bottom duplication — ONE set of App cards with in-card batch checkboxes,
+   * slim toolbar for Agent Auto-Connect & Claude/OpenClaw Pair Sheet, and per-card manual auth!
    * ===================================================================== */
   function renderAppsView(root) {
-    const way = state.appsConnectWay || 'manual';
     const mainAppPool = getUserAppPool();
     const unconnectedIds = getUnconnectedApps();
     const connectedIds = getConnectedApps();
     const connectedCount = connectedIds.length;
     syncAgentSelection();
     const selectedPending = state.agentSelectedApps;
+    const filter = state.appsFilter || 'all';
+    const isRunning = state.agentRunState === 'running';
 
     const appLabel = (id) => (id === 'gmail' ? 'Gmail & Google Calendar' : (connectorById(id)?.name || id));
+    const appShort = (id) => (id === 'gmail' ? 'Gmail & Calendar' : (connectorById(id)?.name || id));
 
-    let stageHTML = '';
-    if (way === 'agent') {
-      if (unconnectedIds.length === 0) {
-        stageHTML = `
-          <section class="way-stage-card" id="way-stage-agent">
-            <div class="agent-all-done">
-              <div class="agent-all-done-id">
-                <span class="agent-done-icon">${ICONS.check}</span>
-                <div>
-                  <strong style="display:block;font-size:13.5px;color:#14532D;">全部 ${mainAppPool.length} 个常用 App 已连接就绪</strong>
-                  <span style="font-size:12px;color:#166534;">下方所有内置工作流已解锁，可直接调节开关；若在下方断开某个 App，它会实时回到此处待连。</span>
-                </div>
-              </div>
-              <span class="tag tag-green">${connectedCount} / ${mainAppPool.length} 已连接</span>
-            </div>
-            ${state.agentStepLog.length ? `
-              <div class="cw-stepper" id="apps-agent-stepper">
-                ${state.agentStepLog.map((st) => `
-                  <div class="cw-step-row">
-                    <span class="cw-step-dot ${st.done ? '' : 'is-run'}">${st.done ? ICONS.check : '…'}</span>
-                    <span>${esc(st.text)}</span>
-                  </div>
-                `).join('')}
-              </div>
-            ` : ''}
-            <div class="agent-ready-strip" style="border-top:none;padding-top:0;">
-              <span class="agent-ready-label">已连接 (${connectedIds.length})</span>
-              ${connectedIds.map((aid) => `
-                <span class="agent-ready-pill">${renderToolMark(aid, 'sm')}<span>${esc(aid === 'gmail' ? 'Gmail & Calendar' : connectorById(aid).name)}</span></span>
-              `).join('')}
-            </div>
-          </section>
-        `;
-      } else {
-        stageHTML = `
-          <section class="way-stage-card" id="way-stage-agent">
-            <div class="way-stage-head">
-              <div>
-                <h3>勾选尚未连接的 App，由 Rutta Agent 批量连接并同步表结构</h3>
-                <p>下方仅列出当前未连接的 App；本机软件自动注入 Local MCP / IPC，云端 App 依次拉起最小权限 OAuth。</p>
-              </div>
-              <span class="tag tag-amber">待连接 ${unconnectedIds.length} 个 · 已勾选 ${selectedPending.length} 个</span>
-            </div>
+    const visiblePool = mainAppPool.filter((id) => {
+      const isConn = Boolean(connectorById(id)?.connected);
+      if (filter === 'connected') return isConn;
+      if (filter === 'unconnected') return !isConn;
+      return true;
+    });
 
-            <div class="agent-tile-grid" id="agent-pending-grid">
-              ${unconnectedIds.map((aid) => {
-                const c = connectorById(aid);
-                const picked = selectedPending.includes(aid);
-                const tip = c.authChannel === 'local-mcp' ? '本机 MCP · 未连接' : c.authChannel === 'local-ipc' ? 'macOS IPC · 未连接' : 'OAuth 最小权限 · 未连接';
-                return `
-                  <button type="button" class="agent-tile ${picked ? 'is-selected' : ''}" data-apps-agent-pick="${aid}">
-                    ${renderToolMark(aid)}
-                    <div style="min-width:0;flex:1;">
-                      <strong>${esc(aid === 'gmail' ? 'Gmail & Calendar' : c.name)}</strong>
-                      <small>${esc(tip)}</small>
-                    </div>
-                    <span class="agent-tile-check">${picked ? ICONS.check : ICONS.plus}</span>
-                  </button>
-                `;
-              }).join('')}
-            </div>
+    const agentBtnText = isRunning
+      ? 'Agent 自动连接中…'
+      : selectedPending.length > 1
+        ? `Agent 批量连接 (${selectedPending.length})`
+        : selectedPending.length === 1
+          ? `Agent 自动连接 (1)`
+          : '请勾选待连卡片';
 
-            ${state.agentStepLog.length ? `
-              <div class="cw-stepper" id="apps-agent-stepper">
-                ${state.agentStepLog.map((st) => `
-                  <div class="cw-step-row">
-                    <span class="cw-step-dot ${st.done ? '' : 'is-run'}">${st.done ? ICONS.check : '…'}</span>
-                    <span>${esc(st.text)}</span>
-                  </div>
-                `).join('')}
-              </div>
-            ` : ''}
+    const ribbonHTML = state.agentStepLog.length ? `
+      <div class="agent-live-ribbon" id="agent-live-ribbon">
+        <div class="alr-steps">
+          ${state.agentStepLog.map((st) => `
+            <span class="alr-step">
+              <span class="alr-dot ${st.done ? '' : 'is-run'}">${st.done ? ICONS.check : '•'}</span>
+              <span>${esc(st.text)}</span>
+            </span>
+          `).join('')}
+        </div>
+        ${!isRunning ? `<button type="button" class="alr-dismiss" id="btn-dismiss-agent-ribbon" aria-label="关闭">${ICONS.close}</button>` : ''}
+      </div>
+    ` : '';
 
-            <div class="agent-action-bar">
-              <label style="display:flex;align-items:center;gap:9px;font-size:12px;color:var(--label-2);cursor:pointer;">
-                <button type="button" class="switch" id="sw-apps-rpa" role="switch" aria-checked="${state.agentAllowRpa}"></button>
-                <span>允许无开放 API 的封闭软件启用辅助点击配置（类 Computer Use，不读取密码）</span>
-              </label>
-              <button type="button" class="btn btn-primary" id="btn-apps-run-agent" ${state.agentRunState === 'running' || selectedPending.length === 0 ? 'disabled' : ''}>
-                ${ICONS.bolt}<span>${state.agentRunState === 'running' ? '正在连接并读取表结构…' : selectedPending.length > 1 ? `批量连接选中的 ${selectedPending.length} 个待连 App` : selectedPending.length === 1 ? `一键连接 ${esc(selectedPending[0] === 'gmail' ? 'Gmail & Calendar' : connectorById(selectedPending[0]).name)}` : '请先勾选待连 App'}</span>
-              </button>
-            </div>
+    const gridInnerHTML = visiblePool.length ? visiblePool.map((aid) => {
+      const c = connectorById(aid);
+      const routes = (state.appRoutes && state.appRoutes[aid]) || [];
+      const isConn = Boolean(c.connected);
+      const isPicked = !isConn && selectedPending.includes(aid);
+      const isConnectingNow = !isConn && (state.agentConnectingIds || []).includes(aid);
+      const highlightPending = state.pendingUnlockAppId === aid && !isConn;
+      const justConnected = (state.justConnectedApps || []).includes(aid) && isConn;
+      const displayName = appLabel(aid);
+      const scopeTooltip = `允许：${(c.allowedScopes || []).join('；')} | 禁止：${(c.deniedScopes || []).join('；')}`;
 
-            ${connectedIds.length ? `
-              <div class="agent-ready-strip">
-                <span class="agent-ready-label">已连接 (${connectedIds.length}) · 请在下方管理工作流</span>
-                ${connectedIds.map((aid) => `
-                  <span class="agent-ready-pill">${renderToolMark(aid, 'sm')}<span>${esc(aid === 'gmail' ? 'Gmail & Calendar' : connectorById(aid).name)}</span></span>
-                `).join('')}
-              </div>
-            ` : ''}
-          </section>
-        `;
-      }
-    } else if (way === 'prompt') {
-      const hostName = state.promptHost === 'openclaw' ? 'OpenClaw' : state.promptHost === 'cursor' ? 'Cursor' : 'Claude';
-      const pendingNames = unconnectedIds.map((id) => (id === 'gmail' ? 'Gmail Drafts & Calendar' : connectorById(id).name));
-      const pendingClause = pendingNames.length
-        ? `\n\n请同时帮我授权并开启以下尚未连接的工具：\n${pendingNames.map((n, idx) => `${idx + 1}. ${n}`).join('\n')}`
-        : '\n\n当前所有常用工作流均已连接，同步最新表结构与上下文即可。';
-      const promptText = `请帮我接入本机 Rutta Bar R1 语音数据源（一次性配对凭证：rutta_pair_9f2a8c，5 分钟内有效；仅同步结构化摘要，原始录音保留在本地 Mac）。${state.promptIncludeRoutes ? pendingClause : ''}`;
-
-      stageHTML = `
-        <section class="way-stage-card" id="way-stage-prompt">
-          <div class="way-stage-head">
-            <div>
-              <h3>复制配对指令发给 ${esc(hostName)}，自动反向握手</h3>
-              <p>类似 OpenClaw 配对机制：无需手动配置端口，由你的 AI 客户端自动完成接入与待连工具授权。</p>
-            </div>
-            <div class="apple-seg">
-              <button type="button" class="apple-seg-btn ${state.promptHost === 'claude' ? 'is-active' : ''}" data-apps-host="claude">Claude</button>
-              <button type="button" class="apple-seg-btn ${state.promptHost === 'openclaw' ? 'is-active' : ''}" data-apps-host="openclaw">OpenClaw</button>
-              <button type="button" class="apple-seg-btn ${state.promptHost === 'cursor' ? 'is-active' : ''}" data-apps-host="cursor">Cursor</button>
-            </div>
-          </div>
-
-          <div class="prompt-3step-row">
-            <div class="p3-step"><span>1</span><div>选择当前使用的 AI 宿主</div></div>
-            <div class="p3-step"><span>2</span><div>复制下方指令粘贴发送</div></div>
-            <div class="p3-step"><span>3</span><div>等待本机雷达自动握手完成</div></div>
-          </div>
-
-          <div class="cw-prompt-box" id="apps-prompt-text" style="font-family:var(--sans);font-size:12.5px;line-height:1.68;">${esc(promptText)}</div>
-
-          <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--label-2);cursor:pointer;">
-            <input type="checkbox" id="chk-apps-prompt-routes" ${state.promptIncludeRoutes ? 'checked' : ''}>
-            <span>${pendingNames.length ? `附带自动连接当前未连的 ${pendingNames.length} 个工具（${esc(pendingNames.join('、'))}）` : '同步最新工作流表结构与本机 MCP 上下文'}</span>
-          </label>
-
-          <div class="cw-radar-bar ${state.promptHandshakeState === 'paired' ? 'is-paired' : ''}" id="apps-radar-bar">
-            <div>
-              <strong>${state.promptHandshakeState === 'paired' ? `已收到 ${hostName} 反向握手，下方工作流已同步就绪` : state.promptHandshakeState === 'handshaking' ? `正在核对 ${hostName} 配对凭证…` : `正在监听 ${hostName} 反向连接…`}</strong>
-              <div style="font-size:11.5px;color:var(--label-3);margin-top:2px;">
-                ${state.promptHandshakeState === 'paired' ? '现在可在 AI 客户端内直接免前情调用 R1 语境' : '发送后自动完成授权，无需人工干预'}
-              </div>
-            </div>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <button type="button" class="btn btn-default btn-sm" id="btn-apps-sim-pair">${state.promptHandshakeState === 'paired' ? '重新测试握手' : '模拟反向握手'}</button>
-              <button type="button" class="btn btn-primary btn-sm" id="btn-apps-copy-prompt">${ICONS.copy}<span>复制指令给 ${esc(hostName)}</span></button>
-            </div>
-          </div>
-        </section>
-      `;
-    }
-
-    const appStudioHTML = `
-      <section class="app-studio-grid" id="app-studio-grid">
-        ${mainAppPool.map((aid) => {
-          const c = connectorById(aid);
-          const routes = (state.appRoutes && state.appRoutes[aid]) || [];
-          const isConn = Boolean(c.connected);
-          const highlightPending = state.pendingUnlockAppId === aid && !isConn;
-          const justConnected = (state.justConnectedApps || []).includes(aid) && isConn;
-          const displayName = appLabel(aid);
-          const scopeTooltip = `允许：${(c.allowedScopes || []).join('；')} | 禁止：${(c.deniedScopes || []).join('；')}`;
-          return `
-            <article class="app-studio-card ${isConn ? '' : 'is-unconnected'} ${highlightPending ? 'is-highlighted' : ''} ${justConnected ? 'is-just-connected' : ''}" data-app-card="${aid}">
-              <div class="asc-header">
-                <div class="asc-id">
-                  ${renderToolMark(aid, 'lg')}
-                  <div class="asc-meta">
-                    <div class="asc-name-row">
-                      <strong class="asc-name">${esc(displayName)}</strong>
-                      <span class="asc-status-dot ${isConn ? '' : 'is-off'}"><i></i>${isConn ? '已连接' : '未连接'}</span>
-                    </div>
-                    <div class="asc-trust-sub" title="${esc(scopeTooltip)}">
-                      ${ICONS.shield}
-                      <span>${esc(c.trustBrief || c.mode)}</span>
-                    </div>
-                  </div>
-                </div>
-                <button type="button" class="asc-auth-btn ${isConn ? 'is-connected' : 'is-connect'}" data-manual-auth="${aid}">
-                  ${isConn ? '断开' : '连接 App'}
-                </button>
-              </div>
-
+      return `
+        <article class="app-studio-card ${isConn ? '' : 'is-unconnected'} ${highlightPending ? 'is-highlighted' : ''} ${isConnectingNow ? 'is-agent-connecting' : ''} ${justConnected ? 'is-just-connected' : ''}" data-app-card="${aid}">
+          <div class="asc-header">
+            <div class="asc-id">
               ${!isConn ? `
-                <div class="asc-lock-banner">
-                  <span>${ICONS.lock}<span>连接后即可启用以下 ${routes.length} 项工作流</span></span>
-                  <span style="font-size:11px;opacity:0.8;">可先点击「演示」预览效果</span>
-                </div>
+                <button type="button"
+                  class="asc-pick-box ${isPicked ? 'is-checked' : ''}"
+                  data-apps-agent-pick="${aid}"
+                  aria-pressed="${isPicked}"
+                  title="勾选以加入 Agent 批量自动连接"
+                  ${isRunning ? 'disabled' : ''}>
+                  ${isPicked ? ICONS.check : ''}
+                </button>
               ` : ''}
-
-              <div class="asc-wf-list">
-                ${routes.map((rt) => `
-                  <div class="asc-wf-item ${isConn ? '' : 'is-locked'} ${isConn && !rt.enabled ? 'is-disabled' : ''}">
-                    <div class="asc-wf-main">
-                      <div class="asc-wf-title-row">
-                        <span class="asc-wf-feature">${esc(rt.feature || pick(rt.name))}</span>
-                        ${rt.scopeTag ? `<span class="asc-wf-target">${esc(rt.scopeTag)}</span>` : ''}
-                      </div>
-                      <div class="asc-wf-desc">${esc(pick(rt.capability || rt.samplePreview))}</div>
-                    </div>
-                    <div class="asc-wf-controls">
-                      <button type="button" class="asc-demo-trigger" data-wf-demo="${aid}:${rt.id}">
-                        ${ICONS.playCircle}<span>演示</span>
-                      </button>
-                      ${isConn
-                        ? `<button type="button" class="switch" style="transform:scale(0.86);" data-apps-toggle-rt="${aid}:${rt.id}" role="switch" aria-checked="${rt.enabled}" aria-label="${esc(rt.feature || pick(rt.name))}"></button>`
-                        : `<span class="asc-locked-indicator" title="请先连接 ${esc(displayName)}">${ICONS.lock}</span>`}
-                    </div>
-                  </div>
-                `).join('')}
+              ${renderToolMark(aid, 'lg')}
+              <div class="asc-meta">
+                <div class="asc-name-row">
+                  <strong class="asc-name">${esc(displayName)}</strong>
+                  <span class="asc-status-dot ${isConn ? '' : 'is-off'}" style="${isConnectingNow ? 'color:var(--teal-hover);' : ''}">
+                    <i style="${isConnectingNow ? 'background:var(--teal);' : ''}"></i>
+                    ${isConnectingNow ? 'Agent 连接中…' : isConn ? '已连接' : '未连接'}
+                  </span>
+                </div>
+                <div class="asc-trust-sub" title="${esc(scopeTooltip)}">
+                  ${ICONS.shield}
+                  <span>${esc(c.trustBrief || c.mode)}</span>
+                </div>
               </div>
-            </article>
-          `;
-        }).join('')}
-      </section>
+            </div>
+            <button type="button" class="asc-auth-btn ${isConn ? 'is-connected' : 'is-connect'}" data-manual-auth="${aid}" ${isRunning ? 'disabled' : ''}>
+              ${isConnectingNow ? '连接中…' : isConn ? '断开' : '连接 App'}
+            </button>
+          </div>
+
+          ${!isConn ? `
+            <div class="asc-lock-banner">
+              <span>${ICONS.lock}<span>${isConnectingNow ? 'Agent 正在自动完成最小权限授权并读取表结构…' : `连接后即可启用以下 ${routes.length} 项工作流`}</span></span>
+              <span style="font-size:11px;opacity:0.8;">可先点击「演示」预览效果</span>
+            </div>
+          ` : ''}
+
+          <div class="asc-wf-list">
+            ${routes.map((rt) => `
+              <div class="asc-wf-item ${isConn ? '' : 'is-locked'} ${isConn && !rt.enabled ? 'is-disabled' : ''}">
+                <div class="asc-wf-main">
+                  <div class="asc-wf-title-row">
+                    <span class="asc-wf-feature">${esc(rt.feature || pick(rt.name))}</span>
+                    ${rt.scopeTag ? `<span class="asc-wf-target">${esc(rt.scopeTag)}</span>` : ''}
+                  </div>
+                  <div class="asc-wf-desc">${esc(pick(rt.capability || rt.samplePreview))}</div>
+                </div>
+                <div class="asc-wf-controls">
+                  <button type="button" class="asc-demo-trigger" data-wf-demo="${aid}:${rt.id}">
+                    ${ICONS.playCircle}<span>演示</span>
+                  </button>
+                  ${isConn
+                    ? `<button type="button" class="switch" style="transform:scale(0.86);" data-apps-toggle-rt="${aid}:${rt.id}" role="switch" aria-checked="${rt.enabled}" aria-label="${esc(rt.feature || pick(rt.name))}"></button>`
+                    : `<span class="asc-locked-indicator" title="请先连接 ${esc(displayName)}">${ICONS.lock}</span>`}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </article>
+      `;
+    }).join('') : `
+      <div class="studio-empty-state">
+        <span class="agent-done-icon">${ICONS.check}</span>
+        <strong style="font-size:14px;color:var(--ink);">全部 ${mainAppPool.length} 个常用 App 已连接就绪</strong>
+        <p style="font-size:12px;color:var(--label-3);max-width:360px;">当前没有待连接的 App，你可以切回「全部」管理每个 App 的内置工作流或断开重连。</p>
+        <button type="button" class="btn btn-default btn-sm" id="btn-reset-apps-filter">查看全部 App (${mainAppPool.length})</button>
+      </div>
     `;
 
     root.innerHTML = `
@@ -1725,38 +1632,39 @@
       </header>
 
       <div class="scroll-y">
-        <div class="page-wrap" style="gap:15px;">
-          <section class="way-selector-grid">
-            <button type="button" class="way-card ${way === 'agent' ? 'is-active' : ''}" data-pick-way="agent">
-              <span class="way-icon-box">${ICONS.bolt}</span>
-              <div class="way-card-body">
-                <div class="way-card-title">
-                  <span>Rutta 连接 Agent</span>
-                  <span class="way-count-pill ${unconnectedIds.length === 0 ? 'is-done' : ''}">${unconnectedIds.length > 0 ? `${unconnectedIds.length} 待连` : '全部已连'}</span>
-                </div>
-                <div class="way-card-sub">${unconnectedIds.length > 0 ? '批量连接尚未授权的本机与云端 App' : '全部常用 App 已连接就绪'}</div>
-              </div>
-            </button>
+        <div class="page-wrap" style="gap:13px;">
+          <!-- SINGLE SLIM UNIFIED COMMAND BAR (ALL 3 CONNECT WAYS, ZERO DUPLICATE CARDS!) -->
+          <div class="studio-toolbar" id="studio-toolbar">
+            <div class="apple-seg" role="tablist">
+              <button type="button" class="apple-seg-btn ${filter === 'all' ? 'is-active' : ''}" data-apps-filter="all">全部 ${mainAppPool.length}</button>
+              <button type="button" class="apple-seg-btn ${filter === 'connected' ? 'is-active' : ''}" data-apps-filter="connected">已连接 ${connectedCount}</button>
+              <button type="button" class="apple-seg-btn ${filter === 'unconnected' ? 'is-active' : ''}" data-apps-filter="unconnected">未连接 ${unconnectedIds.length}</button>
+            </div>
 
-            <button type="button" class="way-card ${way === 'prompt' ? 'is-active' : ''}" data-pick-way="prompt">
-              <span class="way-icon-box">${ICONS.terminal}</span>
-              <div class="way-card-body">
-                <div class="way-card-title"><span>Claude / OpenClaw 配对</span>${way === 'prompt' ? '<i class="way-dot-active"></i>' : ''}</div>
-                <div class="way-card-sub">复制配对指令给 AI，自动反向握手</div>
-              </div>
-            </button>
+            <div class="studio-toolbar-right">
+              <button type="button" class="btn btn-default btn-sm" id="btn-open-prompt-pair">
+                ${ICONS.terminal}<span>Claude / OpenClaw 配对</span>
+              </button>
 
-            <button type="button" class="way-card ${way === 'manual' ? 'is-active' : ''}" data-pick-way="manual">
-              <span class="way-icon-box">${ICONS.sliders}</span>
-              <div class="way-card-body">
-                <div class="way-card-title"><span>逐个 App 授权与管理</span>${way === 'manual' ? '<i class="way-dot-active"></i>' : ''}</div>
-                <div class="way-card-sub">在下方按应用独立授权、断开与调节工作流</div>
-              </div>
-            </button>
+              ${unconnectedIds.length > 0 ? `
+                <label class="studio-rpa-pill" title="遇无开放 API 的封闭软件时，允许 Rutta Agent 使用辅助点击代配（类 Computer Use，绝不读取密码）">
+                  <button type="button" class="switch" style="transform:scale(0.76);" id="sw-apps-rpa" role="switch" aria-checked="${state.agentAllowRpa}"></button>
+                  <span>辅助点击</span>
+                </label>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-apps-run-agent" ${isRunning || selectedPending.length === 0 ? 'disabled' : ''}>
+                  ${ICONS.bolt}<span>${esc(agentBtnText)}</span>
+                </button>
+              ` : `
+                <span class="studio-all-ready-pill">${ICONS.check}<span>全部 ${mainAppPool.length} 个已连接</span></span>
+              `}
+            </div>
+          </div>
+
+          ${ribbonHTML}
+
+          <section class="app-studio-grid" id="app-studio-grid">
+            ${gridInnerHTML}
           </section>
-
-          ${stageHTML}
-          ${appStudioHTML}
         </div>
       </div>
     `;
@@ -1764,12 +1672,22 @@
     wireHardwareCapsule(root);
 
     $('#btn-open-dev-subscribe', root)?.addEventListener('click', () => openConnectWizard('subscribe'));
-    $$('[data-pick-way]', root).forEach((b) => b.addEventListener('click', () => {
-      state.appsConnectWay = b.dataset.pickWay;
+    $('#btn-open-prompt-pair', root)?.addEventListener('click', () => openPromptPairModal());
+    $$('[data-apps-filter]', root).forEach((b) => b.addEventListener('click', () => {
+      state.appsFilter = b.dataset.appsFilter;
       renderView();
     }));
+    $('#btn-reset-apps-filter', root)?.addEventListener('click', () => {
+      state.appsFilter = 'all';
+      renderView();
+    });
+    $('#btn-dismiss-agent-ribbon', root)?.addEventListener('click', () => {
+      state.agentStepLog = [];
+      state.agentRunState = 'idle';
+      renderView();
+    });
 
-    // Way 1 handlers (Strictly operates on currently unconnected apps only!)
+    // In-card batch selection checkbox (directly on unconnected App cards!)
     $$('[data-apps-agent-pick]', root).forEach((b) => b.addEventListener('click', () => {
       const id = b.dataset.appsAgentPick;
       if (state.agentSelectedApps.includes(id)) state.agentSelectedApps = state.agentSelectedApps.filter((x) => x !== id);
@@ -1777,67 +1695,47 @@
       renderView();
     }));
     $('#sw-apps-rpa', root)?.addEventListener('click', () => { state.agentAllowRpa = !state.agentAllowRpa; renderView(); });
+
+    // Way 1: Agent Auto-Connect directly animates & unlocks the checked cards IN PLACE!
     $('#btn-apps-run-agent', root)?.addEventListener('click', () => {
       syncAgentSelection();
       const targets = [...state.agentSelectedApps];
-      if (!targets.length) { showToast('请先勾选至少 1 个待连 App'); return; }
-      const targetLabels = targets.map((id) => (id === 'gmail' ? 'Gmail & Calendar' : connectorById(id)?.name || id));
+      if (!targets.length) { showToast('请先在未连接卡片左上角勾选至少 1 个 App'); return; }
+      const targetLabels = targets.map(appShort);
       state.agentRunState = 'running';
-      state.agentStepLog = [{ done: false, text: `1/3 · 正在为 ${targetLabels.join('、')} 发起最小权限连接…` }];
+      state.agentConnectingIds = [...targets];
+      state.agentStepLog = [{ done: false, text: `1/3 正在连接 ${targetLabels.join('、')}…` }];
       renderView();
       setTimeout(() => {
         state.agentStepLog = [
-          { done: true, text: `1/3 · ${targetLabels.join('、')} 最小权限握手通过（零越权）` },
-          { done: false, text: '2/3 · 正在读取真实表结构与可用工作流目标…' }
+          { done: true, text: '1/3 最小权限握手通过' },
+          { done: false, text: '2/3 正在读取真实表结构…' }
         ];
         if (state.activeTab === 'apps') renderView();
       }, 420);
       setTimeout(() => {
         targets.forEach((aid) => setAppConnected(aid, true, { silentBanner: true }));
+        state.agentConnectingIds = [];
         state.justConnectedApps = [...targets];
         state.agentRunState = 'done';
         state.agentStepLog = [
-          { done: true, text: `1/3 · ${targetLabels.join('、')} 最小权限握手通过（零越权）` },
-          { done: true, text: '2/3 · 已自动适配目标工作流字段与写权限边界' },
-          { done: true, text: `3/3 · 已连接 ${targetLabels.join('、')}，下方对应工作流已全部解锁` }
+          { done: true, text: '1/3 最小权限握手通过' },
+          { done: true, text: '2/3 已同步表结构与权限边界' },
+          { done: true, text: `3/3 已自动连接 ${targetLabels.join('、')}，下方工作流已解锁` }
         ];
+        if (state.appsFilter === 'unconnected' && getUnconnectedApps().length === 0) {
+          state.appsFilter = 'all';
+        }
         renderAll();
-        showToast(`已连接 ${targetLabels.join('、')}，下方对应工作流已解锁`);
+        showToast(`已自动连接 ${targetLabels.join('、')}，工作流已解锁`);
         setTimeout(() => {
           state.justConnectedApps = [];
           if (state.activeTab === 'apps') renderView();
-        }, 3200);
+        }, 3000);
       }, 950);
     });
 
-    // Way 2 handlers (Synced with single source of truth!)
-    $$('[data-apps-host]', root).forEach((b) => b.addEventListener('click', () => { state.promptHost = b.dataset.appsHost; renderView(); }));
-    $('#chk-apps-prompt-routes', root)?.addEventListener('change', (e) => { state.promptIncludeRoutes = e.target.checked; renderView(); });
-    $('#btn-apps-copy-prompt', root)?.addEventListener('click', () => {
-      const txt = $('#apps-prompt-text', root)?.textContent || '';
-      navigator.clipboard?.writeText(txt).catch(() => {});
-      showToast('已复制配对指令，直接粘贴发送给你的 AI 即可');
-    });
-    $('#btn-apps-sim-pair', root)?.addEventListener('click', () => {
-      state.promptHandshakeState = 'handshaking';
-      renderView();
-      setTimeout(() => {
-        state.promptHandshakeState = 'paired';
-        const hostId = state.promptHost === 'cursor' && getUserAppPool().includes('cursor') ? 'cursor' : 'claude';
-        const toConnect = state.promptIncludeRoutes ? [...new Set([hostId, ...getUnconnectedApps()])] : [hostId];
-        const newlyConnected = toConnect.filter((id) => !connectorById(id)?.connected);
-        toConnect.forEach((id) => setAppConnected(id, true, { silentBanner: true }));
-        state.justConnectedApps = [...newlyConnected];
-        renderAll();
-        showToast(newlyConnected.length ? `反向握手成功，已同步解锁 ${newlyConnected.length} 个待连工具` : '反向握手成功，本机上下文已刷新');
-        setTimeout(() => {
-          state.justConnectedApps = [];
-          if (state.activeTab === 'apps') renderView();
-        }, 3200);
-      }, 520);
-    });
-
-    // Individual App Step 1 Auth -> Step 2 Unlock (Single Source of Truth!)
+    // Way 3: Direct Individual App Connect / Disconnect
     $$('[data-manual-auth]', root).forEach((b) => b.addEventListener('click', () => {
       const id = b.dataset.manualAuth;
       const c = connectorById(id);
@@ -1852,7 +1750,7 @@
         }, 2600);
       }
       renderAll();
-      showToast(nextState ? `${appLabel(id)} 已连接，内置工作流已解锁` : `已断开 ${appLabel(id)}，工作流已锁定并移回待连列表`);
+      showToast(nextState ? `${appLabel(id)} 已连接，内置工作流已解锁` : `已断开 ${appLabel(id)}，工作流已锁定`);
     }));
     $$('[data-apps-toggle-rt]', root).forEach((sw) => sw.addEventListener('click', () => {
       const [aid, rtId] = sw.dataset.appsToggleRt.split(':');
@@ -3633,6 +3531,103 @@
   }
 
   /* =====================================================================
+   * V23: CLAUDE / OPENCLAW REVERSE HANDSHAKE PAIR SHEET (#prompt-pair-modal)
+   * ===================================================================== */
+  function openPromptPairModal() {
+    const modal = $('#prompt-pair-modal');
+    if (!modal) return;
+    modal.hidden = false;
+    renderPromptPairModal();
+  }
+
+  function renderPromptPairModal() {
+    const modal = $('#prompt-pair-modal');
+    if (!modal || modal.hidden) return;
+    const bodyEl = $('#pp-body');
+    const actEl = $('#pp-actions');
+    const unconnectedIds = getUnconnectedApps();
+    const hostName = state.promptHost === 'openclaw' ? 'OpenClaw' : state.promptHost === 'cursor' ? 'Cursor' : 'Claude';
+    const pendingNames = unconnectedIds.map((id) => (id === 'gmail' ? 'Gmail Drafts & Calendar' : connectorById(id).name));
+    const pendingClause = pendingNames.length
+      ? `\n\n请同时帮我授权并开启以下尚未连接的工具：\n${pendingNames.map((n, idx) => `${idx + 1}. ${n}`).join('\n')}`
+      : '\n\n当前所有常用工作流均已连接，同步最新表结构与上下文即可。';
+    const promptText = `请帮我接入本机 Rutta Bar R1 语音数据源（一次性配对凭证：rutta_pair_9f2a8c，5 分钟内有效；仅同步结构化摘要，原始录音保留在本地 Mac）。${state.promptIncludeRoutes ? pendingClause : ''}`;
+
+    bodyEl.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <span style="font-size:12px;font-weight:600;color:var(--ink);">选择要配对的 AI 客户端</span>
+        <div class="apple-seg">
+          <button type="button" class="apple-seg-btn ${state.promptHost === 'claude' ? 'is-active' : ''}" data-pp-host="claude">Claude</button>
+          <button type="button" class="apple-seg-btn ${state.promptHost === 'openclaw' ? 'is-active' : ''}" data-pp-host="openclaw">OpenClaw</button>
+          <button type="button" class="apple-seg-btn ${state.promptHost === 'cursor' ? 'is-active' : ''}" data-pp-host="cursor">Cursor</button>
+        </div>
+      </div>
+
+      <div class="prompt-3step-row">
+        <div class="p3-step"><span>1</span><div>选择 AI 宿主</div></div>
+        <div class="p3-step"><span>2</span><div>复制指令发给它</div></div>
+        <div class="p3-step"><span>3</span><div>等待雷达自动握手</div></div>
+      </div>
+
+      <div class="cw-prompt-box" id="pp-prompt-text" style="font-family:var(--sans);font-size:12.5px;line-height:1.68;">${esc(promptText)}</div>
+
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--label-2);cursor:pointer;">
+        <input type="checkbox" id="chk-pp-routes" ${state.promptIncludeRoutes ? 'checked' : ''}>
+        <span>${pendingNames.length ? `附带自动连接当前未连的 ${pendingNames.length} 个工具（${esc(pendingNames.join('、'))}）` : '同步最新工作流表结构与本机 MCP 上下文'}</span>
+      </label>
+
+      <div class="cw-radar-bar ${state.promptHandshakeState === 'paired' ? 'is-paired' : ''}" id="pp-radar-bar">
+        <div>
+          <strong>${state.promptHandshakeState === 'paired' ? `已收到 ${hostName} 反向握手，相关 App 与工作流已同步解锁` : state.promptHandshakeState === 'handshaking' ? `正在核对 ${hostName} 配对凭证…` : `正在监听 ${hostName} 反向连接…`}</strong>
+          <div style="font-size:11.5px;color:var(--label-3);margin-top:2px;">
+            ${state.promptHandshakeState === 'paired' ? '现在可直接回到 AI 客户端免前情调用 R1 语境' : '发送后自动完成授权，无需手动配置端口'}
+          </div>
+        </div>
+        <button type="button" class="btn btn-default btn-sm" id="btn-pp-sim-pair">${state.promptHandshakeState === 'paired' ? '重新测试握手' : '模拟反向握手'}</button>
+      </div>
+    `;
+
+    actEl.innerHTML = `
+      <button type="button" class="btn btn-default" id="btn-pp-done">关闭</button>
+      <button type="button" class="btn btn-primary" id="btn-pp-copy">${ICONS.copy}<span>复制指令给 ${esc(hostName)}</span></button>
+    `;
+
+    $$('[data-pp-host]', bodyEl).forEach((b) => b.addEventListener('click', () => {
+      state.promptHost = b.dataset.ppHost;
+      renderPromptPairModal();
+    }));
+    $('#chk-pp-routes', bodyEl)?.addEventListener('change', (e) => {
+      state.promptIncludeRoutes = e.target.checked;
+      renderPromptPairModal();
+    });
+    $('#btn-pp-sim-pair', bodyEl)?.addEventListener('click', () => {
+      state.promptHandshakeState = 'handshaking';
+      renderPromptPairModal();
+      setTimeout(() => {
+        state.promptHandshakeState = 'paired';
+        const hostId = state.promptHost === 'cursor' && getUserAppPool().includes('cursor') ? 'cursor' : 'claude';
+        const toConnect = state.promptIncludeRoutes ? [...new Set([hostId, ...getUnconnectedApps()])] : [hostId];
+        const newlyConnected = toConnect.filter((id) => !connectorById(id)?.connected);
+        toConnect.forEach((id) => setAppConnected(id, true, { silentBanner: true }));
+        state.justConnectedApps = [...newlyConnected];
+        renderAll();
+        renderPromptPairModal();
+        showToast(newlyConnected.length ? `反向握手成功，已解锁 ${newlyConnected.length} 个待连工具` : '反向握手成功，本机上下文已刷新');
+        setTimeout(() => {
+          state.justConnectedApps = [];
+          if (state.activeTab === 'apps') renderView();
+        }, 3000);
+      }, 480);
+    });
+    $('#btn-pp-copy', actEl)?.addEventListener('click', () => {
+      const txt = $('#pp-prompt-text', bodyEl)?.textContent || '';
+      navigator.clipboard?.writeText(txt).catch(() => {});
+      showToast(`已复制配对指令，直接粘贴发给 ${hostName} 即可`);
+    });
+    $('#btn-pp-done', actEl)?.addEventListener('click', () => { modal.hidden = true; });
+  }
+
+  /* =====================================================================
    * V18: DEVELOPER EVENT SUBSCRIPTION SHEET (#connect-wizard-modal)
    * ===================================================================== */
   function openConnectWizard() {
@@ -3832,7 +3827,7 @@
     } else if (shotId === 'shotConnectWizard') {
       state.currentAccountId = 'leo';
       state.activeTab = 'apps';
-      state.appsConnectWay = 'agent';
+      state.appsFilter = 'all';
     } else if (shotId === 'shotNotionCrud') {
       state.currentAccountId = 'leo';
       state.activeTab = 'hub';
@@ -3990,6 +3985,7 @@
       if (lastPreviewArgs) openWorkflowLivePreview(lastPreviewArgs.appId, lastPreviewArgs.routeId);
     });
     $('#cw-close')?.addEventListener('click', () => { $('#connect-wizard-modal').hidden = true; });
+    $('#pp-close')?.addEventListener('click', () => { $('#prompt-pair-modal').hidden = true; });
 
     // Stack Picker Modal
     $('#stack-close')?.addEventListener('click', () => { $('#stack-modal').hidden = true; });
@@ -4108,6 +4104,7 @@
       else if (e.key === 'Escape') {
         $('#director-drawer').hidden = true;
         $('#playbook-preview-modal').hidden = true;
+        $('#prompt-pair-modal').hidden = true;
         $('#connect-wizard-modal').hidden = true;
         $('#stack-modal').hidden = true;
         $('#enroll-modal').hidden = true;

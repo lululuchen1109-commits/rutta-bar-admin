@@ -152,10 +152,11 @@ window.createInitialRuttaState = function () {
     connectingAppId: null,
     timelineDay: 'today', // 'today' | 'week'
 
-    // V22: Single-Source-of-Truth App & Workflow Studio state (agentSelectedApps ONLY tracks currently unconnected apps!)
-    appsConnectWay: 'manual',
+    // V23: Unified Single-Surface App & Workflow Studio state (zero duplicate top/bottom app lists!)
+    appsFilter: 'all', // 'all' | 'connected' | 'unconnected'
     pendingUnlockAppId: null,
     justConnectedApps: [],
+    agentConnectingIds: [],
     connectWizardMode: 'subscribe',
     agentSelectedApps: ['gmail'],
     agentAllowRpa: false,

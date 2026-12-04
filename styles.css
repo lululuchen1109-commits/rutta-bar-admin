@@ -2286,6 +2286,143 @@ body:not(.has-menubar) .desk-canvas.is-zoomed { padding-top: 0; }
   width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
   background: #16A34A; color: #FFFFFF; display: grid; place-items: center;
 }
+/* =========================================================================
+ * V23: UNIFIED SINGLE-SURFACE APP STUDIO TOOLBAR & IN-CARD BATCH SELECTION
+ * ========================================================================= */
+.studio-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: 13px;
+  background: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.035), inset 0 0 0 0.75px rgba(15, 23, 42, 0.08);
+}
+.studio-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.studio-rpa-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px 0 7px;
+  border-radius: 8px;
+  background: #F6F7F9;
+  box-shadow: inset 0 0 0 0.5px rgba(15, 23, 42, 0.09);
+  font-size: 11.5px;
+  color: var(--label-2);
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.14s;
+}
+.studio-rpa-pill:hover { background: #EEF0F4; }
+.studio-all-ready-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 8px;
+  background: #ECFDF5;
+  color: #15803D;
+  box-shadow: inset 0 0 0 0.5px #A7F3D0;
+  font-size: 12px;
+  font-weight: 580;
+}
+
+/* Compact Single-Line Live Agent Execution Ribbon (Zero Giant Box!) */
+.agent-live-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 14px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #091529 0%, #102442 100%);
+  box-shadow: 0 6px 18px rgba(7, 18, 38, 0.16), inset 0 0 0 0.75px rgba(103, 223, 233, 0.32);
+  color: #FFFFFF;
+  font-size: 12px;
+}
+.alr-steps {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.alr-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 11.5px;
+}
+.alr-dot {
+  width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0;
+  display: grid; place-items: center; font-size: 9px; font-weight: 700;
+  background: rgba(16, 185, 129, 0.28); color: #6EE7B7;
+}
+.alr-dot.is-run {
+  background: rgba(103, 223, 233, 0.24); color: #7EF2FC;
+  animation: led-breathe 1.1s ease-in-out infinite;
+}
+.alr-dismiss {
+  color: rgba(255, 255, 255, 0.55);
+  width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; flex-shrink: 0;
+}
+.alr-dismiss:hover { background: rgba(255, 255, 255, 0.10); color: #FFFFFF; }
+
+/* In-Card Batch Selection Checkbox (Only Shown on Unconnected Cards!) */
+.asc-pick-box {
+  width: 19px;
+  height: 19px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  background: #FFFFFF;
+  color: transparent;
+  box-shadow: inset 0 0 0 1.2px rgba(15, 23, 42, 0.22);
+  transition: all 0.14s;
+}
+.asc-pick-box:hover {
+  box-shadow: inset 0 0 0 1.3px var(--teal);
+}
+.asc-pick-box.is-checked {
+  background: var(--teal);
+  color: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(47, 149, 160, 0.35);
+}
+
+/* Live In-Place Card Connecting Pulse */
+.app-studio-card.is-agent-connecting {
+  box-shadow: 0 0 0 1.5px #38BDF8, 0 10px 26px rgba(47, 149, 160, 0.18);
+  animation: asc-pulse-ring 1.2s ease-in-out infinite;
+}
+@keyframes asc-pulse-ring {
+  0%, 100% { box-shadow: 0 0 0 1.5px rgba(47, 149, 160, 0.85), 0 8px 22px rgba(47, 149, 160, 0.14); }
+  50% { box-shadow: 0 0 0 2.5px rgba(56, 189, 248, 0.95), 0 12px 30px rgba(56, 189, 248, 0.22); }
+}
+
+.studio-empty-state {
+  grid-column: 1 / -1;
+  padding: 36px 24px;
+  border-radius: 15px;
+  background: #FFFFFF;
+  box-shadow: inset 0 0 0 0.75px rgba(15, 23, 42, 0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
 .app-studio-card.is-just-connected {
   box-shadow: 0 0 0 1.5px var(--teal), 0 10px 26px rgba(47, 149, 160, 0.16);
 }

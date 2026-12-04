@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rutta Bar R1 · 24h 语音数据源与工作流分发控制台</title>
   <link rel="icon" type="image/svg+xml" href="assets/monogram.svg">
-  <link rel="stylesheet" href="styles.css?v=22">
+  <link rel="stylesheet" href="styles.css?v=23">
 </head>
 <body class="has-menubar">
   <!-- Authentic macOS Top Menu Bar (Primary Lightweight 24h Ambient Entry) -->
@@ -146,6 +146,23 @@
           </div>
           <div class="sheet-content live-demo-body" id="pbp-body"></div>
           <div class="sheet-actions" id="pbp-actions"></div>
+        </div>
+      </div>
+
+      <!-- macOS Sheet: V23 Claude / OpenClaw Reverse Handshake Pair Sheet (Zero Main-Page Bloat!) -->
+      <div class="sheet-overlay" id="prompt-pair-modal" hidden>
+        <div class="sheet-dialog connect-wizard-dialog" style="width:680px;" role="dialog" aria-modal="true" aria-labelledby="pp-modal-title">
+          <div class="sheet-top">
+            <div>
+              <h2 id="pp-modal-title">Claude / OpenClaw 指令配对</h2>
+              <p id="pp-modal-sub">复制一次性安全配对指令发送给你的 AI 客户端，自动完成反向握手并解锁待连工具。</p>
+            </div>
+            <button type="button" class="btn-icon" id="pp-close" aria-label="Close">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+            </button>
+          </div>
+          <div class="sheet-content cw-body" id="pp-body"></div>
+          <div class="sheet-actions" id="pp-actions"></div>
         </div>
       </div>
 
@@ -345,7 +362,7 @@
 
   <div class="toast-layer" id="toast-stack" aria-live="polite"></div>
 
-  <script src="data.js?v=22"></script>
-  <script src="app.js?v=22"></script>
+  <script src="data.js?v=23"></script>
+  <script src="app.js?v=23"></script>
 </body>
 </html>
