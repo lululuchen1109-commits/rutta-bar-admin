@@ -26,8 +26,8 @@ window.RUTTA_I18N = {
     grpWork: '个人',
     navHub: '同步中心',
     navApps: 'App 与同步',
-    navAssets: '语音记录',
-    navMyR1: '我的 R1 与声纹',
+    navAssets: '讨论回顾',
+    navMyR1: '我的 R1 与隐私',
     grpAdmin: '团队管理',
     navOverview: '团队总览',
     navMembers: '成员与声纹',
@@ -426,7 +426,7 @@ window.createInitialRuttaState = function () {
       {
         id: 'bar-room-b',
         model: 'Rutta Bar R1',
-        name: { zh: '会议室 B · Mac mini', en: 'Room B · Mac mini' },
+        name: { zh: '会议室 B · 公共 MacBook', en: 'Room B · Shared MacBook' },
         kind: 'shared',
         ownerId: null,
         finish: 'starlight',
@@ -919,7 +919,7 @@ window.createInitialRuttaState = function () {
         timelineDay: 'today',
         hourPos: 14.33,
         stitchFromHour: 10.25,
-        dayGroup: { zh: '今天 · 语音记录', en: 'Today · 24h Ambient Stream' },
+        dayGroup: { zh: '今天 · 讨论回顾', en: 'Today · Discussions' },
         visibility: 'team', // 'team' | 'private'
         playbookId: 'pb-claude',
         stitchedSpan: { zh: '自动合并了 10:15 与 14:20 两段相关讨论', en: 'Combined 10:15 & 14:20 discussions' },
@@ -935,7 +935,7 @@ window.createInitialRuttaState = function () {
         keyFact: {
           kicker: { zh: '讨论结论 · 已自动同步到常用 App', en: 'KEY TAKEAWAY · SYNCED TO DAILY APPS' },
           before: { zh: '重型会议协作软件', en: 'Heavy meeting software' },
-          after: { zh: '随身语音记录 + 自动同步到常用 App', en: 'Silent voice sync into everyday apps' },
+          after: { zh: '自动整理重点 + 同步到常用 App', en: 'Silent context sync into everyday apps' },
           note: { zh: '合并了上午 10:15 的想法和下午 14:20 的讨论结论，打开 Claude 就能直接接着聊', en: 'Morning thought + afternoon alignment merged automatically into Claude' }
         },
         participants: [
@@ -947,7 +947,7 @@ window.createInitialRuttaState = function () {
           {
             appId: 'claude',
             appName: 'Claude',
-            badge: { zh: '已更新项目背景 · 14:32', en: 'Project Updated · 14:32' },
+            badge: { zh: '已同步 · 14:32', en: 'Synced · 14:32' },
             destTitle: 'Project · R1 Product Core',
             bodyLines: [
               { zh: '产品方向：R1 后台保持轻量，平时不打扰，聊完自动整理进大家本来就在用的 App', en: 'Direction: keep R1 lightweight and sync straight into daily tools' },
@@ -963,7 +963,7 @@ window.createInitialRuttaState = function () {
             badge: { zh: '已添加团队待办 · 14:32', en: 'Added Team To-Dos · 14:32' },
             destTitle: 'Northstar Wiki · 产品定位与待办',
             bodyLines: [
-              { zh: '☐ 精简控制台页面信息，保留「同步中心、App 与同步、语音记录、硬件与声纹」', en: '☐ Keep console calm: Sync Hub, Apps, Recordings & Hardware' },
+              { zh: '☐ 精简控制台页面信息，保留「同步中心、App 与同步、讨论回顾、我的 R1 与隐私」', en: '☐ Keep console calm: Sync Hub, Apps, Recap & My R1' },
               { zh: '☐ 补齐 4 色 R1 机身图与顶部菜单栏「近 5 分钟转私密」快捷撤回入口', en: '☐ Add 4-finish R1 photos & menu bar 5m private pullback' }
             ],
             ctaLabel: { zh: '打开 Notion ↗', en: 'Open Notion ↗' }
@@ -1207,7 +1207,7 @@ window.createInitialRuttaState = function () {
         id: 'asset-notion-shift',
         timelineDay: 'week',
         hourPos: 16.66,
-        dayGroup: { zh: '本周 · 语音记录', en: 'This Week · Recordings' },
+        dayGroup: { zh: '本周 · 讨论回顾', en: 'This Week · Discussions' },
         visibility: 'team',
         playbookId: 'pb-notion-team',
         stitchedSpan: { zh: '白板旁 2 分钟快聊 · 3 台 R1 自动合并（含仅声纹参与的 Chloe）', en: '2m whiteboard huddle · 3 R1s merged (incl. voice-only Chloe)' },
@@ -1279,7 +1279,7 @@ window.createInitialRuttaState = function () {
         id: 'asset-private-1v1',
         timelineDay: 'week',
         hourPos: 11.53,
-        dayGroup: { zh: '本周 · 语音记录', en: 'This Week · Recordings' },
+        dayGroup: { zh: '本周 · 讨论回顾', en: 'This Week · Discussions' },
         visibility: 'private', // STRICTLY MAYA & LEO ONLY — ZERO EXTERNAL CRM/TEAM PUSH!
         playbookId: null,
         stitchedSpan: { zh: '1v1 私密评估 · 2 台 R1 合并（Maya · Leo）· 零外发', en: 'Private 1v1 · 2 R1s (Maya & Leo) · Zero outbound' },
@@ -1317,7 +1317,7 @@ window.createInitialRuttaState = function () {
         id: 'asset-acoustics',
         timelineDay: 'week',
         hourPos: 16.25,
-        dayGroup: { zh: '本周 · 语音记录', en: 'This Week · Recordings' },
+        dayGroup: { zh: '本周 · 讨论回顾', en: 'This Week · Discussions' },
         visibility: 'team', // Leo & Sam only — Admin Maya CANNOT unlock raw audio!
         playbookId: 'pb-dev-mcp',
         stitchedSpan: { zh: '工程工位声学评审 · 2 台 R1 合并（Leo · Sam）', en: 'Acoustics review · 2 R1s (Leo & Sam)' },
@@ -1389,7 +1389,7 @@ window.createInitialRuttaState = function () {
 
     // 4 Hardware & Architecture Locked Privacy Rules
     rules: [
-      { id: 'local-audio', title: { zh: '原始录音只存本人 Mac，绝不用于训练 AI', en: 'Raw audio stays on your Mac · Never trains AI' }, desc: { zh: '声纹识别在本机完成，管理员永远无法听取或调取任何成员的录音。', en: 'Voiceprint matching runs locally; Admins can never access raw Mac audio.' } },
+      { id: 'local-audio', title: { zh: '原始音频只存本人 Mac，绝不用于训练 AI', en: 'Raw audio stays on your Mac · Never trains AI' }, desc: { zh: '声纹识别在本机完成，管理员永远无法听取或调取任何成员的音频。', en: 'Voiceprint matching runs locally; Admins can never access raw Mac audio.' } },
       { id: 'private-wall', title: { zh: '个人工具与 1v1 私密对话对管理员完全不可见', en: 'Personal apps & private 1v1s invisible to Admins' }, desc: { zh: '独处说话默认归为私密，也可随时在顶部菜单栏把近 5 分钟改为私密。', en: 'Solo thoughts default to private; make the last 5m private anytime from the menu bar.' } },
       { id: 'hw-mute-lock', title: { zh: '物理静音滑键直接断电，后台无法远程取消', en: 'Physical mute slider cuts mic power (read-only)' }, desc: { zh: '拨下侧边滑键灯灭并露出橙标，拔下重插仍静音，任何人都无法远程恢复。', en: 'Physical slider cuts circuit & shows orange mark; persists unplugged with zero remote override.' } },
       { id: 'visitor-zero', title: { zh: '只识别已加入成员，访客和杂音自动忽略', en: 'Only enrolled teammates recognized; visitors ignored' }, desc: { zh: '未授权的路人、邻桌闲聊与键盘声直接忽略，不保存、不转文字、不外发。', en: 'Unenrolled voices and keyboard clatter are discarded immediately without saving.' } }

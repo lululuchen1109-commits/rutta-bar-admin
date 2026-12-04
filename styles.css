@@ -880,7 +880,7 @@ body:not(.has-menubar) .desk-canvas.is-zoomed { padding-top: 0; }
 .dev-card:hover { transform: translateY(-1px); }
 .dev-card.is-selected { box-shadow: 0 0 0 2px var(--teal), 0 6px 18px rgba(47, 149, 160, 0.18); }
 .dev-card.is-syncing { box-shadow: 0 0 0 2px var(--amber), 0 6px 18px rgba(245, 158, 11, 0.22); }
-.dc-photo { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: left bottom; background: #E4E7EC; display: block; }
+.dc-photo { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: center bottom; background: #D7DCE2; display: block; }
 .dc-card-body { padding: 9px 11px 10px; }
 .dc-top { display: flex; align-items: center; gap: 5px; font-weight: 600; font-size: 12px; }
 .dc-sub { font-size: 11px; color: var(--label-3); margin-top: 2px; }
@@ -1040,9 +1040,9 @@ body:not(.has-menubar) .desk-canvas.is-zoomed { padding-top: 0; }
     inset 0 0 0 0.75px rgba(255, 255, 255, 0.08);
   color: #F5F5F7;
   display: grid;
-  grid-template-columns: 1.24fr 0.76fr;
+  grid-template-columns: minmax(0, 1.88fr) minmax(292px, 328px);
   overflow: hidden;
-  min-height: 446px;
+  min-height: 432px;
 }
 
 .orbital-stage-col {
@@ -1191,8 +1191,8 @@ body:not(.has-menubar) .desk-canvas.is-zoomed { padding-top: 0; }
 }
 .r1-core-halo {
   position: relative;
-  width: 146px;
-  height: 82px;
+  width: 162px;
+  height: 88px;
   display: grid;
   place-items: center;
 }
@@ -1213,8 +1213,8 @@ body:not(.has-menubar) .desk-canvas.is-zoomed { padding-top: 0; }
 .r1-core-halo img {
   position: relative;
   z-index: 2;
-  width: 146px;
-  max-height: 78px;
+  width: 162px;
+  max-height: 86px;
   object-fit: contain;
   filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.65));
 }
@@ -4031,8 +4031,9 @@ body:not(.has-menubar) .desk-canvas.is-zoomed { padding-top: 0; }
 .oi-glance-wrap {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 14px;
-  padding: 6px 2px;
+  padding: 8px 2px;
   flex: 1;
 }
 .oi-glance-dest {
@@ -4237,3 +4238,42 @@ body:not(.has-menubar) .desk-canvas.is-zoomed { padding-top: 0; }
   transition: background 0.14s, color 0.14s;
 }
 .dc-expand-link:hover { background: rgba(0, 0, 0, 0.045); color: var(--ink); }
+
+/* V30: Zero-Blank-Void Unified Recap Stack & Balanced Sync Grid */
+.tl-unified-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.tl-sync-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tl-sync-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+}
+.tl-sync-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+.tl-sync-grid .dest-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.tl-sync-grid .dc-body { flex: 1; }
+.tl-audio-row-split {
+  display: grid;
+  grid-template-columns: 1.08fr 0.92fr;
+  gap: 12px;
+  align-items: stretch;
+}
+@media (max-width: 1020px) {
+  .tl-audio-row-split { grid-template-columns: 1fr; }
+}

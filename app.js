@@ -107,10 +107,10 @@
 
   function retentionLabel() {
     const map = {
-      '24h': state.lang === 'zh' ? '本机原声 24h 后自动抹除' : 'Local audio purges in 24h',
-      '7d': state.lang === 'zh' ? '本机原声 7 天后自动抹除' : 'Local audio purges in 7d',
-      '30d': state.lang === 'zh' ? '本机原声 30 天后自动抹除' : 'Local audio purges in 30d',
-      'text-only': state.lang === 'zh' ? '仅留文字记录（不存录音）' : 'Text summary only (no raw audio)'
+      '24h': state.lang === 'zh' ? '本机内容 24h 后自动清理' : 'Local clips clear in 24h',
+      '7d': state.lang === 'zh' ? '本机内容 7 天后自动清理' : 'Local clips clear in 7d',
+      '30d': state.lang === 'zh' ? '本机内容 30 天后自动清理' : 'Local clips clear in 30d',
+      'text-only': state.lang === 'zh' ? '仅留文字摘要（不存音频）' : 'Text summary only'
     };
     return map[state.localAudioCache] || map['7d'];
   }
@@ -363,11 +363,11 @@
 
   function mountedPhoto(finish) {
     return {
-      silver: 'assets/openside-silver.webp',
-      midnight: 'assets/openside-midnight.webp',
-      sky: 'assets/openside-sky.webp',
-      starlight: 'assets/openside-starlight.webp'
-    }[finish] || 'assets/openside-silver.webp';
+      silver: 'assets/screen-silver.jpg',
+      midnight: 'assets/screen-midnight.jpg',
+      sky: 'assets/screen-sky.jpg',
+      starlight: 'assets/screen-starlight.jpg'
+    }[finish] || 'assets/screen-silver.jpg';
   }
 
   function switchMacroPhoto(devState) {
@@ -381,7 +381,7 @@
       return { ledClass: 'is-muted', zh: '物理静音 · 露橙标', en: 'Muted · Orange Flag', shortZh: '静音', shortEn: 'Muted', tagClass: 'tag-orange' };
     }
     if (devState === 'working') {
-      return { ledClass: 'is-speaking', zh: '拾音处理中 · 暖琥珀', en: 'Capturing · Warm Amber', shortZh: '拾音中', shortEn: 'Active', tagClass: 'tag-amber' };
+      return { ledClass: 'is-speaking', zh: '正在整理 · 暖琥珀', en: 'Processing · Warm Amber', shortZh: '处理中', shortEn: 'Active', tagClass: 'tag-amber' };
     }
     if (devState === 'lid_closed') {
       return { ledClass: 'is-ready', zh: '24h 合盖低功耗待机', en: '24h Lid-Closed Standby', shortZh: '合盖待机', shortEn: 'Standby', tagClass: 'tag-teal' };
@@ -488,8 +488,17 @@
   function pullbackRecent5mToPrivate() {
     const target = visibleAssetsForCurrentUser().find((a) => a.visibility === 'team' && canEditAsset(a));
     if (!target) {
-      showToast(state.lang === 'zh' ? '最近 5 分钟内暂无可撤回的外发片段' : 'No recent outbound clips to pull back');
+      showToast(state.lang === 'zh' ? '最近 5 分钟内暂无可撤回的同步内容' : 'No recent synced items to pull back');
       return;
+    }
+    if (!target._savedDeliveries && target.deliveries?.length) {
+      target._savedDeliveries = target.deliveries.map((d) => ({ ...d }));
+    }
+    if (!target._savedNudge && target.nudge) {
+      target._savedNudge = { ...target.nudge };
+    }
+    if (!target._savedFeedItems) {
+      target._savedFeedItems = state.deliveryFeed.filter((f) => f.assetId === target.id).map((f) => ({ ...f }));
     }
     target.visibility = 'private';
     target.deliveries = [];
@@ -498,8 +507,8 @@
     appendAuditLog(
       target,
       state.currentAccountId,
-      '通过顶部 R1 菜单栏点击「近 5 分钟转私密」→ 已从外部工具撤回并锁定为当事人本机私密',
-      'Pulled back via Menu Bar "Make last 5m private" → revoked external delivery'
+      '通过顶部 R1 菜单栏点击「近 5 分钟转私密」→ 已从外部工具撤回并设为仅自己可见',
+      'Pulled back via Menu Bar "Make last 5m private" → revoked external sync'
     );
     state.selectedAssetId = target.id;
     state.activeTab = 'assets';
@@ -508,8 +517,8 @@
     showAmbientBanner({
       kicker: state.lang === 'zh' ? 'Rutta R1 · 已改为私密' : 'Rutta R1 · Made Private',
       title: state.lang === 'zh' ? `已将「${pick(target.shortTitle)}」设为仅自己可见` : `Locked "${pick(target.shortTitle)}" as Private`,
-      desc: state.lang === 'zh' ? '已停止同步到外部工具，录音仅留本机 Mac，管理员及其他成员均不可见。' : 'External sync halted; raw audio stays strictly on your Mac.',
-      primaryLabel: state.lang === 'zh' ? '查看记录' : 'View record',
+      desc: state.lang === 'zh' ? '已停止同步到外部工具，内容仅留本机 Mac，管理员及其他成员均不可见。' : 'External sync halted; stays strictly on your Mac.',
+      primaryLabel: state.lang === 'zh' ? '查看详情' : 'View details',
       onPrimary: () => {}
     });
   }
@@ -760,8 +769,8 @@
     const onlineBars = state.devices.filter((d) => d.state !== 'muted').length;
 
     $('#sb-ws-sub').textContent = state.lang === 'zh'
-      ? `${onlineBars} 台 24h R1 在线 · 原声留本机`
-      : `${onlineBars} 24h R1 online · Audio local`;
+      ? `${onlineBars} 台 R1 在线 · 内容留本机`
+      : `${onlineBars} R1 online · Local privacy`;
 
     $('#sb-acc-avatar').innerHTML = renderAvatar(me, 'md');
     $('#sb-acc-name').textContent = me.name;
@@ -1092,7 +1101,7 @@
       };
     }
     if (low.includes('apple') || q.includes('提醒') || q.includes('灵感') || q.includes('独处')) {
-      const targetId = state.currentAccountId === 'leo' ? 'apple' : 'cursor';
+      const targetId = !isAppHardwareBlocked('apple') ? 'apple' : 'claude';
       return {
         userText: q,
         appId: targetId,
@@ -1263,7 +1272,7 @@
         </div>
         <div style="display:flex;align-items:center;gap:8px;margin-top:auto;">
           <button type="button" class="oi-btn-glow oi-btn-amber" style="flex:1;" id="btn-hub-fire-gmail">${state.lang === 'zh' ? '连接并生成草稿' : 'Connect & Draft'}</button>
-          <button type="button" class="oi-btn-ghost" data-hub-open-timeline="${focusAsset.id}">${state.lang === 'zh' ? '听原声 →' : 'Audio →'}</button>
+          <button type="button" class="oi-btn-ghost" data-hub-open-timeline="${focusAsset.id}">${state.lang === 'zh' ? '查看详情 →' : 'Details →'}</button>
         </div>
       `;
     } else if (!isFocusConnected) {
@@ -1363,7 +1372,7 @@
         </div>
         <div style="display:flex;align-items:center;gap:8px;margin-top:auto;">
           <button type="button" class="oi-btn-glow" style="flex:1;" data-hub-ext="${esc(focusDelivery.appName)}" data-hub-dest="${esc(focusDelivery.destTitle)}">${esc(pick(focusDelivery.ctaLabel))}</button>
-          <button type="button" class="oi-btn-ghost" data-hub-open-timeline="${focusAsset.id}">${state.lang === 'zh' ? '听原声 →' : 'Audio →'}</button>
+          <button type="button" class="oi-btn-ghost" data-hub-open-timeline="${focusAsset.id}">${state.lang === 'zh' ? '查看详情 →' : 'Details →'}</button>
         </div>
       `;
     } else {
@@ -1720,7 +1729,7 @@
       state.appsFilter = 'all';
       state.activeTab = 'apps';
       renderAll();
-      showToast(`先在「App 与工作流」连接 ${d.appName}，连好后即可启用此规则`);
+      showToast(`先在「App 与同步」连接 ${d.appName}，连好后即可开启此规则`);
     });
     $$('[data-live-demo]', root).forEach((b) => b.addEventListener('click', () => {
       const [aid, rtId] = b.dataset.liveDemo.split(':');
@@ -1775,9 +1784,9 @@
       state.liveFlowPulse = true;
       renderView();
       showAmbientBanner({
-        kicker: 'Rutta R1 · 刚刚静默送达',
-        title: '刚才与 Maya 的讨论已送达 Claude 与 Notion',
-        desc: '直接打开 Claude 即可接着讨论，原声安全留存本机 Mac。',
+        kicker: 'Rutta R1 · 刚刚自动同步',
+        title: '刚才与 Maya 的讨论已同步到 Claude 与 Notion',
+        desc: '打开 Claude 即可直接接着聊，音频仅留存在你的本机 Mac。',
         secondaryLabel: '近 5 分钟转私密',
         onSecondary: pullbackRecent5mToPrivate,
         primaryLabel: '打开 Claude ↗',
@@ -1818,16 +1827,11 @@
   function renderAppsView(root) {
     const mainAppPool = getUserAppPool();
     const unconnectedIds = getUnconnectedApps();
-    const connectablePendingIds = getConnectablePendingApps();
     const connectedIds = getConnectedApps();
     const connectedCount = connectedIds.length;
-    syncAgentSelection();
-    const selectedPending = state.agentSelectedApps;
     const filter = state.appsFilter || 'all';
-    const isRunning = state.agentRunState === 'running';
 
     const appLabel = (id) => (id === 'gmail' ? 'Gmail & Google Calendar' : (connectorById(id)?.name || id));
-    const appShort = (id) => (id === 'gmail' ? 'Gmail & Calendar' : (connectorById(id)?.name || id));
 
     const visiblePool = mainAppPool.filter((id) => {
       const isConn = isAppConnected(id);
@@ -1836,28 +1840,6 @@
       if (filter === 'unconnected') return !isConn;
       return true;
     });
-
-    const agentBtnText = isRunning
-      ? '正在自动连接…'
-      : selectedPending.length > 1
-        ? `一键连接 (${selectedPending.length})`
-        : selectedPending.length === 1
-          ? '一键连接 (1)'
-          : '请勾选待连 App';
-
-    const ribbonHTML = state.agentStepLog.length ? `
-      <div class="agent-live-ribbon" id="agent-live-ribbon">
-        <div class="alr-steps">
-          ${state.agentStepLog.map((st) => `
-            <span class="alr-step">
-              <span class="alr-dot ${st.done ? '' : 'is-run'}">${st.done ? ICONS.check : '•'}</span>
-              <span>${esc(st.text)}</span>
-            </span>
-          `).join('')}
-        </div>
-        ${!isRunning ? `<button type="button" class="alr-dismiss" id="btn-dismiss-agent-ribbon" aria-label="关闭">${ICONS.close}</button>` : ''}
-      </div>
-    ` : '';
 
     const discoverTileHTML = filter === 'all' ? `
       <article class="app-discover-card" id="card-discover-more">
@@ -1881,9 +1863,6 @@
       const isConn = isAppConnected(aid);
       const isTeam = isTeamApp(aid);
       const hwBlocked = isAppHardwareBlocked(aid);
-      const canAuth = canManageAppAuth(aid);
-      const isPicked = !isConn && canAuth && selectedPending.includes(aid);
-      const isConnectingNow = !isConn && (state.agentConnectingIds || []).includes(aid);
       const highlightPending = state.pendingUnlockAppId === aid && !isConn;
       const justConnected = (state.justConnectedApps || []).includes(aid) && isConn;
       const displayName = appLabel(aid);
@@ -1898,42 +1877,30 @@
           : `<span class="asc-team-managed-pill is-paused" title="团队管理员当前已暂停此工具，联系管理员 Maya 即可重新开启">${ICONS.lock}<span>管理员已暂停</span></span>`;
       } else {
         authActionHTML = `
-          <button type="button" class="asc-auth-btn ${isConn ? 'is-connected' : 'is-connect'}" data-manual-auth="${aid}" ${isRunning ? 'disabled' : ''}>
-            ${isConnectingNow ? '连接中…' : isConn ? (isTeam ? '断开团队' : '断开') : (isTeam ? '接入团队' : '连接 App')}
+          <button type="button" class="asc-auth-btn ${isConn ? 'is-connected' : 'is-connect'}" data-manual-auth="${aid}">
+            ${isConn ? (isTeam ? '断开团队' : '断开') : (isTeam ? '接入团队' : '连接 App')}
           </button>
         `;
       }
 
-      const lockReason = isConnectingNow
-        ? '正在自动完成授权并同步可用列表…'
-        : hwBlocked
-          ? '需管理员配发个人 R1 后开启本机写入'
-          : isTeam && !isAdmin()
-            ? '团队管理员已暂停此工具，恢复后自动可用'
-            : `连接后即可开启以下 ${routes.length} 项自动同步`;
+      const lockReason = hwBlocked
+        ? '需管理员配发个人 R1 后开启本机写入'
+        : isTeam && !isAdmin()
+          ? '团队管理员已暂停此工具，恢复后自动可用'
+          : `连接后即可开启以下 ${routes.length} 项自动同步`;
 
       return `
-        <article class="app-studio-card ${isConn ? '' : 'is-unconnected'} ${highlightPending ? 'is-highlighted' : ''} ${isConnectingNow ? 'is-agent-connecting' : ''} ${justConnected ? 'is-just-connected' : ''}" data-app-card="${aid}">
+        <article class="app-studio-card ${isConn ? '' : 'is-unconnected'} ${highlightPending ? 'is-highlighted' : ''} ${justConnected ? 'is-just-connected' : ''}" data-app-card="${aid}">
           <div class="asc-header">
             <div class="asc-id">
-              ${!isConn && canAuth ? `
-                <button type="button"
-                  class="asc-pick-box ${isPicked ? 'is-checked' : ''}"
-                  data-apps-agent-pick="${aid}"
-                  aria-pressed="${isPicked}"
-                  title="勾选后点右上方一键批量连接"
-                  ${isRunning ? 'disabled' : ''}>
-                  ${isPicked ? ICONS.check : ''}
-                </button>
-              ` : ''}
               ${renderToolMark(aid, 'lg')}
               <div class="asc-meta">
                 <div class="asc-name-row">
                   <strong class="asc-name">${esc(displayName)}</strong>
                   <span class="asc-scope-chip ${isTeam ? 'is-team' : ''}">${isTeam ? '团队共享' : '个人'}</span>
-                  <span class="asc-status-dot ${isConn ? '' : 'is-off'}" style="${isConnectingNow ? 'color:var(--teal-hover);' : ''}">
-                    <i style="${isConnectingNow ? 'background:var(--teal);' : ''}"></i>
-                    ${isConnectingNow ? '连接中…' : isConn ? '已连接' : hwBlocked ? '需个人 R1' : (isTeam && !isAdmin() ? '已暂停' : '未连接')}
+                  <span class="asc-status-dot ${isConn ? '' : 'is-off'}">
+                    <i></i>
+                    ${isConn ? '已连接' : hwBlocked ? '需个人 R1' : (isTeam && !isAdmin() ? '已暂停' : '未连接')}
                   </span>
                 </div>
                 <div class="asc-trust-sub" title="${esc(scopeTooltip)}">
@@ -1979,7 +1946,7 @@
       <div class="studio-empty-state">
         <span class="agent-done-icon">${ICONS.check}</span>
         <strong style="font-size:14px;color:var(--ink);">全部 ${mainAppPool.length} 个常用 App 已连接就绪</strong>
-        <p style="font-size:12px;color:var(--label-3);max-width:360px;">当前没有待连接的 App，你可以切回「全部」管理每个 App 的内置工作流。</p>
+        <p style="font-size:12px;color:var(--label-3);max-width:360px;">当前没有待连接的 App，你可以切回「全部」管理每个 App 的自动同步开关。</p>
         <button type="button" class="btn btn-default btn-sm" id="btn-reset-apps-filter">查看全部 App (${mainAppPool.length})</button>
       </div>
     `;
@@ -1997,7 +1964,7 @@
 
       <div class="scroll-y">
         <div class="page-wrap" style="gap:13px;">
-          <!-- SINGLE SLIM UNIFIED COMMAND BAR (CLEAN, ZERO JARGON, ZERO RPA CLUTTER!) -->
+          <!-- SINGLE SLIM UNIFIED COMMAND BAR (CLEAN, ZERO CHECKBOXES, DIRECT PER-CARD CONNECT!) -->
           <div class="studio-toolbar" id="studio-toolbar">
             <div class="apple-seg" role="tablist">
               <button type="button" class="apple-seg-btn ${filter === 'all' ? 'is-active' : ''}" data-apps-filter="all">全部 ${mainAppPool.length}</button>
@@ -2007,21 +1974,12 @@
             </div>
 
             <div class="studio-toolbar-right">
+              ${unconnectedIds.length === 0 ? `<span class="studio-all-ready-pill">${ICONS.check}<span>全部 ${mainAppPool.length} 个已连接</span></span>` : ''}
               <button type="button" class="btn btn-default btn-sm" id="btn-open-prompt-pair">
                 ${ICONS.spark}<span>让 AI 自动接入</span>
               </button>
-
-              ${connectablePendingIds.length > 0 ? `
-                <button type="button" class="btn btn-primary btn-sm" id="btn-apps-run-agent" ${isRunning || selectedPending.length === 0 ? 'disabled' : ''}>
-                  ${ICONS.bolt}<span>${esc(agentBtnText)}</span>
-                </button>
-              ` : `
-                <span class="studio-all-ready-pill">${ICONS.check}<span>${unconnectedIds.length === 0 ? `全部 ${mainAppPool.length} 个已连接` : '可连工具已全部就绪'}</span></span>
-              `}
             </div>
           </div>
-
-          ${ribbonHTML}
 
           <section class="app-studio-grid" id="app-studio-grid">
             ${gridInnerHTML}
@@ -2032,7 +1990,6 @@
 
     wireHardwareCapsule(root);
 
-    $('#btn-open-dev-subscribe', root)?.addEventListener('click', () => openConnectWizard('subscribe'));
     $('#btn-card-open-subscribe', root)?.addEventListener('click', () => openConnectWizard('subscribe'));
     $('#btn-open-prompt-pair', root)?.addEventListener('click', () => openPromptPairModal());
     $('#btn-card-open-pair', root)?.addEventListener('click', () => openPromptPairModal());
@@ -2044,60 +2001,8 @@
       state.appsFilter = 'all';
       renderView();
     });
-    $('#btn-dismiss-agent-ribbon', root)?.addEventListener('click', () => {
-      state.agentStepLog = [];
-      state.agentRunState = 'idle';
-      renderView();
-    });
 
-    // In-card batch selection checkbox (directly on unconnected App cards!)
-    $$('[data-apps-agent-pick]', root).forEach((b) => b.addEventListener('click', () => {
-      const id = b.dataset.appsAgentPick;
-      if (state.agentSelectedApps.includes(id)) state.agentSelectedApps = state.agentSelectedApps.filter((x) => x !== id);
-      else state.agentSelectedApps.push(id);
-      renderView();
-    }));
-
-    // Way 1: Auto-Connect directly animates & unlocks the checked cards IN PLACE!
-    $('#btn-apps-run-agent', root)?.addEventListener('click', () => {
-      syncAgentSelection();
-      const targets = [...state.agentSelectedApps];
-      if (!targets.length) { showToast('请先在未连接卡片左上角勾选至少 1 个 App'); return; }
-      const targetLabels = targets.map(appShort);
-      state.agentRunState = 'running';
-      state.agentConnectingIds = [...targets];
-      state.agentStepLog = [{ done: false, text: `1/3 正在连接 ${targetLabels.join('、')}…` }];
-      renderView();
-      setTimeout(() => {
-        state.agentStepLog = [
-          { done: true, text: '1/3 安全授权通过' },
-          { done: false, text: '2/3 正在读取可用列表与文档…' }
-        ];
-        if (state.activeTab === 'apps') renderView();
-      }, 420);
-      setTimeout(() => {
-        targets.forEach((aid) => setAppConnected(aid, true, { silentBanner: true }));
-        state.agentConnectingIds = [];
-        state.justConnectedApps = [...targets];
-        state.agentRunState = 'done';
-        state.agentStepLog = [
-          { done: true, text: '1/3 安全授权通过' },
-          { done: true, text: '2/3 已同步可用列表与权限范围' },
-          { done: true, text: `3/3 已自动连接 ${targetLabels.join('、')}，下方同步开关已解锁` }
-        ];
-        if (state.appsFilter === 'unconnected' && getUnconnectedApps().length === 0) {
-          state.appsFilter = 'all';
-        }
-        renderAll();
-        showToast(`已自动连接 ${targetLabels.join('、')}，同步开关已解锁`);
-        setTimeout(() => {
-          state.justConnectedApps = [];
-          if (state.activeTab === 'apps') renderView();
-        }, 3000);
-      }, 950);
-    });
-
-    // Way 3: Direct Individual App Connect / Disconnect (respecting Personal vs Admin Team permissions!)
+    // Direct Individual App Connect / Disconnect (respecting Personal vs Admin Team permissions!)
     $$('[data-manual-auth]', root).forEach((b) => b.addEventListener('click', () => {
       const id = b.dataset.manualAuth;
       if (!canManageAppAuth(id)) return;
@@ -2105,6 +2010,9 @@
       setAppConnected(id, nextState, { silentBanner: true });
       if (nextState) {
         state.justConnectedApps = [id];
+        if (state.appsFilter === 'unconnected' && getUnconnectedApps().length === 0) {
+          state.appsFilter = 'all';
+        }
         setTimeout(() => {
           state.justConnectedApps = (state.justConnectedApps || []).filter((x) => x !== id);
           if (state.activeTab === 'apps') renderView();
@@ -2197,15 +2105,51 @@
       if (!canAudio) {
         audioBlockHTML = `
           <div class="tl-audio-slim">
-            <div class="locked-pane-card" style="padding:14px 10px;">
+            <div class="locked-pane-card" style="padding:12px 10px;">
               <div class="locked-icon-circle">${ICONS.lock}</div>
-              <strong style="font-size:13px;">${state.lang === 'zh' ? '仅在场参与的同事可听本机录音' : 'Raw Audio Locked to Attendees'}</strong>
-              <p style="font-size:12px;color:var(--label-3);line-height:1.55;max-width:340px;">
+              <strong style="font-size:13px;">${state.lang === 'zh' ? '仅在场参与的同事可回听本机片段' : 'Audio Locked to Attendees'}</strong>
+              <p style="font-size:12px;color:var(--label-3);line-height:1.55;max-width:440px;">
                 ${state.lang === 'zh'
-                  ? `你当前是 ${me.name}，未参与本场对话。录音只存在当事人的 Mac 上，右侧可查看已同步到团队工具的文字摘要。`
-                  : `You (${me.name}) were not present. Audio stays on attendees’ Macs; synced summaries are shown on the right.`}
+                  ? `你当前是 ${me.name}，未参与本场讨论。音频只存在当事人的 Mac 上，下方可查看已同步到团队工具的文字重点。`
+                  : `You (${me.name}) were not present. Audio stays on attendees’ Macs; team summaries appear below.`}
               </p>
             </div>
+          </div>
+        `;
+      } else if (state.localAudioCache === 'text-only') {
+        const keyTurn = asset.transcript[Math.min(1, asset.transcript.length - 1)] || asset.transcript[0];
+        const keySpk = keyTurn ? memberById(keyTurn.speakerId) : null;
+        audioBlockHTML = `
+          <div class="tl-audio-slim">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <span class="tl-local-note">${ICONS.shield}<span>已设为「仅留文字」，未在本机保存音频片段</span></span>
+              <span style="font-size:11px;color:var(--label-3);">可在「我的 R1 与隐私」随时调整</span>
+            </div>
+            ${!showAllTx && keyTurn ? `
+              <div class="tl-quote-highlight">
+                <small>
+                  <span><strong style="color:${keySpk?.color || 'var(--ink)'};font-weight:600;">${esc(keySpk?.name || '')}</strong> · 关键摘录</span>
+                  <span style="font-family:var(--mono);">${esc(keyTurn.ts)}</span>
+                </small>
+                <p>“${esc(pick(keyTurn))}”</p>
+              </div>
+            ` : ''}
+            ${showAllTx ? `
+              <div class="transcript-list" style="margin-top:2px;">
+                ${asset.transcript.map((tr, idx) => {
+                  const spk = memberById(tr.speakerId);
+                  return `
+                    <div class="tx-turn">
+                      <div class="tx-head">
+                        <span class="tx-spk">${renderAvatar(spk, 'sm')}<span style="color:${spk?.color || 'var(--ink)'};">${esc(spk?.name || tr.speakerId)}</span></span>
+                        <span class="tx-ts">${esc(tr.ts)}</span>
+                      </div>
+                      <div class="tx-body">${esc(pick(tr))}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
           </div>
         `;
       } else {
@@ -2219,59 +2163,58 @@
 
         const keyTurn = asset.transcript[Math.min(1, asset.transcript.length - 1)] || asset.transcript[0];
         const keySpk = keyTurn ? memberById(keyTurn.speakerId) : null;
-
         const localRetentionShort = state.localAudioCache === '24h'
           ? '24 小时后清理'
           : state.localAudioCache === '7d'
             ? '7 天后自动清理'
-            : state.localAudioCache === '30d'
-              ? '30 天后自动清理'
-              : '仅保留文字';
+            : '30 天后自动清理';
 
         audioBlockHTML = `
-          <div class="tl-audio-slim">
-            <div class="audio-strip">
-              <button type="button" class="audio-play" id="btn-audio-play" aria-label="Play/Pause">${playingAssetId === asset.id ? ICONS.pause : ICONS.play}</button>
-              <div class="audio-bars" id="audio-bars">${barsHTML}</div>
-              <div class="audio-meta-col">
-                <span class="audio-time" id="audio-time-label">${formatSec((quotePlayPct / 100) * asset.durationSec)} / ${esc(asset.duration)}</span>
-                <button type="button" class="speed-pill" id="btn-speed">${state.playbackSpeed}x</button>
+          <div class="${!showAllTx && keyTurn ? 'tl-audio-row-split' : ''}">
+            <div class="tl-audio-slim" style="justify-content:space-between;">
+              <div class="audio-strip">
+                <button type="button" class="audio-play" id="btn-audio-play" aria-label="Play/Pause">${playingAssetId === asset.id ? ICONS.pause : ICONS.play}</button>
+                <div class="audio-bars" id="audio-bars">${barsHTML}</div>
+                <div class="audio-meta-col">
+                  <span class="audio-time" id="audio-time-label">${formatSec((quotePlayPct / 100) * asset.durationSec)} / ${esc(asset.duration)}</span>
+                  <button type="button" class="speed-pill" id="btn-speed">${state.playbackSpeed}x</button>
+                </div>
               </div>
-            </div>
-            <div class="tl-audio-foot">
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                ${showAllTx ? `<button type="button" class="spk-filter-chip ${!state.speakerFilterId ? 'is-active' : ''}" data-filter-spk="">${state.lang === 'zh' ? '全部' : 'All'}</button>` : ''}
-                ${asset.participants.map((p) => {
-                  const pm = memberById(p.memberId);
-                  return `<button type="button" class="spk-filter-chip ${state.speakerFilterId === p.memberId ? 'is-active' : ''}" data-filter-spk="${p.memberId}"><i class="spk-dot" style="background:${pm?.color || '#007AFF'};"></i><span>${esc(pm?.name.split(' ')[0] || p.memberId)} ${p.sharePct}%</span></button>`;
-                }).join('')}
+              <div class="tl-audio-foot">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  ${showAllTx ? `<button type="button" class="spk-filter-chip ${!state.speakerFilterId ? 'is-active' : ''}" data-filter-spk="">${state.lang === 'zh' ? '全部' : 'All'}</button>` : ''}
+                  ${asset.participants.map((p) => {
+                    const pm = memberById(p.memberId);
+                    return `<button type="button" class="spk-filter-chip ${state.speakerFilterId === p.memberId ? 'is-active' : ''}" data-filter-spk="${p.memberId}"><i class="spk-dot" style="background:${pm?.color || '#007AFF'};"></i><span>${esc(pm?.name.split(' ')[0] || p.memberId)} ${p.sharePct}%</span></button>`;
+                  }).join('')}
+                </div>
+                <span class="tl-local-note">${ICONS.shield}<span>${state.lang === 'zh' ? `仅存本机 · ${localRetentionShort}` : `Local Mac · ${localRetentionShort}`}</span></span>
               </div>
-              <span class="tl-local-note">${ICONS.shield}<span>${state.lang === 'zh' ? `录音仅存本机 · ${localRetentionShort}` : `Audio stays on Mac · ${localRetentionShort}`}</span></span>
+              ${showAllTx ? `
+                <div class="transcript-list" style="margin-top:4px;">
+                  ${asset.transcript.map((tr, idx) => {
+                    const spk = memberById(tr.speakerId);
+                    const dimmed = Boolean(state.speakerFilterId && state.speakerFilterId !== tr.speakerId);
+                    return `
+                      <button type="button" class="tx-turn ${idx === activeTurnIdx ? 'is-active' : ''} ${dimmed ? 'is-dimmed' : ''}" data-jump-sec="${tr.sec}" data-turn-idx="${idx}">
+                        <div class="tx-head">
+                          <span class="tx-spk">${renderAvatar(spk, 'sm')}<span style="color:${spk?.color || 'var(--ink)'};">${esc(spk?.name || tr.speakerId)}</span></span>
+                          <span class="tx-ts">${esc(tr.ts)}</span>
+                        </div>
+                        <div class="tx-body">${esc(pick(tr))}</div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              ` : ''}
             </div>
             ${!showAllTx && keyTurn ? `
-              <div class="tl-quote-highlight">
+              <div class="tl-quote-highlight" style="justify-content:center;">
                 <small>
-                  <span><strong style="color:${keySpk?.color || 'var(--ink)'};font-weight:600;">${esc(keySpk?.name || '')}</strong> · 关键原话</span>
+                  <span><strong style="color:${keySpk?.color || 'var(--ink)'};font-weight:600;">${esc(keySpk?.name || '')}</strong> · 关键摘录</span>
                   <span style="font-family:var(--mono);">${esc(keyTurn.ts)}</span>
                 </small>
                 <p>“${esc(pick(keyTurn))}”</p>
-              </div>
-            ` : ''}
-            ${showAllTx ? `
-              <div class="transcript-list" style="margin-top:2px;">
-                ${asset.transcript.map((tr, idx) => {
-                  const spk = memberById(tr.speakerId);
-                  const dimmed = Boolean(state.speakerFilterId && state.speakerFilterId !== tr.speakerId);
-                  return `
-                    <button type="button" class="tx-turn ${idx === activeTurnIdx ? 'is-active' : ''} ${dimmed ? 'is-dimmed' : ''}" data-jump-sec="${tr.sec}" data-turn-idx="${idx}">
-                      <div class="tx-head">
-                        <span class="tx-spk">${renderAvatar(spk, 'sm')}<span style="color:${spk?.color || 'var(--ink)'};">${esc(spk?.name || tr.speakerId)}</span></span>
-                        <span class="tx-ts">${esc(tr.ts)}</span>
-                      </div>
-                      <div class="tx-body">${esc(pick(tr))}</div>
-                    </button>
-                  `;
-                }).join('')}
               </div>
             ` : ''}
           </div>
@@ -2282,27 +2225,22 @@
       leftColHTML = `
         <article class="tl-sheet-clean">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <div style="display:flex;align-items:center;gap:8px;">${scopeTag}<span class="doc-byline">${esc(pick(asset.dateFull))}</span></div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              ${scopeTag}
+              <span class="doc-byline">${esc(pick(asset.dateFull))} · ${asset.participants.map((p) => memberById(p.memberId)?.name || p.memberId).join(' · ')} · ${esc(asset.duration)}</span>
+            </div>
             <div style="display:flex;align-items:center;gap:6px;">
               ${canEdit ? `<button type="button" class="btn btn-default btn-sm" id="btn-toggle-edit">${ICONS.edit} ${isEditing ? (state.lang === 'zh' ? '收起' : 'Close') : (state.lang === 'zh' ? '修改摘要' : 'Edit')}</button>` : ''}
               ${canEdit ? `<button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-priv">${asset.visibility === 'private' ? (state.lang === 'zh' ? '共享给团队' : 'Share') : (state.lang === 'zh' ? '改为私密' : 'Make Private')}</button>` : ''}
             </div>
           </div>
 
-          <h1 class="doc-title" style="margin:0;font-size:19px;">${esc(pick(asset.title))}</h1>
+          <div>
+            <h1 class="doc-title" style="margin:0;font-size:19px;">${esc(pick(asset.title))}</h1>
+            ${!isEditing && asset.keyFact ? `<p style="margin:6px 0 0;font-size:13px;line-height:1.58;color:var(--label-2);">${esc(pick(asset.keyFact.note))}</p>` : ''}
+          </div>
 
           ${editBoxHTML}
-
-          ${!isEditing && asset.keyFact ? `
-            <div class="tl-takeaway-card">
-              <div class="tl-takeaway-main">${esc(pick(asset.keyFact.note))}</div>
-              <div class="tl-takeaway-meta">
-                <span>${asset.participants.map((p) => memberById(p.memberId)?.name || p.memberId).join(' · ')}</span>
-                <span>·</span>
-                <span>时长 ${esc(asset.duration)}</span>
-              </div>
-            </div>
-          ` : ''}
 
           ${audioBlockHTML}
 
@@ -2328,94 +2266,121 @@
         </article>
       `;
 
-      const destCount = asset.deliveries.length;
+      const resolvePoolId = (appId) => (appId === 'gcal' ? 'gmail' : appId === 'linear' ? 'cursor' : appId);
+      // STRICT REAL-WORLD PRIVACY: Non-participants NEVER see colleagues' personal tools (Claude / Gmail / Apple Notes)!
+      const visibleDeliveries = (asset.deliveries || []).filter((d) => isTeamApp(resolvePoolId(d.appId)) || canEdit);
+      const destCount = visibleDeliveries.length;
+
       if (asset.nudge) {
         if (canEdit) {
           rightColHTML = `
-            <div class="nudge-card" id="contextual-nudge-card">
-              <div class="nc-kicker">${ICONS.spark} ${esc(pick(asset.nudge.kicker))}</div>
-              <div class="nc-title">${esc(pick(asset.nudge.title))}</div>
-              <div class="nc-desc">${esc(pick(asset.nudge.desc))}</div>
-              <div class="nc-safety">${ICONS.lock} ${state.lang === 'zh' ? '只存进 Gmail 草稿箱和日历预占，绝不代发邮件' : 'Drafts only — never sends emails automatically'}</div>
-              <div style="display:flex;align-items:center;gap:8px;margin-top:2px;">
-                <button type="button" class="btn btn-primary btn-sm" id="btn-activate-nudge">${esc(pick(asset.nudge.cta))}</button>
-                <button type="button" class="btn btn-default btn-sm" id="btn-jump-hub">${state.lang === 'zh' ? '返回同步中心' : 'Sync Hub'}</button>
+            <section class="tl-sync-section">
+              <div class="tl-sync-head">
+                <strong style="font-size:13px;color:var(--ink);">待确认同步</strong>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-jump-hub">${state.lang === 'zh' ? '返回同步中心 →' : 'Sync Hub →'}</button>
               </div>
-            </div>
+              <div class="nudge-card" id="contextual-nudge-card">
+                <div class="nc-kicker">${ICONS.spark} ${esc(pick(asset.nudge.kicker))}</div>
+                <div class="nc-title">${esc(pick(asset.nudge.title))}</div>
+                <div class="nc-desc">${esc(pick(asset.nudge.desc))}</div>
+                <div class="nc-safety">${ICONS.lock} ${state.lang === 'zh' ? '只存进 Gmail 草稿箱和日历预占，绝不代发邮件' : 'Drafts only — never sends emails automatically'}</div>
+                <div style="display:flex;align-items:center;gap:8px;margin-top:2px;">
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-activate-nudge">${esc(pick(asset.nudge.cta))}</button>
+                </div>
+              </div>
+            </section>
           `;
         } else {
           rightColHTML = `
-            <div class="private-shield-card">
-              <span class="tag tag-neutral">${ICONS.lock} 个人邮件草稿 · 仅本人可见</span>
-              <strong style="font-size:14px;color:var(--ink);">这段口头承诺由当事人（Leo Park）本人邮箱处理</strong>
-              <p style="font-size:12px;color:var(--label-2);line-height:1.6;">你当前登录为 ${esc(me.name)}（未参与本场对话），不会误发到你的个人 Gmail 草稿箱。</p>
-            </div>
+            <section class="tl-sync-section">
+              <div class="private-shield-card">
+                <span class="tag tag-neutral">${ICONS.lock} 个人邮件草稿 · 仅本人可见</span>
+                <strong style="font-size:14px;color:var(--ink);">这段口头承诺由当事人（Leo Park）本人邮箱处理</strong>
+                <p style="font-size:12px;color:var(--label-2);line-height:1.6;">你当前登录为 ${esc(me.name)}（未参与本场讨论），不会误发到你的个人 Gmail 草稿箱。</p>
+              </div>
+            </section>
           `;
         }
       } else if (asset.visibility === 'private' && destCount === 0) {
         rightColHTML = `
-          <div class="private-shield-card">
-            <span class="tag tag-neutral">${ICONS.lock} ${state.lang === 'zh' ? '仅存本机 · 未对外同步' : 'Local Only · Strictly Private'}</span>
-            <strong style="font-size:14.5px;color:var(--ink);">${state.lang === 'zh' ? '这段对话未发送到任何团队工具' : 'Not shared with any team apps'}</strong>
-            <p style="font-size:12px;color:var(--label-2);line-height:1.6;">${state.lang === 'zh' ? '已留在你自己的本机，HubSpot、Notion、Slack 和团队管理员都看不到。' : 'Kept strictly on your Mac — invisible to team tools and Admins.'}</p>
-            ${canEdit ? `<button type="button" class="btn btn-tinted btn-sm" id="btn-push-personal-claude">${ICONS.spark} ${state.lang === 'zh' ? '仅发给我的个人 Claude' : 'Send to Private Claude only'}</button>` : ''}
-          </div>
+          <section class="tl-sync-section">
+            <div class="private-shield-card">
+              <span class="tag tag-neutral">${ICONS.lock} ${state.lang === 'zh' ? '仅存本机 · 未对外同步' : 'Local Only · Strictly Private'}</span>
+              <strong style="font-size:14.5px;color:var(--ink);">${state.lang === 'zh' ? '这段讨论未发送到任何团队工具' : 'Not shared with any team apps'}</strong>
+              <p style="font-size:12px;color:var(--label-2);line-height:1.6;">${state.lang === 'zh' ? '已留在你自己的本机，HubSpot、Notion、Slack 和团队管理员都看不到。' : 'Kept strictly on your Mac — invisible to team tools and Admins.'}</p>
+              ${canEdit ? `<button type="button" class="btn btn-tinted btn-sm" id="btn-push-personal-claude">${ICONS.spark} ${state.lang === 'zh' ? '仅发给我的个人 Claude' : 'Send to Private Claude only'}</button>` : ''}
+            </div>
+          </section>
+        `;
+      } else if (destCount === 0) {
+        rightColHTML = `
+          <section class="tl-sync-section">
+            <div class="private-shield-card">
+              <span class="tag tag-teal">${ICONS.shield} 团队共享 · 暂未匹配外部工具</span>
+              <strong style="font-size:14px;color:var(--ink);">这条记录已对团队开放，当前没有匹配的外部 App 规则</strong>
+              <p style="font-size:12px;color:var(--label-2);line-height:1.6;">可以前往同步中心调整规则，或直接打开已连接的常用工具查看。</p>
+              <div><button type="button" class="btn btn-default btn-sm" id="btn-jump-hub">前往同步中心 →</button></div>
+            </div>
+          </section>
         `;
       } else {
-        const resolvePoolId = (appId) => (appId === 'gcal' ? 'gmail' : appId === 'linear' ? 'cursor' : appId);
         const isDeliveryActive = (d) => {
           const pid = resolvePoolId(d.appId);
           return isAppConnected(pid) && getActiveRouteCount(pid) > 0;
         };
-        const activeCount = asset.deliveries.filter(isDeliveryActive).length;
+        const activeCount = visibleDeliveries.filter(isDeliveryActive).length;
         rightColHTML = `
-          <div style="display:flex;align-items:center;justify-content:space-between;padding:0 2px;">
-            <strong style="font-size:13px;color:var(--ink);">${activeCount > 0
-              ? (state.lang === 'zh' ? `已同步到 ${activeCount} 个 App` : `Synced to ${activeCount} Apps`)
-              : (state.lang === 'zh' ? '当前仅存本机 · 开启后自动同步' : 'Local Only · Enable Apps to Auto-Sync')}</strong>
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-jump-hub">${state.lang === 'zh' ? '返回同步中心 →' : 'Sync Hub →'}</button>
-          </div>
-          ${asset.deliveries.map((d, dIdx) => {
-            const poolId = resolvePoolId(d.appId);
-            const isConn = isAppConnected(poolId);
-            const isActive = isDeliveryActive(d);
-            const canAuth = canManageAppAuth(poolId);
-            const isTeam = isTeamApp(poolId);
-            const statusText = !isConn
-              ? (isTeam && !isAdmin() ? '管理员已暂停' : '未连接 · 仅存本机')
-              : '已暂停 · 仅存本机';
-            const canReenable = isConn || canAuth;
-            const dKey = `${asset.id}:${d.appId}:${dIdx}`;
-            const isExp = Boolean((state.expandedDeliveryKeys || {})[dKey]);
-            const hasMore = d.bodyLines.length > 1 || Boolean(d.promptHint);
-            const firstLine = pick(d.bodyLines[0] || { zh: '', en: '' });
-            return `
-            <article class="dest-card is-${esc(d.appId)}" style="${isActive ? '' : 'border:1px dashed rgba(245,158,11,0.42);background:#FFFDF7;'}">
-              <div class="dc-head">
-                <div class="dc-app-id">${renderToolMark(d.appId)}<div class="dc-app-meta"><strong>${esc(d.appName)}</strong><small>${esc(d.destTitle)}</small></div></div>
-                ${isActive
-                  ? `<span class="tag tag-green">✓ ${esc(pick(d.badge))}</span>`
-                  : `<span class="tag tag-amber">${esc(statusText)}</span>`}
-              </div>
-              <div class="dc-body" style="${isActive ? '' : 'opacity:0.86;'}">
-                ${isExp
-                  ? `<div class="dc-lines">${d.bodyLines.map((ln) => `<div class="dc-line">${esc(pick(ln))}</div>`).join('')}</div>
-                     ${d.promptHint ? `<div class="dest-prompt-pill">${esc(pick(d.promptHint))}</div>` : ''}`
-                  : `<div class="dc-glance-summary">${esc(firstLine)}</div>`}
-              </div>
-              <div class="dc-foot">
-                ${hasMore
-                  ? `<button type="button" class="dc-expand-link" data-expand-delivery="${esc(dKey)}">${isExp ? '收起详情 ▴' : `查看全部 ${d.bodyLines.length} 条 ▾`}</button>`
-                  : `<span style="font-size:11px;color:var(--label-3);">${isActive ? '已自动同步' : (canReenable ? '开启后自动写入' : '需管理员开启或配发 R1')}</span>`}
-                ${isActive
-                  ? `<button type="button" class="btn btn-default btn-sm" data-open-ext="${esc(d.appName)}" data-ext-dest="${esc(d.destTitle)}">${esc(pick(d.ctaLabel))}</button>`
-                  : canReenable
-                    ? `<button type="button" class="btn btn-primary btn-sm" data-timeline-connect="${esc(poolId)}">${isConn ? `恢复同步 →` : `连接 ${esc(d.appName)} →`}</button>`
-                    : `<span class="tag tag-neutral">${ICONS.lock} 仅预览</span>`}
-              </div>
-            </article>
-          `;
-          }).join('')}
+          <section class="tl-sync-section">
+            <div class="tl-sync-head">
+              <strong style="font-size:13px;color:var(--ink);">${activeCount > 0
+                ? (state.lang === 'zh' ? `已同步到 ${activeCount} 个 App` : `Synced to ${activeCount} Apps`)
+                : (state.lang === 'zh' ? '当前仅存本机 · 开启后自动同步' : 'Local Only · Enable Apps to Auto-Sync')}</strong>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-jump-hub">${state.lang === 'zh' ? '返回同步中心 →' : 'Sync Hub →'}</button>
+            </div>
+            <div class="tl-sync-grid">
+              ${visibleDeliveries.map((d, dIdx) => {
+                const poolId = resolvePoolId(d.appId);
+                const isConn = isAppConnected(poolId);
+                const isActive = isDeliveryActive(d);
+                const canAuth = canManageAppAuth(poolId);
+                const isTeam = isTeamApp(poolId);
+                const statusText = !isConn
+                  ? (isTeam && !isAdmin() ? '管理员已暂停' : '未连接 · 仅存本机')
+                  : '已暂停 · 仅存本机';
+                const canReenable = isConn || canAuth;
+                const dKey = `${asset.id}:${d.appId}:${dIdx}`;
+                const isExp = Boolean((state.expandedDeliveryKeys || {})[dKey]);
+                const hasMore = d.bodyLines.length > 1 || Boolean(d.promptHint);
+                const firstLine = pick(d.bodyLines[0] || { zh: '', en: '' });
+                return `
+                <article class="dest-card is-${esc(d.appId)}" style="${isActive ? '' : 'border:1px dashed rgba(245,158,11,0.42);background:#FFFDF7;'}">
+                  <div class="dc-head">
+                    <div class="dc-app-id">${renderToolMark(d.appId)}<div class="dc-app-meta"><strong>${esc(d.appName)}</strong><small>${esc(d.destTitle)}</small></div></div>
+                    ${isActive
+                      ? `<span class="tag tag-green">✓ ${esc(pick(d.badge))}</span>`
+                      : `<span class="tag tag-amber">${esc(statusText)}</span>`}
+                  </div>
+                  <div class="dc-body" style="${isActive ? '' : 'opacity:0.86;'}">
+                    ${isExp
+                      ? `<div class="dc-lines">${d.bodyLines.map((ln) => `<div class="dc-line">${esc(pick(ln))}</div>`).join('')}</div>
+                         ${d.promptHint ? `<div class="dest-prompt-pill">${esc(pick(d.promptHint))}</div>` : ''}`
+                      : `<div class="dc-glance-summary">${esc(firstLine)}</div>`}
+                  </div>
+                  <div class="dc-foot">
+                    ${hasMore
+                      ? `<button type="button" class="dc-expand-link" data-expand-delivery="${esc(dKey)}">${isExp ? '收起详情 ▴' : `查看全部 ${d.bodyLines.length} 条 ▾`}</button>`
+                      : `<span style="font-size:11px;color:var(--label-3);">${isActive ? '已自动同步' : (canReenable ? '开启后自动写入' : '需管理员开启或配发 R1')}</span>`}
+                    ${isActive
+                      ? `<button type="button" class="btn btn-default btn-sm" data-open-ext="${esc(d.appName)}" data-ext-dest="${esc(d.destTitle)}">${esc(pick(d.ctaLabel))}</button>`
+                      : canReenable
+                        ? `<button type="button" class="btn btn-primary btn-sm" data-timeline-connect="${esc(poolId)}">${isConn ? `恢复同步 →` : `连接 ${esc(d.appName)} →`}</button>`
+                        : `<span class="tag tag-neutral">${ICONS.lock} 仅预览</span>`}
+                  </div>
+                </article>
+              `;
+              }).join('')}
+            </div>
+          </section>
         `;
       }
     }
@@ -2424,7 +2389,7 @@
       <header class="pane-bar">
         <div class="pb-title">
           <span>${esc(t('navAssets'))}</span>
-          <span class="pb-meta">${state.lang === 'zh' ? '按时间回听今天说的话，确认每段发去了哪 · 录音只留本机' : 'Replay voice clips & verify where each summary went · Audio stays on Mac'}</span>
+          <span class="pb-meta">${state.lang === 'zh' ? '按时间回顾聊过的重点，确认每条同步去了哪 · 音频仅存本机' : 'Review key takeaways along the timeline · Audio stays on Mac'}</span>
         </div>
         ${renderHardwareCapsuleHTML()}
       </header>
@@ -2436,7 +2401,7 @@
             <div class="tl24-head">
               <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
                 <span class="os-live-badge"><span class="led-dot ${myDevice() ? 'is-ready' : (me.visibility === 'pause30' ? 'is-off' : 'is-ready')}"></span><span>${myDevice() ? (state.lang === 'zh' ? 'R1 已全天在线' : 'R1 Online 24h') : '仅声纹参与 · 团队 R1 识别'}</span></span>
-                <span style="font-size:11.5px;color:rgba(255,255,255,0.58);">${state.lang === 'zh' ? '点击任意时间点查看摘要和同步去向' : 'Click any moment to review summary & sync status'}</span>
+                <span style="font-size:11.5px;color:rgba(255,255,255,0.58);">${state.lang === 'zh' ? '点击时间点查看讨论重点与同步状态' : 'Click any moment to review takeaways & sync status'}</span>
               </div>
               <div class="apple-seg" style="background:rgba(255,255,255,0.10);">
                 <button type="button" class="apple-seg-btn ${isToday ? 'is-active' : ''}" style="${isToday ? '' : 'color:rgba(255,255,255,0.75);'}" data-tl-day="today">${state.lang === 'zh' ? '今天' : 'Today'}</button>
@@ -2484,10 +2449,10 @@
             </div>
           </section>
 
-          <!-- AIRY 2-COLUMN RECORDING + SYNC STATUS VIEW -->
-          <section class="tl-detail-grid">
-            <div style="display:flex;flex-direction:column;gap:12px;">${leftColHTML}</div>
-            <div style="display:flex;flex-direction:column;gap:12px;">${rightColHTML}</div>
+          <!-- ZERO-BLANK-VOID UNIFIED RECAP + BALANCED SYNC GRID -->
+          <section class="tl-unified-stack">
+            ${leftColHTML}
+            ${rightColHTML}
           </section>
         </div>
       </div>
@@ -2553,13 +2518,35 @@
 
     $('#btn-toggle-priv', root)?.addEventListener('click', () => {
       if (asset.visibility === 'team') {
+        if (!asset._savedDeliveries && asset.deliveries?.length) {
+          asset._savedDeliveries = asset.deliveries.map((d) => ({ ...d }));
+        }
+        if (!asset._savedNudge && asset.nudge) {
+          asset._savedNudge = { ...asset.nudge };
+        }
+        if (!asset._savedFeedItems) {
+          asset._savedFeedItems = state.deliveryFeed.filter((f) => f.assetId === asset.id).map((f) => ({ ...f }));
+        }
         asset.visibility = 'private'; asset.deliveries = []; asset.nudge = null;
         state.deliveryFeed = state.deliveryFeed.filter((f) => f.assetId !== asset.id);
         appendAuditLog(asset, state.currentAccountId, '改为「仅自己可见」，停止同步到团队工具', 'Changed to Private');
         renderAll(); showToast(state.lang === 'zh' ? '已改为仅自己可见，停止同步到团队工具' : 'Changed to Private');
       } else {
         asset.visibility = 'team';
-        appendAuditLog(asset, state.currentAccountId, '恢复为「团队共享」', 'Shared to Team');
+        if (asset._savedDeliveries?.length) {
+          asset.deliveries = asset._savedDeliveries.map((d) => ({ ...d }));
+        }
+        if (asset._savedNudge) {
+          asset.nudge = { ...asset._savedNudge };
+        }
+        if (asset._savedFeedItems?.length) {
+          asset._savedFeedItems.forEach((fi) => {
+            if (!state.deliveryFeed.some((x) => x.assetId === fi.assetId && x.appId === fi.appId)) {
+              state.deliveryFeed.unshift({ ...fi });
+            }
+          });
+        }
+        appendAuditLog(asset, state.currentAccountId, '恢复为「团队共享」，同步状态已恢复', 'Shared to Team');
         renderAll(); showToast(state.lang === 'zh' ? '已恢复为团队共享' : 'Shared to Team');
       }
     });
@@ -2672,7 +2659,7 @@
       <header class="pane-bar">
         <div class="pb-title">
           <span>${esc(t('navMyR1'))} · ${esc(me.name)}</span>
-          <span class="pb-meta">${dev ? `查看 ${finishLabel(dev.finish)} R1 状态与静音开关，设置声纹范围与录音保留时间` : (state.lang === 'zh' ? '仅声纹参与 · 设置谁的 R1 可以识别你的声音' : 'Voice-only member · Manage who can match your voice')}</span>
+          <span class="pb-meta">${dev ? `查看 ${finishLabel(dev.finish)} R1 状态与静音开关，设置声纹范围与内容保留时间` : (state.lang === 'zh' ? '仅声纹参与 · 设置谁的 R1 可以识别你的声音' : 'Voice-only member · Manage who can match your voice')}</span>
         </div>
         ${renderHardwareCapsuleHTML()}
       </header>
@@ -2699,7 +2686,7 @@
                 ${dev ? `
                   <div class="db-meter-card" style="margin-top:12px;">
                     <div class="db-top">
-                      <span>${state.lang === 'zh' ? '实时拾音音量' : 'Live Mic Input'}</span>
+                      <span>${state.lang === 'zh' ? '麦克风实时检测' : 'Live Mic Check'}</span>
                       <span class="db-readout ${isMuted ? 'is-muted' : ''}" data-db-readout>${isMuted ? '已静音（硬件断电）' : '-26 dB · 正常待机'}</span>
                     </div>
                     <div class="db-segs" data-db-segs>
@@ -2771,7 +2758,7 @@
               </div>
 
               <div class="apple-section-label" style="margin-top:2px;">
-                <span>${state.lang === 'zh' ? '本机录音与隐私设置' : 'Local Audio & Privacy'}</span>
+                <span>${state.lang === 'zh' ? '本机隐私与内容存储' : 'Local Privacy & Storage'}</span>
               </div>
 
               <div class="prop-group">
@@ -2783,7 +2770,7 @@
                   </span>
                 </div>
                 <div class="prop-row">
-                  <span>${state.lang === 'zh' ? '本机录音保留时间' : 'Local Mac audio retention'}</span>
+                  <span>${state.lang === 'zh' ? '本机内容保留时间' : 'Local Mac retention'}</span>
                   <div class="apple-seg">
                     ${cacheOpts.map((co) => `<button type="button" class="apple-seg-btn ${state.localAudioCache === co.k ? 'is-active' : ''}" data-cache-opt="${co.k}">${esc(co.l)}</button>`).join('')}
                   </div>
@@ -2793,7 +2780,7 @@
                   <span style="font-family:var(--mono);color:var(--ink);">${state.filteredNoiseToday} ${state.lang === 'zh' ? '段 · 未保存' : 'dropped'}</span>
                 </div>
                 <div class="prop-row">
-                  <span>${state.lang === 'zh' ? '录音隐私保护' : 'Raw audio privacy'}</span>
+                  <span>${state.lang === 'zh' ? '音频隐私保护' : 'Audio privacy'}</span>
                   <span class="lock-pill">${ICONS.lock} ${state.lang === 'zh' ? '仅存本机 · 管理员不可听' : 'Local only · Blocked from Admins'}</span>
                 </div>
               </div>
@@ -2861,7 +2848,7 @@
       <header class="pane-bar">
         <div class="pb-title">
           <span>${esc(t('navOverview'))}</span>
-          <span class="pb-meta">${state.lang === 'zh' ? '查看团队共享同步与硬件状态 · 成员录音与个人工具完全不可见' : 'Team shared sync & hardware overview · Private audio invisible'}</span>
+          <span class="pb-meta">${state.lang === 'zh' ? '查看团队共享同步与硬件状态 · 成员本机内容与个人工具完全不可见' : 'Team shared sync & hardware overview · Private data invisible'}</span>
         </div>
         <div style="display:flex;align-items:center;gap:10px;">
           <div class="apple-seg">
@@ -2885,7 +2872,7 @@
             <div class="pf-stage">
               <span class="pf-step-k">本机隐私过滤</span>
               <div class="pf-val">${state.filteredNoiseToday} <span style="font-size:13px;font-weight:540;color:var(--label-3);">${state.lang === 'zh' ? '段杂音已忽略' : 'filtered today'}</span></div>
-              <div class="pf-sub">${state.lang === 'zh' ? '录音 100% 留各人本机 · 管理员调取 0 次' : '100% local Mac audio · 0 Admin reads'}</div>
+              <div class="pf-sub">${state.lang === 'zh' ? '原始音频 100% 留各人本机 · 管理员调取 0 次' : '100% local Mac audio · 0 Admin reads'}</div>
             </div>
             <div class="pf-arrow">→</div>
             <div class="pf-stage is-teal">
@@ -2969,7 +2956,7 @@
 
               <div class="early-perk-box" style="margin-top:auto;">
                 <strong>${ICONS.shield} ${state.lang === 'zh' ? '管理员权限说明' : 'Admin Privacy Boundary'}</strong>
-                <span>${state.lang === 'zh' ? '管理员仅管理团队共享工具、成员声纹和 R1 设备，永远无法听取成员本机录音，也看不到个人备忘录、邮件草稿或 1v1 私密对话。' : 'Admins manage team tools, voiceprints & R1 units only — never personal audio, drafts, or private 1v1s.'}</span>
+                <span>${state.lang === 'zh' ? '管理员仅管理团队共享工具、成员声纹和 R1 设备，永远无法听取成员本机音频，也看不到个人备忘录、邮件草稿或 1v1 私密对话。' : 'Admins manage team tools, voiceprints & R1 units only — never personal audio, drafts, or private 1v1s.'}</span>
               </div>
             </div>
           </section>
@@ -3220,12 +3207,12 @@
                 <div class="prop-row">
                   <div>
                     <div style="font-weight:580;color:var(--ink);">${state.lang === 'zh' ? '物理机械静音滑键状态' : 'Mechanical Mute Slider'}</div>
-                    <div style="font-size:11.5px;color:var(--label-3);">${state.lang === 'zh' ? '物理电路断开，管理员绝无法远程取消或静默开启拾音' : 'Hardware cutoff — zero remote override'}</div>
+                    <div style="font-size:11.5px;color:var(--label-3);">${state.lang === 'zh' ? '物理电路断开，管理员绝无法远程取消静音' : 'Hardware cutoff — zero remote override'}</div>
                   </div>
                   <span class="tag ${dev.state === 'muted' ? 'tag-orange' : 'tag-green'}">${ICONS.lock} ${dev.state === 'muted' ? (state.lang === 'zh' ? '已静音（只读）' : 'Muted (Read-only)') : (state.lang === 'zh' ? '未静音（只读）' : 'Live (Read-only)')}</span>
                 </div>
                 <div class="prop-row"><span>${state.lang === 'zh' ? 'Mac 合盖 24h 低功耗待机' : '24h Lid-Closed Standby'}</span><span>${dev.lidStandby ? (state.lang === 'zh' ? '已开启' : 'On') : (state.lang === 'zh' ? '已关闭' : 'Off')}</span></div>
-                <div class="prop-row"><span>${state.lang === 'zh' ? '原声处理位置' : 'Audio Processing'}</span><span class="tag tag-teal">${owner ? `${esc(owner.name.split(' ')[0])} 本机 Mac` : (state.lang === 'zh' ? '会议室 B Mac mini' : 'Room B Mac mini')}</span></div>
+                <div class="prop-row"><span>${state.lang === 'zh' ? '音频处理位置' : 'Processing Location'}</span><span class="tag tag-teal">${owner ? `${esc(owner.name.split(' ')[0])} 本机 Mac` : (state.lang === 'zh' ? '会议室 B 公共 MacBook' : 'Room B Shared MacBook')}</span></div>
               </div>
               <div class="early-perk-box">
                 <strong>${ICONS.shield} ${state.lang === 'zh' ? '24h 常驻硬件信任承诺' : '24h Always-On Hardware Trust'}</strong>
@@ -3506,7 +3493,7 @@
                     <div>已自动结合右侧知识库中 <strong>10:15 与 14:20</strong> 的最新共识（无需补充背景）：</div>
                     <div style="margin-top:5px;padding:8px 10px;border-radius:8px;background:#FFFFFF;box-shadow:inset 0 0 0 0.5px #E5E2D8;line-height:1.6;">
                       1. <strong>同步中心</strong>：随时一眼看清讨论同步到了哪些 App；<br>
-                      2. <strong>语音记录</strong>：录音只留本机，相关讨论自动合并；<br>
+                      2. <strong>讨论回顾</strong>：内容只留本机，相关讨论自动合并；<br>
                       3. <strong>物理隐私边界</strong>：机械静音橙标 + 管理员零窥探隔离。
                     </div>
                   </div>
@@ -4071,7 +4058,7 @@
 
       <div class="ld-stage">
         <div class="ld-source-panel">
-          <div class="ld-r1-pill"><span class="led-dot is-ready"></span><span>${isRecallMode ? '本机语音记录 · 实时检索' : 'Rutta Bar R1 · 实时记录'}</span></div>
+          <div class="ld-r1-pill"><span class="led-dot is-ready"></span><span>${isRecallMode ? '本机讨论回顾 · 实时检索' : 'Rutta Bar R1 · 实时记录'}</span></div>
           <div class="ld-wave" aria-hidden="true">
             ${waveDelays.map((d) => `<span style="animation-delay:${d}s;"></span>`).join('')}
           </div>
@@ -4711,7 +4698,7 @@
     const actEl = $('#cw-actions');
     const sub = state.subscriptions;
     const allEvents = [
-      { id: 'voice.segment.captured', desc: '产生新的语音记录' },
+      { id: 'voice.segment.captured', desc: '产生新的讨论片段' },
       { id: 'voice.topic.stitched', desc: '相关讨论自动合并完成' },
       { id: 'voice.decision.updated', desc: '拍板或改期结论更新' },
       { id: 'voice.commitment.detected', desc: '识别出口头承诺' }
@@ -5008,7 +4995,7 @@
       if (isMuted) ro.textContent = state.lang === 'zh' ? '-∞ dB · 物理静音断电' : '-∞ dB · Hardware Muted';
       else {
         const db = Math.round((isWorking ? -18 : -27) + Math.sin(vuTick * 0.5) * 3);
-        ro.textContent = state.lang === 'zh' ? `${db} dB · ${isWorking ? '本机拾音中' : '24h 静默待机'}` : `${db} dB · ${isWorking ? 'Capturing locally' : '24h Standby'}`;
+        ro.textContent = state.lang === 'zh' ? `${db} dB · ${isWorking ? '正在处理' : '正常待机'}` : `${db} dB · ${isWorking ? 'Processing' : 'Standby'}`;
       }
     });
   }
@@ -5085,17 +5072,11 @@
     $('#stack-cancel')?.addEventListener('click', () => { $('#stack-modal').hidden = true; });
     $('#stack-apply')?.addEventListener('click', () => {
       const picks = state.selectedStackOnboarding;
-      state.playbooks.forEach((pb) => {
-        const hit = pb.apps.some((a) => picks.includes(a));
-        if (hit) {
-          pb.enabled = true;
-          pb.apps.forEach((a) => { const c = connectorById(a); if (c) c.connected = true; });
+      getUserAppPool().forEach((aid) => {
+        if (picks.includes(aid) && canManageAppAuth(aid)) {
+          setAppConnected(aid, true, { silentBanner: true });
         }
       });
-      if (picks.includes('gmail')) {
-        const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
-        if (gmAsset && gmAsset.nudge) activateGmailNudgeForAsset(gmAsset);
-      }
       $('#stack-modal').hidden = true;
       renderAll();
       showToast(state.lang === 'zh' ? '已开启常用工具自动同步，平时不用打开后台' : 'Auto-sync enabled for your selected apps');
@@ -5172,9 +5153,17 @@
     $('#delete-confirm')?.addEventListener('click', () => {
       if (!pendingDeleteMemberId) return;
       const m = memberById(pendingDeleteMemberId);
-      if (m?.deviceId) { const d = deviceById(m.deviceId); if (d) { d.ownerId = null; d.kind = 'shared'; } }
+      if (m?.deviceId) {
+        const d = deviceById(m.deviceId);
+        if (d) {
+          d.ownerId = null;
+          d.kind = 'shared';
+          d.name = { zh: `公共会议室 · ${finishLabel(d.finish)} R1`, en: `Shared Room · ${finishLabel(d.finish)} R1` };
+        }
+      }
       state.members = state.members.filter((x) => x.id !== pendingDeleteMemberId);
       state.selectedMemberId = state.members[0]?.id || null;
+      syncConnectorsAndRoutesForActiveUser();
       closeDel(); renderAll();
       showToast(state.lang === 'zh' ? '已注销该成员本地声纹并解绑硬件' : 'Voiceprint revoked');
     });
