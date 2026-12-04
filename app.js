@@ -56,7 +56,7 @@
     devices: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><rect x="2.2" y="2.8" width="11.6" height="7.6" rx="1.6"/><path d="M1.4 12.6h13.2"/></svg>',
     shield: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2l4.8 1.9v3.6c0 3.1-2 5.4-4.8 6.3-2.8-.9-4.8-3.2-4.8-6.3V4.1L8 2.2z"/><path d="M5.9 8.1l1.4 1.4 2.9-3"/></svg>',
     lock: '<svg width="12.5" height="12.5" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6.3" width="8" height="5.5" rx="1.4"/><path d="M4.8 6.3V4.6a2.2 2.2 0 014.4 0v1.7"/></svg>',
-    spark: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M8 2l1.4 4.1L13.5 7.5 9.4 8.9 8 13 6.6 8.9 2.5 7.5 6.6 6.1 8 2z"/></svg>',
+    spark: '<svg width="13.5" height="13.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.2"/><path d="M4.6 4.6a4.8 4.8 0 000 6.8M11.4 4.6a4.8 4.8 0 010 6.8M2.5 2.5a7.8 7.8 0 000 11M13.5 2.5a7.8 7.8 0 010 11" opacity="0.72"/></svg>',
     search: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="4.4"/><path d="M10.4 10.4L13.6 13.6" stroke-linecap="round"/></svg>',
     play: '<svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor"><path d="M3.4 2.2l6.6 3.8-6.6 3.8V2.2z"/></svg>',
     pause: '<svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor"><rect x="2.6" y="2.2" width="2.3" height="7.6" rx="0.6"/><rect x="7.1" y="2.2" width="2.3" height="7.6" rx="0.6"/></svg>',
@@ -991,26 +991,36 @@
 
     const coreX = 155;
     const coreY = 182;
+    const APP_ARC_COLORS = {
+      claude: { base: 'rgba(232, 139, 106, 0.42)', active: '#F29D7E', flow: '#FFD4C2', dot: '#E88B6A' },
+      gmail: { base: 'rgba(90, 169, 255, 0.42)', active: '#60A5FA', flow: '#BFDBFE', dot: '#3B82F6' },
+      notion: { base: 'rgba(226, 232, 240, 0.36)', active: '#F8FAFC', flow: '#FFFFFF', dot: '#E2E8F0' },
+      hubspot: { base: 'rgba(255, 122, 89, 0.42)', active: '#FF8A6B', flow: '#FFD1C4', dot: '#FF7A59' },
+      slack: { base: 'rgba(54, 211, 153, 0.42)', active: '#34D399', flow: '#A7F3D0', dot: '#34D399' },
+      apple: { base: 'rgba(165, 180, 252, 0.36)', active: '#C7D2FE', flow: '#E0E7FF', dot: '#A5B4FC' },
+      cursor: { base: 'rgba(129, 140, 248, 0.42)', active: '#818CF8', flow: '#C7D2FE', dot: '#818CF8' }
+    };
     const svgBeams = nodes.map((nd) => {
       const sel = nd.id === focusNode.id;
+      const pal = APP_ARC_COLORS[nd.id] || APP_ARC_COLORS.gmail;
       const dPath = `M ${coreX + 52} ${coreY} C 282 ${coreY}, 318 ${nd.y}, ${nd.x} ${nd.y}`;
       if (nd.mode === 'pending') {
         return `
-          <path d="${dPath}" class="arc-beam-pending" style="${sel ? 'stroke-width:2.4;stroke:#FBBF24;' : ''}"/>
-          <circle cx="${nd.x}" cy="${nd.y}" r="${sel ? 5 : 3.5}" fill="#F59E0B"/>
+          <path d="${dPath}" class="arc-beam-pending" style="${sel ? 'stroke-width:2.3;stroke:#FFB340;' : ''}"/>
+          <circle cx="${nd.x}" cy="${nd.y}" r="${sel ? 5 : 3.5}" fill="#FF9F0A"/>
         `;
       }
       if (nd.mode === 'private') {
         return `
-          <path d="${dPath}" class="arc-beam-private" style="${sel ? 'stroke:#CBD5E1;stroke-width:2;' : ''}"/>
-          <path d="${dPath}" class="arc-beam-private-flow ${state.liveFlowPulse ? 'is-fast' : ''}"/>
-          <circle cx="${nd.x}" cy="${nd.y}" r="${sel ? 5 : 3.5}" fill="#CBD5E1"/>
+          <path d="${dPath}" class="arc-beam-private" style="${sel ? `stroke:${pal.active};stroke-width:2;` : `stroke:${pal.base};`}"/>
+          <path d="${dPath}" class="arc-beam-private-flow ${state.liveFlowPulse ? 'is-fast' : ''}" style="stroke:${pal.flow};"/>
+          <circle cx="${nd.x}" cy="${nd.y}" r="${sel ? 5 : 3.5}" fill="${pal.dot}"/>
         `;
       }
       return `
-        <path d="${dPath}" class="arc-beam-active ${sel ? 'is-selected' : ''}"/>
-        <path d="${dPath}" class="arc-beam-flow ${state.liveFlowPulse || sel ? 'is-fast' : ''}"/>
-        <circle cx="${nd.x}" cy="${nd.y}" r="${sel ? 5 : 3.5}" fill="#67DFE9"/>
+        <path d="${dPath}" class="arc-beam-active ${sel ? 'is-selected' : ''}" style="stroke:${sel ? pal.active : pal.base};"/>
+        <path d="${dPath}" class="arc-beam-flow ${state.liveFlowPulse || sel ? 'is-fast' : ''}" style="stroke:${pal.flow};filter:drop-shadow(0 0 5px ${pal.dot});"/>
+        <circle cx="${nd.x}" cy="${nd.y}" r="${sel ? 5 : 3.5}" fill="${pal.dot}"/>
       `;
     }).join('');
 
@@ -1044,7 +1054,7 @@
                   <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(rt.feature || pick(rt.name))}</span>
                 </div>
                 <div style="display:flex;align-items:center;gap:6px;">
-                  <button type="button" class="oi-btn-ghost" style="height:22px;padding:0 7px;font-size:10.5px;color:#7EF2FC;display:inline-flex;align-items:center;gap:4px;" data-live-demo="${focusNode.id}:${rt.id}">${ICONS.playCircle}<span>演示</span></button>
+                  <button type="button" class="oi-btn-ghost" style="height:22px;padding:0 8px;font-size:10.5px;color:#60A5FA;display:inline-flex;align-items:center;gap:4px;" data-live-demo="${focusNode.id}:${rt.id}">${ICONS.playCircle}<span>演示</span></button>
                   ${isAppConnected
                     ? `<button type="button" class="switch" style="transform:scale(0.82);" data-toggle-route="${focusNode.id}:${rt.id}" role="switch" aria-checked="${rt.enabled}"></button>`
                     : `<span style="color:#FCD34D;display:inline-flex;align-items:center;" title="需先连接 App">${ICONS.lock}</span>`}
@@ -1080,7 +1090,7 @@
         </div>
         <div class="oi-payload-box">
           <div class="oi-dest-title">${state.lang === 'zh' ? '刚在工位旁捕捉到 45 秒口头承诺：' : 'Captured 45s verbal promise:'}</div>
-          <div class="oi-line" style="border-left-color:#F59E0B;">${state.lang === 'zh' ? '“今晚发 10 台 R1 早鸟报价（$79/台 + 首 3 月 $7.20/人）给 Acme 的 Sarah，并约下周二 15:00 拉 Alex 对齐。”' : '"Email Sarah the 10-unit early-access quote tonight & book Tuesday 3 PM with Alex."'}</div>
+          <div class="oi-line is-amber">${state.lang === 'zh' ? '“今晚发 10 台 R1 早鸟报价（$79/台 + 首 3 月 $7.20/人）给 Acme 的 Sarah，并约下周二 15:00 拉 Alex 对齐。”' : '"Email Sarah the 10-unit early-access quote tonight & book Tuesday 3 PM with Alex."'}</div>
           <div style="font-size:11px;color:rgba(255,255,255,0.68);line-height:1.48;display:flex;align-items:center;gap:5px;">
             ${ICONS.shield}<span>${state.lang === 'zh' ? '仅写入 Gmail Drafts 与日历预占，绝不自动外发邮件。' : 'Drafts only — never sends emails automatically.'}</span>
           </div>
@@ -1108,7 +1118,7 @@
         </div>
         <div class="oi-payload-box">
           <div class="oi-dest-title">${state.lang === 'zh' ? `授权连接后可解锁 ${focusRoutes.length} 项真实工作流：` : `Connect to unlock ${focusRoutes.length} workflows:`}</div>
-          ${focusRoutes.map((rt) => `<div class="oi-line" style="border-left-color:#F59E0B;"><strong>${esc(rt.feature || pick(rt.name))}</strong> · ${esc(pick(rt.capability || rt.samplePreview))}</div>`).join('')}
+          ${focusRoutes.map((rt) => `<div class="oi-line is-amber"><strong>${esc(rt.feature || pick(rt.name))}</strong> · ${esc(pick(rt.capability || rt.samplePreview))}</div>`).join('')}
           <div style="font-size:11px;color:rgba(255,255,255,0.65);line-height:1.48;display:flex;align-items:center;gap:5px;">
             ${ICONS.shield}<span>${esc(fConn?.trustBrief || '最小权限安全授权')}</span>
           </div>
@@ -1134,7 +1144,7 @@
           ${oiModeToggleHTML}
         </div>
         <div class="oi-payload-box">
-          <div class="oi-line" style="border-left-color:#94A3B8;">${state.lang === 'zh' ? `${focusNode.name} 已保持授权连接，但所有内置工作流均处于关闭状态，当前不会自动写入新内容。` : 'Connected, but all built-in workflows are paused.'}</div>
+          <div class="oi-line is-muted">${state.lang === 'zh' ? `${focusNode.name} 已保持授权连接，但所有内置工作流均处于关闭状态，当前不会自动写入新内容。` : 'Connected, but all built-in workflows are paused.'}</div>
         </div>
         <div style="display:flex;gap:7px;margin-top:auto;">
           <button type="button" class="oi-btn-glow" style="flex:1;" data-oi-mode="routes">${state.lang === 'zh' ? '开启内置工作流 →' : 'Enable Workflows →'}</button>
@@ -1147,7 +1157,7 @@
             ${renderToolMark(focusNode.id)}
             <div style="min-width:0;">
               <strong style="display:block;font-size:13px;color:#FFFFFF;">${esc(focusDelivery.appName)}</strong>
-              <small style="display:block;font-size:10.5px;color:#7EF2FC;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">● ${esc(pick(focusDelivery.badge))}</small>
+              <small style="display:block;font-size:10.5px;color:#34D399;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">● ${esc(pick(focusDelivery.badge))}</small>
             </div>
           </div>
           ${oiModeToggleHTML}
@@ -1339,11 +1349,11 @@
 
               <div class="orbital-canvas">
                 <svg class="orbital-svg" viewBox="0 0 660 364" preserveAspectRatio="none" aria-hidden="true">
-                  <circle cx="${coreX}" cy="${coreY}" r="74" fill="none" stroke="rgba(103,223,233,0.16)" stroke-width="1"/>
-                  <circle cx="${coreX}" cy="${coreY}" r="118" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="1" stroke-dasharray="3 5"/>
-                  <circle cx="${coreX}" cy="${coreY}" r="168" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
-                  <path d="M 374 14 A 316 316 0 0 1 374 350" fill="none" stroke="rgba(103,223,233,0.24)" stroke-width="1.2" stroke-dasharray="2 4"/>
-                  <path d="M 356 32 A 296 296 0 0 1 356 332" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+                  <circle cx="${coreX}" cy="${coreY}" r="74" fill="none" stroke="rgba(255,255,255,0.11)" stroke-width="1"/>
+                  <circle cx="${coreX}" cy="${coreY}" r="118" fill="none" stroke="rgba(255,255,255,0.065)" stroke-width="1" stroke-dasharray="2 5"/>
+                  <circle cx="${coreX}" cy="${coreY}" r="168" fill="none" stroke="rgba(255,255,255,0.045)" stroke-width="1"/>
+                  <path d="M 374 14 A 316 316 0 0 1 374 350" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1" stroke-dasharray="2 5"/>
+                  <path d="M 356 32 A 296 296 0 0 1 356 332" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
                   ${svgBeams}
                 </svg>
 
@@ -2129,8 +2139,8 @@
 
               ${hasClaudeToday && claudePlot ? `
                 <svg class="tl24-stitch-svg" viewBox="0 0 1000 158" preserveAspectRatio="none">
-                  <path d="M 427 76 Q 512 40, ${Math.round(claudePlot.pct * 10)} 76" fill="none" stroke="#67DFE9" stroke-width="1.8" stroke-dasharray="4 4"/>
-                  <circle cx="427" cy="76" r="4.2" fill="#67DFE9"/>
+                  <path d="M 427 76 Q 512 40, ${Math.round(claudePlot.pct * 10)} 76" fill="none" stroke="#5AC8FA" stroke-width="1.8" stroke-dasharray="3 4"/>
+                  <circle cx="427" cy="76" r="4" fill="#5AC8FA"/>
                 </svg>
                 <span class="tl24-stitch-tag" style="left:53.8%;">10:15 ⌒ 14:20 ${state.lang === 'zh' ? '自动缝合' : 'Stitched'}</span>
               ` : ''}
@@ -2162,7 +2172,7 @@
             <div class="tl24-chip-bar">
               ${activePool.map((a) => `
                 <button type="button" class="tl24-chip ${asset?.id === a.id ? 'is-selected' : ''}" data-select-asset="${a.id}">
-                  <span style="font-family:var(--mono);font-size:10.5px;color:#67DFE9;">${esc(pick(a.when))}</span>
+                  <span style="font-family:var(--mono);font-size:10.5px;color:#5AC8FA;">${esc(pick(a.when))}</span>
                   <span style="display:inline-flex;align-items:center;gap:4px;">${a.visibility === 'private' ? ICONS.lock : ''}${esc(pick(a.shortTitle))}</span>
                 </button>
               `).join('')}
@@ -3370,14 +3380,21 @@
           早期版本尝试将控制台设计为独立会议纪要工具，团队反馈打开成本高，更希望信息直接进入日常工作软件。
         </div>
         <div class="rn-wiki-callout ld-anim-2">
-          <div style="display:flex;align-items:center;justify-content:space-between;">
-            <strong style="color:#164E63;">2026-12-03 拍板结论 · 定位升级</strong>
-            <span class="rn-prop-pill rn-pill-green">via Rutta R1 · 14:20</span>
+          <span class="rn-callout-ico" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#37352F" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2.5h5.6L13 5.9V13.5H4V2.5z"/><path d="M9.4 2.5V6H13"/><path d="M6.2 8.6h4.6M6.2 11h3.2"/></svg>
+          </span>
+          <div class="rn-callout-body">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <strong style="color:#37352F;font-size:12px;">2026-12-03 拍板结论 · 定位升级</strong>
+              <span class="rn-prop-pill rn-pill-green">Rutta R1 · 14:20</span>
+            </div>
+            <div style="color:#37352F;">R1 后台明确为 <strong>24h 静默语音数据源 + 轻量化分发中枢</strong>：原始录音 100% 留存本机，结构化结论直写 Claude / Notion / Gmail / HubSpot。</div>
+            <div style="font-size:10.5px;color:#787774;display:inline-flex;align-items:center;gap:5px;">
+              <span>溯源锚点 · 10:15 灵感片段 + 14:20 桌边对齐（Maya Lin, Leo Park）</span>
+            </div>
           </div>
-          <div>R1 后台明确为 <strong>24h 静默语音数据源 + 轻量化分发中枢</strong>：原始录音 100% 留存本机，结构化结论直写 Claude / Notion / Gmail / HubSpot。</div>
-          <div style="font-size:10.5px;color:#2F95A0;">溯源锚点：10:15 灵感片段 ⌒ 14:20 桌边对齐（Maya Lin, Leo Park）</div>
         </div>
-        <div class="rn-toast ld-anim-3">已追加高亮结论块至 Wiki 文档</div>
+        <div class="rn-toast ld-anim-3"><i style="width:6px;height:6px;border-radius:50%;background:#34C759;display:inline-block;"></i>已追加结论卡片至 Wiki 文档</div>
       ` : `
         <div class="rn-page-title ld-anim-1"><span>${esc(pageName)}</span></div>
         <div class="rn-toolbar ld-anim-1">
@@ -3929,11 +3946,11 @@
         <div class="ob-s1-grid">
           <div class="ob-hw-card">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-              <span style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:620;color:#7EF2FC;">
+              <span style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:rgba(255,255,255,0.88);">
                 <span class="led-dot is-ready"></span>
                 <span>${dev ? `已连接 ${finishLabel(dev.finish)} R1` : '已接入团队会议室 R1'}</span>
               </span>
-              <span style="font-family:var(--mono);font-size:10px;color:rgba(255,255,255,0.58);">USB-C · 24H</span>
+              <span style="font-family:var(--mono);font-size:10px;color:rgba(255,255,255,0.50);letter-spacing:0.04em;">USB-C · 24H</span>
             </div>
             <div class="ob-hw-visual">
               <img src="${heroFinishPhoto(dev?.finish || 'midnight')}" alt="Rutta Bar R1">
@@ -4084,7 +4101,7 @@
 
         <div class="ob-try-stage">
           <div class="ob-hw-card" style="padding:15px;gap:11px;">
-            <span style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:620;color:#7EF2FC;">
+            <span style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:rgba(255,255,255,0.86);">
               <span class="led-dot is-ready"></span>
               <span>${esc(demo.scene)}</span>
             </span>
