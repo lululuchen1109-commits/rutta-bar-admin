@@ -2985,21 +2985,75 @@
 
     if (appId === 'claude') {
       const isMcp = rtId === 'rt-claude-mcp';
+      if (isMcp) {
+        return {
+          sceneTime: '15:18 · 随手新开一个普通对话，临时反查刚聊过的细节',
+          spokenHTML: '不需要提前把所有聊天都塞进项目知识库——在 <span class="ld-hl">任意普通新对话</span> 里随口提问，Claude 现场向本机 <span class="ld-hl-amber">Rutta R1 扩展工具</span> 查出对应原话。',
+          extracts: ['适用场景：临时跨项目反查，不占 Project 知识库容量', '触发方式：在任意新对话直接发问即可', '本机检索延迟：12 ms · 原始录音绝不上云'],
+          relatedAssetId: 'asset-claude-pos',
+          appMockHTML: `
+            <div class="real-app-win real-claude">
+              <div class="raw-titlebar">
+                ${dots}
+                <span>Claude — New Chat（普通对话 · 非固定项目）</span>
+                <span class="raw-sync-pill"><i></i>本机实时反查 · 12 ms</span>
+              </div>
+              <div class="rc-shell-chat">
+                <aside class="rc-sidebar">
+                  <div class="rc-new-chat">+ New chat</div>
+                  <div style="font-size:9.5px;color:#8E8A80;padding:4px 6px 2px;font-weight:600;">RECENTS</div>
+                  <div class="rc-nav-item is-active">查 Acme 报价与排期</div>
+                  <div class="rc-nav-item">Console Architecture</div>
+                  <div class="rc-nav-item">15.7mm Acoustic Spec</div>
+                  <div style="font-size:9.5px;color:#8E8A80;padding:8px 6px 2px;font-weight:600;">PROJECTS</div>
+                  <div class="rc-nav-item">R1 Product Core</div>
+                </aside>
+                <main class="rc-chat">
+                  <div class="rc-chat-head">
+                    <strong style="color:#1F1E1B;">New Chat</strong>
+                    <span style="font-size:10.5px;">Claude 3.7 Sonnet ▾</span>
+                  </div>
+                  <div class="rc-user-msg ld-anim-1">刚才和 Sam 聊给 Acme 报的早鸟价是多少来着？另外昨天白板拍板 Q4 上线改到哪天了？</div>
+                  <div class="rc-ai-msg ld-anim-2">
+                    <span style="width:20px;height:20px;flex-shrink:0;margin-top:1px;">${BRAND_SVGS.claude}</span>
+                    <div style="min-width:0;flex:1;">
+                      <div class="rc-tool-card">
+                        <div class="rc-tool-head">
+                          <span>已调用本机 Rutta R1 · 查到 2 条原话</span>
+                          <span style="color:#15803D;font-family:var(--mono);font-size:10px;">12 ms</span>
+                        </div>
+                        <div class="rc-tool-hit"><strong>今天 11:15（工位旁）</strong>：10 台 R1 按 $79/台，首 3 个月 $7.20/人/月，0 预付</div>
+                        <div class="rc-tool-hit"><strong>昨天 16:40（白板前）</strong>：等硬件小批压测，Q4 上线由 12 月 3 日顺延至 12 月 10 日</div>
+                      </div>
+                      <div class="ld-anim-3" style="line-height:1.6;">
+                        根据你本机 R1 的两段沟通记录：<br>
+                        • <strong>Acme 报价</strong>：10 台 R1 早鸟价 <strong>$79/台</strong> + 团队版首 3 月 <strong>$7.20/人/月</strong>；<br>
+                        • <strong>Q4 上线日期</strong>：已从 12 月 3 日顺延至 <strong>12 月 10 日</strong>。
+                      </div>
+                    </div>
+                  </div>
+                  <div class="rc-composer ld-anim-3">
+                    <span>继续追问任何历史讨论…</span>
+                    <span style="display:inline-flex;align-items:center;gap:5px;color:#15803D;font-weight:600;"><i style="width:6px;height:6px;border-radius:50%;background:#22C55E;"></i>Rutta R1 工具已就绪</span>
+                  </div>
+                </main>
+              </div>
+            </div>
+          `
+        };
+      }
+
       return {
-        sceneTime: isMcp ? '14:35 · 回到工位在 Claude 对话中随口回查' : '10:15 灵感 ⌒ 14:20 与 Maya 桌边对齐（跨时段自动缝合）',
-        spokenHTML: isMcp
-          ? '“刚才下午和 <span class="ld-hl">Maya</span> 聊的定位，顺便帮我拉出 <span class="ld-hl-amber">R1 后台三层结构</span> 的原话结论，我要直接写 PRD。”'
-          : '“R1 后台千万别做成重型会议软件，它本质是 <span class="ld-hl">24 小时静默语音数据源</span>，把刚聊完的定位直接同步进 <span class="ld-hl">Claude Project Knowledge</span>，回去免前情接着聊。”',
-        extracts: isMcp
-          ? ['触发工具：Local MCP Server (rutta-r1)', '本机检索延迟：12 ms · 零云端上传原声', '返回范围：仅限本人可见的结构化语境']
-          : ['跨时段缝合：10:15 灵感 + 14:20 桌边对齐', '写入位置：Project「R1 Product Core」Knowledge', '隐私边界：不读取其他项目历史聊天'],
+        sceneTime: '10:15 灵感 ⌒ 14:20 与 Maya 桌边对齐（自动同步进项目知识库）',
+        spokenHTML: '“R1 后台千万别做成重型会议软件，它本质是 <span class="ld-hl">24 小时静默语音数据源</span>，把刚聊完的定位直接同步进 <span class="ld-hl">Claude 项目知识库</span>，回去免前情接着聊。”',
+        extracts: ['适用场景：长期推进同一项目，免去反复交代前情', '写入位置：右侧 Project knowledge 自动融合更新', '隐私边界：绝不读取其他项目或私人对话'],
         relatedAssetId: 'asset-claude-pos',
         appMockHTML: `
           <div class="real-app-win real-claude">
             <div class="raw-titlebar">
               ${dots}
               <span>Claude — Projects / R1 Product Core</span>
-              <span class="raw-sync-pill"><i></i>${isMcp ? 'MCP 12 ms' : 'Knowledge Updated'}</span>
+              <span class="raw-sync-pill"><i></i>Project Knowledge 已同步</span>
             </div>
             <div class="rc-shell">
               <aside class="rc-sidebar">
@@ -3020,8 +3074,7 @@
                 <div class="rc-ai-msg ld-anim-2">
                   <span style="width:20px;height:20px;flex-shrink:0;margin-top:1px;">${BRAND_SVGS.claude}</span>
                   <div style="min-width:0;flex:1;">
-                    ${isMcp ? `<div style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:6px;background:#ECE8DE;color:#5C5951;font-family:var(--mono);font-size:10px;margin-bottom:6px;">mcp: rutta-r1/get_context · 12 ms</div>` : ''}
-                    <div>已自动结合你们 <strong>10:15 与 14:20</strong> 敲定的定位结论（无需补充前情）：</div>
+                    <div>已自动结合右侧知识库中 <strong>10:15 与 14:20</strong> 的最新共识（无需补充背景）：</div>
                     <div style="margin-top:5px;padding:8px 10px;border-radius:8px;background:#FFFFFF;box-shadow:inset 0 0 0 0.5px #E5E2D8;line-height:1.6;">
                       1. <strong>分发中枢</strong>：以 3D R1 为核，将语境直推至日常 App；<br>
                       2. <strong>24h 语音时间轴</strong>：本地原声留存，跨时段自动缝合；<br>
@@ -3030,8 +3083,8 @@
                   </div>
                 </div>
                 <div class="rc-composer ld-anim-3">
-                  <span>Reply to Claude…</span>
-                  <span style="display:inline-flex;align-items:center;gap:5px;color:#15803D;font-weight:600;"><i style="width:6px;height:6px;border-radius:50%;background:#22C55E;"></i>rutta-r1 MCP</span>
+                  <span>在 R1 Product Core 中继续讨论…</span>
+                  <span style="color:#B85233;font-weight:600;">3 份项目知识已生效</span>
                 </div>
               </main>
               <aside class="rc-kb-rail">
@@ -3050,7 +3103,7 @@
                 </div>
                 <div class="rc-kb-file is-live ld-anim-2">
                   <strong style="display:block;font-size:10.5px;color:#B85233;">Rutta R1 · Live Memory</strong>
-                  <span style="font-size:9.5px;color:#15803D;font-weight:600;">Updated 14:32 · 10:15⌒14:20</span>
+                  <span style="font-size:9.5px;color:#15803D;font-weight:600;">刚刚更新 14:32 · 10:15⌒14:20</span>
                 </div>
               </aside>
             </div>
@@ -3061,17 +3114,83 @@
 
     if (appId === 'gmail') {
       const focusCal = rtId === 'rt-gcal-hold';
+      if (focusCal) {
+        return {
+          sceneTime: '11:15 · 工位旁口头约下周对齐时间',
+          spokenHTML: '“行，今晚发报价给 Acme 的 Sarah，顺手再约个 <span class="ld-hl">下周二下午三点</span>，拉上 <span class="ld-hl-amber">Alex</span> 一起过一下本地部署方案。”',
+          extracts: ['先检查下周二已有日程，自动避开 14:00 冲突会议', '在 15:00 – 15:30 空档预占待确认日程', '自动填入参会人 Sarah 与 Alex，等你点击发送邀请'],
+          relatedAssetId: 'asset-gmail-nudge',
+          appMockHTML: `
+            <div class="real-app-win real-gcal">
+              <div class="raw-titlebar">
+                ${dots}
+                <span>Google Calendar — Primary Calendar</span>
+                <span class="raw-sync-pill"><i></i>已避开冲突并预占</span>
+              </div>
+              <div class="rgc-bar">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span style="width:18px;height:18px;display:inline-block;">${BRAND_SVGS.gcal}</span>
+                  <strong>Calendar</strong>
+                  <span class="rgc-pill">Today</span>
+                  <span style="font-weight:600;color:#202124;">December 2026</span>
+                </div>
+                <span class="rgc-pill">Week ▾</span>
+              </div>
+              <div class="rgc-grid-wrap">
+                <div style="border-bottom:0.5px solid #DADCE0;"></div>
+                <div class="rgc-col-head">MON<strong>7</strong></div>
+                <div class="rgc-col-head is-target">TUE<strong>8</strong></div>
+                <div class="rgc-col-head">WED<strong>9</strong></div>
+
+                <div class="rgc-time-col">
+                  <div class="rgc-time-cell">14:00</div>
+                  <div class="rgc-time-cell">15:00</div>
+                  <div class="rgc-time-cell">16:00</div>
+                  <div class="rgc-time-cell">17:00</div>
+                </div>
+                <div class="rgc-day-col">
+                  <div class="rgc-hour-cell"></div><div class="rgc-hour-cell"></div><div class="rgc-hour-cell"></div><div class="rgc-hour-cell"></div>
+                  <div class="rgc-busy-ev"><strong>Design Review</strong><br>14:00 – 14:45</div>
+                </div>
+                <div class="rgc-day-col" style="background:#FAFCFF;">
+                  <div class="rgc-hour-cell"></div><div class="rgc-hour-cell"></div><div class="rgc-hour-cell"></div><div class="rgc-hour-cell"></div>
+                  <div class="rgc-busy-ev ld-anim-1"><strong>Product Weekly</strong><br>14:00 – 14:50 · 已有会议</div>
+                  <div class="rgc-new-ev ld-anim-2">
+                    <strong>Acme 本地部署复盘</strong><br>15:00 – 15:30 · 待确认
+                  </div>
+                </div>
+                <div class="rgc-day-col">
+                  <div class="rgc-hour-cell"></div><div class="rgc-hour-cell"></div><div class="rgc-hour-cell"></div><div class="rgc-hour-cell"></div>
+                </div>
+
+                <div class="rgc-popover ld-anim-3">
+                  <div style="display:flex;align-items:center;justify-content:space-between;">
+                    <strong style="font-size:12px;color:#202124;">Acme 本地部署复盘</strong>
+                    <span style="font-size:9.5px;color:#047857;font-weight:600;">via Rutta R1</span>
+                  </div>
+                  <div style="color:#5F6368;">周二, 12 月 8 日 · 15:00 – 15:30</div>
+                  <div style="color:#3C4043;">参会人：Sarah (Acme)、Alex、Leo</div>
+                  <div style="display:flex;justify-content:flex-end;gap:6px;padding-top:4px;border-top:0.5px solid #ECEFF1;">
+                    <span style="padding:3px 9px;border-radius:6px;background:#1A73E8;color:#FFFFFF;font-weight:600;font-size:10px;">确认并发送邀请</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `
+        };
+      }
+
       return {
         sceneTime: '11:15 · 工位旁 45 秒站立对话（销售报价跟进）',
-        spokenHTML: '“行，今晚我把 <span class="ld-hl-amber">10 台 R1 早鸟报价（$79/台 + 首 3 月 $7.20/人）</span> 发邮件给 Acme 的 <span class="ld-hl">Sarah</span>，顺手约个 <span class="ld-hl">下周二 15:00</span> 拉 Alex 对齐本地部署。”',
-        extracts: ['匹配通讯录：sarah@acme-design.io', '写入 Gmail Drafts（严禁自动发送）', '同步检测 Google Calendar 周二 15:00 空档'],
+        spokenHTML: '“行，今晚我把 <span class="ld-hl-amber">10 台 R1 早鸟报价（$79/台 + 首 3 月 $7.20/人）</span> 发邮件给 Acme 的 <span class="ld-hl">Sarah</span>，别忘了写上 0 预付和 18 个月质保。”',
+        extracts: ['匹配通讯录：sarah@acme-design.io', '按原话准确填入报价数字与早鸟条款', '严格仅存 Gmail 草稿箱，绝不代发邮件'],
         relatedAssetId: 'asset-gmail-nudge',
         appMockHTML: `
           <div class="real-app-win real-gmail">
             <div class="raw-titlebar">
               ${dots}
-              <span>Gmail & Google Calendar — northstar.co</span>
-              <span class="raw-sync-pill"><i></i>Draft Saved · Never Auto-Sent</span>
+              <span>Gmail — Drafts（草稿箱）</span>
+              <span class="raw-sync-pill"><i></i>仅存草稿 · 绝不自动发信</span>
             </div>
             <div class="rg-topbar">
               <span style="display:inline-flex;align-items:center;gap:6px;font-weight:680;font-size:12.5px;color:#444746;">
@@ -3080,7 +3199,7 @@
               <div class="rg-search">${ICONS.search}<span>Search mail</span></div>
               <span style="margin-left:auto;width:22px;height:22px;border-radius:50%;background:#1E293B;color:#FFFFFF;font-size:9.5px;font-weight:700;display:grid;place-items:center;">LP</span>
             </div>
-            <div class="rg-shell">
+            <div class="rg-shell" style="grid-template-columns:118px minmax(0,1fr);">
               <aside class="rg-nav">
                 <div class="rg-compose-btn">Compose</div>
                 <div class="rg-nav-row"><span>Inbox</span><span>12</span></div>
@@ -3094,47 +3213,28 @@
                   <div class="rg-inbox-row"><strong>Maya Lin</strong><span>Q4 Roadmap update · 09:18</span></div>
                   <div class="rg-inbox-row"><strong>Linear</strong><span>[R1-108] Status updated · Mon</span></div>
                 </div>
-                <div class="rg-compose-win ld-anim-2" style="${focusCal ? 'opacity:0.84;' : 'box-shadow:0 -2px 22px rgba(11,87,208,0.16), inset 0 0 0 1.2px #1A73E8;'}">
+                <div class="rg-compose-win ld-anim-2" style="box-shadow:0 -2px 22px rgba(11,87,208,0.16), inset 0 0 0 1.2px #1A73E8;">
                   <div class="rg-cw-head">
                     <span>New Message · Draft</span>
                     <span style="font-size:10px;color:#047857;font-weight:600;">via Rutta R1</span>
                   </div>
-                  <div class="rg-cw-line"><span style="width:36px;">To</span><span class="rg-chip">Sarah Chen &lt;sarah@acme-design.io&gt;</span></div>
-                  <div class="rg-cw-line"><span style="width:36px;">Subject</span><strong style="color:#202124;">Updated Rutta Bar R1 Early-Access Quote (10 units)</strong></div>
+                  <div class="rg-cw-line"><span style="width:42px;">To</span><span class="rg-chip">Sarah Chen &lt;sarah@acme-design.io&gt;</span></div>
+                  <div class="rg-cw-line"><span style="width:42px;">Subject</span><strong style="color:#202124;">Updated Rutta Bar R1 Early-Access Quote (10 units)</strong></div>
                   <div class="rg-cw-body">
                     Hi Sarah,<br>
-                    Following up on our chat — here is the quote for Acme:<br>
+                    Following up on our chat — here is the early-access quote for Acme:<br>
                     • <strong>10× Rutta Bar R1</strong> at <strong>$79/unit</strong> (1 complimentary unit included)<br>
-                    • Team plan at <strong>$7.20/member/mo</strong> for 3 months ($0 upfront, 18-mo warranty)
+                    • Team plan at <strong>$7.20/member/mo</strong> for first 3 months ($0 upfront, 18-mo warranty)
                   </div>
                   <div class="rg-cw-foot">
                     <div style="display:flex;align-items:center;gap:8px;">
                       <span class="rg-send-pill">Send ▾</span>
                       <span style="font-size:10px;color:#5F6368;letter-spacing:3px;">B I U</span>
                     </div>
-                    <span style="font-size:10px;color:#047857;font-weight:600;">仅存草稿 · 待人工点击发送</span>
+                    <span style="font-size:10px;color:#047857;font-weight:600;">停在草稿箱，等你亲自核对发送</span>
                   </div>
                 </div>
               </main>
-              <aside class="rg-cal-dock" style="${focusCal ? 'background:#F8FBFF;box-shadow:inset 2px 0 0 #1A73E8;' : ''}">
-                <div class="rg-cal-head">
-                  <span style="width:16px;height:16px;display:inline-block;">${BRAND_SVGS.gcal}</span>
-                  <span>Tue, Dec 8</span>
-                </div>
-                <div class="rg-cal-grid">
-                  <div class="rg-cal-slot">14:00</div>
-                  <div class="rg-cal-slot">
-                    15:00
-                    <div class="rg-cal-event ld-anim-3">
-                      <strong style="display:block;">Acme 本地部署复盘</strong>
-                      <div style="opacity:0.9;">15:00 – 15:30</div>
-                      <div style="opacity:0.85;margin-top:2px;">Sarah, Alex · 待确认</div>
-                    </div>
-                  </div>
-                  <div class="rg-cal-slot">16:00</div>
-                  <div class="rg-cal-slot">17:00</div>
-                </div>
-              </aside>
             </div>
           </div>
         `
@@ -3162,7 +3262,7 @@
           <div>R1 后台明确为 <strong>24h 静默语音数据源 + 轻量化分发中枢</strong>：原始录音 100% 留存本机，结构化结论直写 Claude / Notion / Gmail / HubSpot。</div>
           <div style="font-size:10.5px;color:#2F95A0;">溯源锚点：10:15 灵感片段 ⌒ 14:20 桌边对齐（Maya Lin, Leo Park）</div>
         </div>
-        <div class="rn-toast ld-anim-3">已追加 Callout 区块至 Wiki Page</div>
+        <div class="rn-toast ld-anim-3">已追加高亮结论块至 Wiki 文档</div>
       ` : `
         <div class="rn-page-title ld-anim-1"><span>${esc(pageName)}</span></div>
         <div class="rn-toolbar ld-anim-1">
@@ -3206,7 +3306,7 @@
           </tbody>
         </table>
         <div class="rn-toast ld-anim-3">
-          ${isTasks ? 'Rutta R1 已在 Database · Tasks 新建 1 条结构化任务' : isVoc ? 'Rutta R1 已写入用户原声库 VoC · 标定 P0' : 'Rutta R1 已原地更新 Target Date（0 重复行）'}
+          ${isTasks ? 'Rutta R1 已在 Tasks 待办库新建 1 条任务' : isVoc ? 'Rutta R1 已写入用户原声库 VoC · 标定 P0' : 'Rutta R1 已原地更新原排期日期（0 重复行）'}
         </div>
       `;
 
@@ -3216,19 +3316,19 @@
           ? '“这周把 <span class="ld-hl">4 色阳极铝 R1 官方 3D 实图</span> 补齐到控制台，<span class="ld-hl-amber">Leo 负责</span>，<span class="ld-hl">周五前</span> 落库。”'
           : isWiki
             ? '“R1 后台定调为 <span class="ld-hl">24h 语音数据源 + 轻量化分发中枢</span>，不抢占用户原有工具，结论直接沉淀进团队 Wiki。”'
-            : '“等硬件小批压测结果吧，<span class="ld-hl">R1 Firmware Launch</span> 上线从 <span class="ld-hl-amber">12 月 3 号顺延到 12 月 10 号</span>，直接改原排期表，不要新建重复行。”',
+            : '“等硬件小批压测结果吧，<span class="ld-hl">R1 Firmware Launch</span> 上线从 <span class="ld-hl-amber">12 月 3 号顺延到 12 月 10 号</span>，直接改原排期表，不要新建重复任务。”',
         extracts: isTasks
-          ? ['操作类型：Database · Tasks 新建行', '自动映射字段：Title / Assignee / Due / Status', '目标库：Northstar / Tasks']
+          ? ['自动在 Tasks 待办库新建任务行', '自动填好负责人（Leo）与截止日（Dec 5）', '不触碰未授权的个人页面']
           : isWiki
-            ? ['操作类型：Wiki Page 追加 Callout 块', '附带 24h 时间轴溯源锚点', '权限边界：绝不触碰未授权私人页面']
-            : ['操作类型：Query + Update 原地更新', '定位原有 Page：R1 Firmware Launch', '修改属性：Target Date Dec 3 → Dec 10'],
+            ? ['向团队决策文档追加结构化结论块', '自动附带 24h 时间轴原声溯源', '权限边界：绝不删除任何历史内容']
+            : ['先检索原项目行：R1 Firmware Launch', '原地更新上线日期：Dec 3 → Dec 10', '绝不新建重复的垃圾待办项'],
         relatedAssetId: isTasks || isWiki ? 'asset-claude-pos' : 'asset-notion-shift',
         appMockHTML: `
           <div class="real-app-win real-notion">
             <div class="raw-titlebar">
               ${dots}
               <span>Notion — Northstar / ${esc(pageName)}</span>
-              <span class="raw-sync-pill"><i></i>Schema Synced</span>
+              <span class="raw-sync-pill"><i></i>已按表头同步</span>
             </div>
             <div class="rn-shell">
               <aside class="rn-sidebar">
@@ -3254,12 +3354,84 @@
       };
     }
 
-    if (appId === 'hubspot' || appId === 'slack') {
-      const isSlack = appId === 'slack';
+    if (appId === 'slack') {
+      const isDeals = rtId === 'rt-slack-deals';
+      return {
+        sceneTime: isDeals ? '15:04 · 挂断 Acme 客户电话后 3 分钟桌边复盘' : '昨天 16:40 · 办公室白板前 2 分钟口头改期',
+        spokenHTML: isDeals
+          ? '“刚电话里客户没直说，其实 Acme 根本不是嫌贵，真正卡点是 <span class="ld-hl-amber">IT 安全部怕云端录音外泄</span>。今晚先发 <span class="ld-hl">本地安全白皮书</span>，让作战频道里大家都同步一下。”'
+          : '“等硬件小批压测结果吧，<span class="ld-hl">Q4 上线从 12 月 3 号顺延到 12 月 10 号</span>，别忘了顺手在 <span class="ld-hl-amber">#product</span> 告诉远程的 Chloe，免得大家信息差。”',
+        extracts: isDeals
+          ? ['即时同步至 Slack #deals-war-room 商机频道', '只发 3 行核心卡点与支援动作，不刷屏', '自动附带 HubSpot 商机卡片链接']
+          : ['办公室口头改期自动通知远程同事', '发送至 #product 公开频道，绝不 @channel 打扰', '附带 Notion Q4 排期表联动链接'],
+        relatedAssetId: isDeals ? 'asset-hubspot-debrief' : 'asset-notion-shift',
+        appMockHTML: `
+          <div class="real-app-win real-slack">
+            <div class="raw-titlebar">
+              ${dots}
+              <span>Slack — Northstar / ${isDeals ? '#deals-war-room' : '#product'}</span>
+              <span style="font-size:10px;color:#6EE7B7;font-weight:600;">已同步 · 不 @channel</span>
+            </div>
+            <div class="rsl-shell">
+              <aside class="rsl-sidebar">
+                <div class="rsl-ws">Northstar ▾</div>
+                <div class="rsl-sec">CHANNELS</div>
+                <div class="rsl-ch ${!isDeals ? 'is-active' : ''}"><span>#</span><span>product</span></div>
+                <div class="rsl-ch ${isDeals ? 'is-active' : ''}"><span>#</span><span>deals-war-room</span></div>
+                <div class="rsl-ch"><span>#</span><span>engineering-r1</span></div>
+                <div class="rsl-sec">DIRECT MESSAGES</div>
+                <div class="rsl-ch"><span>●</span><span>Maya Lin</span></div>
+                <div class="rsl-ch"><span>●</span><span>Chloe Wu (Remote)</span></div>
+              </aside>
+              <main class="rsl-main">
+                <div class="rsl-head">
+                  <strong># ${isDeals ? 'deals-war-room' : 'product'}</strong>
+                  <span style="font-size:10.5px;color:#6B7280;">6 members</span>
+                </div>
+                <div class="rsl-feed">
+                  <div class="rsl-msg ld-anim-1">
+                    <span class="rsl-av" style="background:#D97706;">CW</span>
+                    <div>
+                      <div><strong>Chloe Wu</strong> <span style="font-size:10px;color:#6B7280;">${isDeals ? '14:50' : '16:15'}</span></div>
+                      <div style="color:#374151;margin-top:2px;">${isDeals ? '刚跟 Acme 约完 Zoom，等你们复盘完说一声卡点是什么～' : '远程在家写发布推文，Q4 上线还是 12 月 3 号不变吧？'}</div>
+                    </div>
+                  </div>
+                  <div class="rsl-msg ld-anim-2">
+                    ${renderToolMark('slack', 'md')}
+                    <div style="min-width:0;flex:1;">
+                      <div><strong>Rutta R1</strong> <span style="font-size:9.5px;padding:1px 5px;border-radius:4px;background:#EEF2F6;color:#475569;font-weight:600;">APP</span> <span style="font-size:10px;color:#6B7280;">${isDeals ? '15:08' : '16:42'}</span></div>
+                      <div class="rsl-card" style="${isDeals ? 'border-left-color:#FF7A59;' : ''}">
+                        <strong style="display:block;margin-bottom:2px;">${isDeals ? 'Acme Corp 商机卡点更新（10× R1）' : '办公室白板改期同步：R1 Firmware Launch'}</strong>
+                        ${isDeals
+                          ? '• <strong>真实顾虑</strong>：并非价格问题，IT 要求原声 100% 留存本机 Mac<br>• <strong>下一步</strong>：今晚发本地安全白皮书，周四 15m 演示 · <span style="color:#1164A3;">查看 HubSpot ↗</span>'
+                          : '• <strong>上线日期变更</strong>：12 月 3 日 → <strong>12 月 10 日</strong>（等硬件小批压测）<br>• <strong>已联动更新</strong>：Notion Q4 排期表 & Linear RUT-48 · <span style="color:#1164A3;">查看 Notion ↗</span>'}
+                      </div>
+                      <div class="rsl-reacts ld-anim-3">
+                        <span class="rsl-react">👀 2</span>
+                        <span class="rsl-react">👍 3</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="rsl-composer">
+                  <span>Message #${isDeals ? 'deals-war-room' : 'product'}</span>
+                  <span>⌘↵</span>
+                </div>
+              </main>
+            </div>
+          </div>
+        `
+      };
+    }
+
+    if (appId === 'hubspot') {
+      const focusNext = rtId === 'rt-hs-nextstep';
       return {
         sceneTime: '15:04 · 挂断 Acme 客户 Zoom 后 3 分钟桌边真话复盘',
         spokenHTML: '“刚电话里客户没直说，其实 Acme 根本不是嫌 $79 贵，真正卡点是 <span class="ld-hl-amber">IT 安全部担忧云端录音外泄</span>。我们 <span class="ld-hl">今晚发本地安全白皮书，周四再演示 15 分钟</span>。”',
-        extracts: ['Zoom 会议机器人离线后，24h R1 捕获桌边复盘', '匹配 HubSpot Deal：Acme Corp (Amount 锁定不改)', '同步写入 Timeline Note 并播报 Slack #deals-war-room'],
+        extracts: focusNext
+          ? ['精准识别下一步推进动作并刷新 Next Step 字段', '合同金额 $2,950 严格只读锁定，绝不改动', '省去销售会后手动翻 CRM 填字段']
+          : ['Zoom 挂断后，24h R1 自动接住桌边真实复盘', '按客户名自动匹配商机：Acme Corp (10 units)', '直接写入 Notes 时间线备注，不遗漏真实卡点'],
         relatedAssetId: 'asset-hubspot-debrief',
         appMockHTML: `
           <div class="real-app-win real-hubspot">
@@ -3269,18 +3441,19 @@
               <span style="font-size:10px;color:#FF9F87;font-weight:600;">Synced 15:08</span>
             </div>
             <div class="rh-shell">
-              <aside class="rh-left">
+              <aside class="rh-left" style="${focusNext ? 'box-shadow:inset -2px 0 0 #10B981;background:#FBFEFC;' : ''}">
                 <div>
                   <strong style="font-size:13px;color:#33475B;display:block;">Acme Corp — 10× R1</strong>
                   <span style="font-size:10.5px;color:#7C98B6;">Early Access Pipeline</span>
                 </div>
                 <div class="rh-prop"><small>STAGE</small><strong>Security Review</strong></div>
                 <div class="rh-prop">
-                  <small>AMOUNT (LOCKED)</small>
-                  <strong style="display:flex;align-items:center;gap:5px;">$2,950 <span style="font-size:9.5px;color:#7C98B6;font-weight:500;">只读保护</span></strong>
+                  <small>AMOUNT (只读保护)</small>
+                  <strong>$2,950 · 锁定不改</strong>
                 </div>
                 <div class="rh-prop is-updated ld-anim-2">
-                  <small style="color:#047857;">NEXT STEP · UPDATED</small>
+                  <small style="color:#047857;">NEXT STEP · 已更新</small>
+                  ${focusNext ? `<span style="font-size:10px;color:#6B7280;text-decoration:line-through;">等待客户回复早鸟报价</span>` : ''}
                   <strong style="color:#065F46;line-height:1.45;">今晚发本地安全架构白皮书，周四 15m 技术验证</strong>
                 </div>
               </aside>
@@ -3288,29 +3461,17 @@
                 <div class="rh-tabs">
                   <span>Overview</span><span>Activities</span><span class="rh-tab is-active">Notes</span><span>Emails</span>
                 </div>
-                <div class="rh-note-card ld-anim-1" style="${isSlack ? 'opacity:0.86;' : ''}">
+                <div class="rh-note-card ld-anim-1" style="${focusNext ? 'opacity:0.84;' : 'box-shadow:0 4px 16px rgba(255,122,89,0.16), inset 0 0 0 1.2px #FF7A59;'}">
                   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
-                    <span style="font-size:10px;font-weight:700;color:#FF7A59;">TIMELINE NOTE · VIA RUTTA R1</span>
+                    <span style="font-size:10px;font-weight:700;color:#FF7A59;">NOTE · VIA RUTTA R1</span>
                     <span style="font-size:10px;color:#7C98B6;">Today 15:08</span>
                   </div>
                   <div><strong>真实卡点：</strong>并非价格顾虑，IT InfoSec 要求原始录音 100% 留存本机 Mac，禁止上传云端。</div>
                   <div style="margin-top:4px;"><strong>推进动作：</strong>Sam 今晚发出本地存储白皮书，预约周四 15m 实机演示。</div>
                 </div>
-                <div class="rh-slack-box ld-anim-3" style="${isSlack ? 'box-shadow:0 4px 18px rgba(63,14,64,0.18), inset 0 0 0 1.2px #4A154B;' : ''}">
-                  <div class="rh-slack-bar">
-                    <span># deals-war-room</span>
-                    <span style="font-weight:400;opacity:0.75;">Slack Block Kit</span>
-                  </div>
-                  <div class="rh-slack-msg">
-                    ${renderToolMark('slack', 'sm')}
-                    <div style="min-width:0;flex:1;">
-                      <div><strong>Rutta R1</strong> <span style="font-size:10px;color:#616061;">APP · 15:08</span></div>
-                      <div class="rh-slack-att">
-                        <strong>Acme Corp 商机卡点更新</strong><br>
-                        核心顾虑为本地录音合规（非价格）· 已同步写入 HubSpot Timeline Note，不 @channel。
-                      </div>
-                    </div>
-                  </div>
+                <div style="padding:9px 11px;border-radius:8px;background:#FFFFFF;box-shadow:inset 0 0 0 0.5px #CBD6E2;font-size:11px;color:#516F90;line-height:1.5;" class="ld-anim-3">
+                  <strong style="color:#33475B;display:block;margin-bottom:2px;">上一条记录 · Today 14:30</strong>
+                  Zoom 通话结束（客户口头表示需要内部再评估一下，未提及核心顾虑）。
                 </div>
               </main>
             </div>
@@ -3330,11 +3491,11 @@
           <div class="real-app-win real-apple">
             <div class="raw-titlebar">
               ${dots}
-              <span>macOS Native · Reminders & Notes</span>
-              <span class="raw-sync-pill"><i></i>Local IPC · 0 ms</span>
+              <span>macOS 原生联动 · Reminders & Notes</span>
+              <span class="raw-sync-pill"><i></i>0 ms 仅本机</span>
             </div>
             <div class="ra-split">
-              <div class="ra-win ld-anim-1" style="${!focusNotes ? 'box-shadow:0 6px 20px rgba(255,149,0,0.16), inset 0 0 0 1px rgba(255,149,0,0.45);' : ''}">
+              <div class="ra-win ld-anim-1" style="${!focusNotes ? 'box-shadow:0 6px 20px rgba(255,149,0,0.16), inset 0 0 0 1px rgba(255,149,0,0.45);' : 'opacity:0.78;'}">
                 <div class="ra-win-top"><span>Reminders</span><span style="color:#FF9500;">今日行动</span></div>
                 <div class="ra-rem-tiles">
                   <div class="ra-rem-tile"><span>今天</span><strong>1</strong></div>
@@ -3351,7 +3512,7 @@
                   </div>
                 </div>
               </div>
-              <div class="ra-win ld-anim-2" style="${focusNotes ? 'box-shadow:0 6px 20px rgba(234,179,8,0.20), inset 0 0 0 1px rgba(234,179,8,0.55);' : ''}">
+              <div class="ra-win ld-anim-2" style="${focusNotes ? 'box-shadow:0 6px 20px rgba(234,179,8,0.20), inset 0 0 0 1px rgba(234,179,8,0.55);' : 'opacity:0.78;'}">
                 <div class="ra-win-top"><span>Notes</span><span style="color:#B45309;">24h 灵感箱</span></div>
                 <div class="ra-note-canvas">
                   <div style="font-size:10px;color:#A1A1AA;text-align:center;">今天 09:42 · via Rutta R1</div>
@@ -3375,28 +3536,28 @@
     return {
       sceneTime: '周一 16:20 · 工位旁讨论双孔键盘声抑噪验证结果',
       spokenHTML: '“<span class="ld-hl">15.7mm 双孔基线</span> 的键盘声门禁阈值调到 <span class="ld-hl">0.86</span> 后误触发已归零，<span class="ld-hl-amber">Linear R1-108</span> 可以直接结单，参数同步给 Cursor 写下一版固件。”',
-      extracts: ['通过本地 MCP 暴露 @rutta-r1 上下文给 Cursor', '自动检索并流转 Linear Issue R1-108 状态', '严格不读取或上传任何本地源码仓库'],
+      extracts: ['在 Cursor 写代码时直接引用 @rutta-r1 评审结论', '自动匹配并将 Linear R1-108 状态改为 Done', '严格不读取或上传任何本地源代码仓库'],
       relatedAssetId: 'asset-acoustics',
       appMockHTML: `
         <div class="real-app-win real-cursor">
           <div class="raw-titlebar">
             ${dots}
-            <span>Cursor Composer (MCP) + Linear Sprint R1</span>
+            <span>Cursor Composer + Linear Sprint R1</span>
             <span style="font-size:10px;color:#7EF2FC;font-family:var(--mono);">12 ms local</span>
           </div>
           <div class="rcu-stack">
-            <div class="rcu-ide-pane ld-anim-1" style="${!focusLinear ? 'border-color:rgba(103,223,233,0.45);' : ''}">
+            <div class="rcu-ide-pane ld-anim-1" style="${!focusLinear ? 'border-color:rgba(103,223,233,0.55);' : 'opacity:0.75;'}">
               <div style="display:flex;align-items:center;justify-content:space-between;">
                 <span style="font-size:11px;font-weight:620;color:#F8FAFC;">Cursor · Composer</span>
-                <span class="rcu-mcp-tag">@rutta-r1 · Acoustic Review 16:20</span>
+                <span class="rcu-mcp-tag">@rutta-r1 · 16:20 声学评审结论</span>
               </div>
               <div class="rcu-code ld-anim-2">
-                <span style="color:#64748B;">// Pulled from local MCP (zero source upload)</span><br>
+                <span style="color:#64748B;">// 引用自本机 R1 评审摘要（零源码上传）</span><br>
                 const DUAL_MIC_BASELINE_MM = <span style="color:#7EF2FC;">15.7</span>;<br>
-                const KEYBOARD_GATE_THRESHOLD = <span style="color:#6EE7B7;">0.86</span>; <span style="color:#64748B;">// 0% false triggers</span>
+                const KEYBOARD_GATE_THRESHOLD = <span style="color:#6EE7B7;">0.86</span>; <span style="color:#64748B;">// 误触发 0%</span>
               </div>
             </div>
-            <div class="rcu-linear-pane ld-anim-2" style="${focusLinear ? 'border-color:rgba(129,140,248,0.75);box-shadow:0 0 20px rgba(94,106,210,0.22);' : ''}">
+            <div class="rcu-linear-pane ld-anim-2" style="${focusLinear ? 'border-color:rgba(129,140,248,0.8);box-shadow:0 0 20px rgba(94,106,210,0.24);' : 'opacity:0.75;'}">
               <div style="display:flex;align-items:center;justify-content:space-between;font-size:10.5px;color:#A5B4FC;">
                 <span>Northstar / Sprint R1 / <strong>R1-108</strong></span>
                 <span>Updated via Rutta R1</span>
@@ -3404,7 +3565,7 @@
               <div class="rcu-lin-row ld-anim-3">
                 <div>
                   <strong style="font-size:12px;color:#FFFFFF;">R1-108 · 双孔键盘声抑制阈值调优</strong>
-                  <div style="font-size:10.5px;color:#94A3B8;margin-top:2px;">已附 16:20 实测验证数据：阈值 0.86 误触发率 0%</div>
+                  <div style="font-size:10.5px;color:#94A3B8;margin-top:2px;">已附 16:20 实测数据摘要：阈值 0.86 误触发率 0%</div>
                 </div>
                 <span class="rn-prop-pill rn-pill-green">In Progress → Done</span>
               </div>
@@ -3428,8 +3589,9 @@
     const displayName = appId === 'gmail' ? 'Gmail & Google Calendar' : (conn?.name || appId);
 
     const routeFeature = route ? (route.feature || pick(route.name)) : '';
-    const selfNamed = /^(Gmail|Google Calendar|Reminders|Notes|Cursor|Linear)/.test(routeFeature);
-    $('#pbp-app-icon').innerHTML = renderToolMark(appId, 'lg');
+    const selfNamed = /^(Gmail|Google Calendar|Reminders|Notes|Cursor|Linear|#)/.test(routeFeature);
+    const iconId = route?.id === 'rt-gcal-hold' ? 'gcal' : route?.id === 'rt-linear-sync' ? 'linear' : appId;
+    $('#pbp-app-icon').innerHTML = renderToolMark(iconId, 'lg');
     $('#pbp-title').textContent = routeFeature ? (selfNamed ? routeFeature : `${displayName} · ${routeFeature}`) : displayName;
     $('#pbp-sub').textContent = spec.sceneTime;
 
@@ -3449,30 +3611,34 @@
       }
     }
 
+    const isRecallMode = appId === 'claude' && route?.id === 'rt-claude-mcp';
+    const step1Txt = isRecallMode ? '任意新对话随口提问' : 'R1 现场语音捕获';
+    const step2Txt = isRecallMode ? '12 ms 检索本机原话' : '语义解析与字段映射';
+    const step3Txt = isRecallMode ? 'Claude 结合原话作答' : `实时写入 ${route?.id === 'rt-gcal-hold' ? 'Google Calendar' : displayName}`;
     const waveDelays = [0, 0.12, 0.28, 0.08, 0.36, 0.18, 0.42, 0.05, 0.24, 0.38, 0.14, 0.30, 0.06, 0.22, 0.34, 0.10];
     $('#pbp-body').innerHTML = `
       <div class="ld-timeline-bar">
         <div class="ld-phase ld-phase-1">
-          <div class="ld-phase-label"><code>01</code><span>R1 现场语音捕获</span></div>
+          <div class="ld-phase-label"><code>01</code><span>${esc(step1Txt)}</span></div>
           <div class="ld-phase-track"><div class="ld-phase-fill"></div></div>
         </div>
         <div class="ld-phase ld-phase-2">
-          <div class="ld-phase-label"><code>02</code><span>语义解析与字段映射</span></div>
+          <div class="ld-phase-label"><code>02</code><span>${esc(step2Txt)}</span></div>
           <div class="ld-phase-track"><div class="ld-phase-fill"></div></div>
         </div>
         <div class="ld-phase ld-phase-3">
-          <div class="ld-phase-label"><code>03</code><span>实时写入 ${esc(displayName)}</span></div>
+          <div class="ld-phase-label"><code>03</code><span>${esc(step3Txt)}</span></div>
           <div class="ld-phase-track"><div class="ld-phase-fill"></div></div>
         </div>
       </div>
 
       <div class="ld-stage">
         <div class="ld-source-panel">
-          <div class="ld-r1-pill"><span class="led-dot is-ready"></span><span>Rutta Bar R1 · 24h 捕获</span></div>
+          <div class="ld-r1-pill"><span class="led-dot is-ready"></span><span>${isRecallMode ? '本机语音底账 · 实时检索' : 'Rutta Bar R1 · 24h 捕获'}</span></div>
           <div class="ld-wave" aria-hidden="true">
             ${waveDelays.map((d) => `<span style="animation-delay:${d}s;"></span>`).join('')}
           </div>
-          <div style="font-size:10.5px;color:rgba(255,255,255,0.52);letter-spacing:0.02em;">工作现场原话</div>
+          <div style="font-size:10.5px;color:rgba(255,255,255,0.52);letter-spacing:0.02em;">${isRecallMode ? '如何与项目知识库互补' : '工作现场原话'}</div>
           <div class="ld-quote-card">${spec.spokenHTML}</div>
           <div class="ld-extract-list">
             ${spec.extracts.map((ex) => `<div class="ld-extract-item"><i></i><span>${esc(ex)}</span></div>`).join('')}
