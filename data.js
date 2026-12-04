@@ -152,13 +152,64 @@ window.createInitialRuttaState = function () {
     connectingAppId: null,
     timelineDay: 'today', // 'today' | 'week'
 
-    // V25: First-Plug 3-Step New User Onboarding + Collapsible Guide Strip + Progressive Rule Composer
+    // V28: Clean Separation of Workspace Shared Pipelines vs Per-Account Isolated Personal State
+    workspaceConnectors: {
+      notion: true,
+      hubspot: true,
+      slack: true
+    },
+    userProfiles: {
+      leo: {
+        personalConnected: { claude: true, gmail: false, apple: true, cursor: true },
+        disabledRoutes: ['rt-gmail-draft', 'rt-gcal-hold'],
+        selectedHubApp: 'claude',
+        localAudioCache: '7d',
+        noiseCancel: 'standard',
+        usbCallMicMode: true,
+        filteredNoiseToday: 14,
+        obVoiceState: 'idle',
+        obSelectedApps: ['claude', 'gmail', 'notion', 'apple'],
+        guideStripDismissed: false,
+        guideDemoWatched: false,
+        agentSelectedApps: ['gmail']
+      },
+      maya: {
+        personalConnected: { claude: true, gmail: true, apple: true, cursor: false },
+        disabledRoutes: ['rt-cursor-mcp', 'rt-linear-sync'],
+        selectedHubApp: 'notion',
+        localAudioCache: '30d',
+        noiseCancel: 'standard',
+        usbCallMicMode: true,
+        filteredNoiseToday: 9,
+        obVoiceState: 'done',
+        obSelectedApps: ['claude', 'gmail', 'notion', 'hubspot', 'slack', 'apple'],
+        guideStripDismissed: false,
+        guideDemoWatched: true,
+        agentSelectedApps: ['cursor']
+      },
+      chloe: {
+        personalConnected: { claude: true, gmail: true, apple: false, cursor: false },
+        disabledRoutes: ['rt-hs-note', 'rt-hs-nextstep', 'rt-slack-deals', 'rt-apple-rem', 'rt-apple-note', 'rt-cursor-mcp', 'rt-linear-sync'],
+        selectedHubApp: 'notion',
+        localAudioCache: 'text-only',
+        noiseCancel: 'standard',
+        usbCallMicMode: false,
+        filteredNoiseToday: 0,
+        obVoiceState: 'done',
+        obSelectedApps: ['claude', 'gmail', 'notion', 'slack'],
+        guideStripDismissed: false,
+        guideDemoWatched: true,
+        agentSelectedApps: ['cursor']
+      }
+    },
+
+    // V25/26/28: First-Plug 3-Step New User Onboarding + Collapsible Guide Strip + Progressive Rule Composer
     onboardingOpen: true,
-    onboardingStep: 1, // 1: Voiceprint | 2: Pick Daily Apps | 3: Live Try-It Result
-    obVoiceState: 'idle', // 'idle' | 'sampling' | 'done'
+    onboardingStep: 1, // 1: Voiceprint | 2: See How R1 Works | 3: Pick Daily Apps
+    obVoiceState: 'idle',
     obSelectedApps: ['claude', 'notion', 'gmail', 'apple'],
     obConnecting: false,
-    obDemoKind: 'notion', // 'notion' | 'gmail' | 'claude'
+    obDemoKind: 'notion', // 'notion' | 'gmail' | 'claude' | 'hubspot'
     obDemoPlayed: false,
     guideStripDismissed: false,
     guideDemoWatched: false,
@@ -1102,6 +1153,54 @@ window.createInitialRuttaState = function () {
         ]
       },
       {
+        id: 'asset-maya-private',
+        timelineDay: 'today',
+        hourPos: 8.92,
+        dayGroup: { zh: '今天 · 24h 连续拾音流', en: 'Today · 24h Ambient Stream' },
+        visibility: 'private', // STRICTLY MAYA ONLY — INVISIBLE TO LEO & CHLOE!
+        playbookId: 'pb-apple-solo',
+        stitchedSpan: { zh: '单人 32 秒随口独白 · Maya 银色 R1 本机私密 · 仅本人可见', en: '32s solo thought · Maya Silver R1 · Private' },
+        capturedBars: ['bar-silver'],
+        when: { zh: '08:55', en: '08:55' },
+        dateFull: { zh: '今天 08:55 · 创始人桌边独处', en: 'Today 08:55 · Founder desk solo' },
+        duration: '00:32',
+        durationSec: 32,
+        pinPct: 50,
+        pinLabel: { zh: '00:16 月报核心数据', en: '00:16 Monthly investor KPIs' },
+        shortTitle: { zh: '早间自言自语：投资人月报 3 个核心数字', en: 'Solo Note: 3 Investor Update Metrics' },
+        title: { zh: '个人随口备忘：本月投资人更新突出 15 家早鸟团队与 94% 次周留存', en: 'Private Draft: Highlight 15 early teams & 94% W2 retention for investor memo' },
+        keyFact: {
+          kicker: { zh: '个人私密语音资产 · 其他成员完全不可见', en: 'PERSONAL PRIVATE ASSET · INVISIBLE TO TEAMMATES' },
+          before: { zh: '零散备忘要点', en: 'Raw mental notes' },
+          after: { zh: '已存 Maya 本机 Apple Notes', en: 'Saved to Maya’s Mac Apple Notes' },
+          note: { zh: '仅识别到 Maya 本人声纹，自动锁死在个人私密池并 0ms 写入你自己的 Apple Notes，团队成员完全不可见', en: 'Single speaker (Maya) — locked strictly to your local Apple Notes' }
+        },
+        participants: [
+          { memberId: 'maya', sharePct: 100 }
+        ],
+        deliveries: [
+          {
+            appId: 'apple',
+            appName: 'Apple Notes',
+            badge: { zh: '已追加本机备忘录 · 08:56', en: 'Saved to Apple Notes · 08:56' },
+            destTitle: '备忘录 · 创始人随记（仅 Maya 本机）',
+            bodyLines: [
+              { zh: '投资人月报要点：1) 早鸟试点已落地 15 支线下团队；2) 24h 合盖待机次周留存 94%；3) 下月主攻原声留本机合规卖点。', en: 'Investor memo: 15 co-located teams live, 94% W2 retention, lead with local-only audio compliance.' }
+            ],
+            ctaLabel: { zh: '打开苹果备忘录 ↗', en: 'Open Apple Notes ↗' }
+          }
+        ],
+        nudge: null,
+        auditLogs: [
+          { time: '08:55', actorId: null, zh: '识别仅机主 Maya Lin 1 人发言，默认归入「个人私密」（仅本人可见）', en: 'Single speaker (Maya) — locked to Personal Private scope' },
+          { time: '08:56', actorId: null, zh: '0ms 本机写入 Maya 的 Apple Notes，绝不进入团队空间', en: 'Saved locally to Maya’s Apple Notes with zero cloud sync' }
+        ],
+        transcript: [
+          { sec: 4, ts: '00:04', speakerId: 'maya', zh: '记一下，周五给投资人发月报别写太长，重点提三个数字就行。', en: 'Note for Friday investor update—keep it tight around three numbers.' },
+          { sec: 16, ts: '00:16', speakerId: 'maya', zh: '第一是 15 支线下高频沟通团队跑起来了，第二是次周留存 94%，第三重点讲原声留本机的合规优势。', en: 'First 15 co-located teams live, second 94% week-two retention, third local-only audio compliance.' }
+        ]
+      },
+      {
         id: 'asset-notion-shift',
         timelineDay: 'week',
         hourPos: 16.66,
@@ -1273,13 +1372,16 @@ window.createInitialRuttaState = function () {
     ],
 
     // Live Delivery Ledger (Updates dynamically when nudges/pullbacks run!)
+    // STRICT ISOLATION: Only workspace shared pipelines (Notion / HubSpot / Slack / Linear) carry scope:'team'
     deliveryFeed: [
       { time: '15:08', appId: 'hubspot', appName: 'HubSpot', scope: 'team', assetId: 'asset-hubspot-debrief', zh: '更新 Acme Corp Deal Note（Zoom 挂断后 3 分钟桌边复盘）', en: 'Updated Acme Corp Deal Note (Post-Zoom 3m debrief)' },
       { time: '15:08', appId: 'slack', appName: 'Slack', scope: 'team', assetId: 'asset-hubspot-debrief', zh: '向 #deals-war-room 发送 Acme 核心卡点简讯', en: 'Posted Acme blocker brief to #deals-war-room' },
-      { time: '14:32', appId: 'claude', appName: 'Claude', scope: 'team', assetId: 'asset-claude-pos', zh: '注入 Project「R1 Product Core」记忆（缝合 10:15 + 14:20 两段语境）', en: 'Injected into Claude Project "R1 Product Core" memory' },
       { time: '14:32', appId: 'notion', appName: 'Notion', scope: 'team', assetId: 'asset-claude-pos', zh: '写入 R1 产品定位决策与 2 条团队待办', en: 'Wrote positioning decision & 2 team to-dos to Notion' },
+      { time: '14:32', appId: 'claude', appName: 'Claude', scope: 'private', ownerId: 'leo', assetId: 'asset-claude-pos', zh: '注入个人 Project「R1 Product Core」记忆（仅 Leo 个人可见）', en: 'Injected into Leo’s Claude Project "R1 Product Core"' },
       { time: '09:43', appId: 'apple', appName: 'Apple Notes & Reminders', scope: 'private', ownerId: 'leo', assetId: 'asset-private-solo', zh: '分拣个人域名提醒与弱网重传灵感（仅 Leo 本机私密）', en: 'Routed solo domain reminder & retry note (Private to Leo)' },
-      { time: '昨天 16:42', appId: 'notion', appName: 'Notion', scope: 'team', assetId: 'asset-notion-shift', zh: '更新 Q4 上线日期（12/3 → 12/10）并同步顺延 Linear RUT-48', en: 'Updated Q4 Launch (Dec 3 → Dec 10) & shifted Linear RUT-48' }
+      { time: '08:56', appId: 'apple', appName: 'Apple Notes', scope: 'private', ownerId: 'maya', assetId: 'asset-maya-private', zh: '归档投资人月报 3 个核心指标（仅 Maya 本机私密）', en: 'Archived 3 investor memo KPIs (Private to Maya)' },
+      { time: '昨天 16:42', appId: 'notion', appName: 'Notion', scope: 'team', assetId: 'asset-notion-shift', zh: '更新 Q4 上线日期（12/3 → 12/10）并同步顺延 Linear RUT-48', en: 'Updated Q4 Launch (Dec 3 → Dec 10) & shifted Linear RUT-48' },
+      { time: '昨天 16:42', appId: 'slack', appName: 'Slack', scope: 'team', assetId: 'asset-notion-shift', zh: '向 #product 播报白板 2 分钟改期结论，远程同事免开同步会', en: 'Posted 2m whiteboard shift to #product for remote teammates' }
     ],
 
     // 4 Hardware & Architecture Locked Privacy Rules

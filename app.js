@@ -145,57 +145,192 @@
   function isAdmin() { return Boolean(signedInMember()?.isAdmin); }
   function myDevice() { const m = signedInMember(); return m?.deviceId ? deviceById(m.deviceId) : null; }
 
-  /* ---------- V22 Single-Source-of-Truth App Pool & Connection State ---------- */
+  /* ---------- V28 Unified 7-App Pool & Personal vs Workspace State Engine ---------- */
+  const UNIFIED_APP_POOL = ['claude', 'gmail', 'notion', 'hubspot', 'slack', 'apple', 'cursor'];
+  const TEAM_APP_IDS = ['notion', 'hubspot', 'slack'];
+  const PERSONAL_APP_IDS = ['claude', 'gmail', 'apple', 'cursor'];
+
+  function isTeamApp(appId) { return TEAM_APP_IDS.includes(appId); }
+
+  function isAppHardwareBlocked(appId) {
+    return appId === 'apple' && !myDevice();
+  }
+
+  function currentProfile() {
+    if (!state.userProfiles) state.userProfiles = {};
+    const uid = state.currentAccountId || 'leo';
+    if (!state.userProfiles[uid]) {
+      state.userProfiles[uid] = {
+        personalConnected: { claude: true, gmail: false, apple: Boolean(myDevice()), cursor: false },
+        disabledRoutes: [],
+        selectedHubApp: 'claude',
+        localAudioCache: myDevice() ? '7d' : 'text-only',
+        noiseCancel: 'standard',
+        usbCallMicMode: Boolean(myDevice()),
+        filteredNoiseToday: myDevice() ? 8 : 0,
+        obVoiceState: 'done',
+        obSelectedApps: ['claude', 'gmail', 'notion', 'slack'],
+        guideStripDismissed: false,
+        guideDemoWatched: true,
+        agentSelectedApps: []
+      };
+    }
+    return state.userProfiles[uid];
+  }
+
+  function isAppConnected(appId) {
+    if (appId === 'gcal') return isAppConnected('gmail');
+    if (appId === 'linear') return isAppConnected('cursor');
+    if (isTeamApp(appId)) return Boolean(state.workspaceConnectors?.[appId]);
+    if (isAppHardwareBlocked(appId)) return false;
+    return Boolean(currentProfile().personalConnected?.[appId]);
+  }
+
+  function canManageAppAuth(appId) {
+    if (isTeamApp(appId)) return isAdmin();
+    if (isAppHardwareBlocked(appId)) return false;
+    return true;
+  }
+
+  function syncConnectorsAndRoutesForActiveUser() {
+    const p = currentProfile();
+    const disabled = p.disabledRoutes || [];
+    state.connectors.forEach((c) => {
+      if (UNIFIED_APP_POOL.includes(c.id) || c.id === 'gcal' || c.id === 'linear') {
+        c.connected = isAppConnected(c.id);
+      }
+    });
+    UNIFIED_APP_POOL.forEach((aid) => {
+      const conn = isAppConnected(aid);
+      (state.appRoutes[aid] || []).forEach((rt) => {
+        rt.enabled = conn && !disabled.includes(rt.id);
+      });
+    });
+    state.playbooks.forEach((pb) => {
+      const mainId = pb.apps[0];
+      if (UNIFIED_APP_POOL.includes(mainId)) {
+        pb.enabled = isAppConnected(mainId) && getActiveRouteCount(mainId) > 0;
+      }
+    });
+  }
+
+  function hydrateProfileToState() {
+    const p = currentProfile();
+    state.selectedHubApp = p.selectedHubApp || 'claude';
+    state.localAudioCache = p.localAudioCache || (myDevice() ? '7d' : 'text-only');
+    state.noiseCancel = p.noiseCancel || 'standard';
+    state.usbCallMicMode = Boolean(p.usbCallMicMode && myDevice());
+    state.filteredNoiseToday = myDevice() ? (p.filteredNoiseToday ?? 8) : 0;
+    state.obVoiceState = p.obVoiceState || 'idle';
+    state.obSelectedApps = [...(p.obSelectedApps || ['claude', 'gmail', 'notion', 'apple'])];
+    state.guideStripDismissed = Boolean(p.guideStripDismissed);
+    state.guideDemoWatched = Boolean(p.guideDemoWatched);
+    state.agentSelectedApps = [...(p.agentSelectedApps || [])];
+    syncConnectorsAndRoutesForActiveUser();
+    syncAgentSelection();
+  }
+
+  function saveStateToProfile() {
+    const p = currentProfile();
+    p.selectedHubApp = state.selectedHubApp;
+    p.localAudioCache = state.localAudioCache;
+    p.noiseCancel = state.noiseCancel;
+    p.usbCallMicMode = state.usbCallMicMode;
+    p.filteredNoiseToday = state.filteredNoiseToday;
+    p.obVoiceState = state.obVoiceState;
+    p.obSelectedApps = [...(state.obSelectedApps || [])];
+    p.guideStripDismissed = state.guideStripDismissed;
+    p.guideDemoWatched = state.guideDemoWatched;
+    p.agentSelectedApps = [...(state.agentSelectedApps || [])];
+  }
+
   function getUserAppPool() {
-    return state.currentAccountId === 'leo'
-      ? ['claude', 'gmail', 'notion', 'hubspot', 'slack', 'apple']
-      : ['claude', 'gmail', 'notion', 'hubspot', 'slack', 'cursor'];
+    return UNIFIED_APP_POOL;
   }
 
   function getUnconnectedApps() {
-    return getUserAppPool().filter((id) => !connectorById(id)?.connected);
+    return UNIFIED_APP_POOL.filter((id) => !isAppConnected(id));
+  }
+
+  function getConnectablePendingApps() {
+    return getUnconnectedApps().filter((id) => canManageAppAuth(id));
   }
 
   function getConnectedApps() {
-    return getUserAppPool().filter((id) => Boolean(connectorById(id)?.connected));
+    return UNIFIED_APP_POOL.filter((id) => isAppConnected(id));
   }
 
   function getActiveRouteCount(appId) {
-    if (!connectorById(appId)?.connected) return 0;
-    return ((state.appRoutes && state.appRoutes[appId]) || []).filter((r) => r.enabled).length;
+    if (!isAppConnected(appId)) return 0;
+    const disabled = currentProfile().disabledRoutes || [];
+    return ((state.appRoutes && state.appRoutes[appId]) || []).filter((r) => !disabled.includes(r.id)).length;
   }
 
   function getLiveOrbitalCount() {
-    return getUserAppPool().filter((id) => getActiveRouteCount(id) > 0).length;
+    return UNIFIED_APP_POOL.filter((id) => getActiveRouteCount(id) > 0).length;
   }
 
   function syncAgentSelection() {
-    const pending = getUnconnectedApps();
-    state.agentSelectedApps = (state.agentSelectedApps || []).filter((id) => pending.includes(id));
+    const connectable = getConnectablePendingApps();
+    state.agentSelectedApps = (state.agentSelectedApps || []).filter((id) => connectable.includes(id));
+  }
+
+  function toggleRoute(appId, rtId) {
+    if (!isAppConnected(appId)) return false;
+    const p = currentProfile();
+    if (!Array.isArray(p.disabledRoutes)) p.disabledRoutes = [];
+    const idx = p.disabledRoutes.indexOf(rtId);
+    let enabledNow = false;
+    if (idx >= 0) {
+      p.disabledRoutes.splice(idx, 1);
+      enabledNow = true;
+    } else {
+      p.disabledRoutes.push(rtId);
+      enabledNow = false;
+    }
+    syncConnectorsAndRoutesForActiveUser();
+    saveStateToProfile();
+    return enabledNow;
   }
 
   function setAppConnected(appId, connected, opts = {}) {
-    const c = connectorById(appId);
-    if (!c) return;
-    c.connected = Boolean(connected);
-    if (appId === 'gmail') {
-      const gc = connectorById('gcal');
-      if (gc) gc.connected = Boolean(connected);
-    } else if (appId === 'cursor') {
-      const ln = connectorById('linear');
-      if (ln) ln.connected = Boolean(connected);
+    const p = currentProfile();
+    const routes = state.appRoutes[appId] || [];
+    if (!Array.isArray(p.disabledRoutes)) p.disabledRoutes = [];
+
+    if (isTeamApp(appId)) {
+      if (isAdmin() || opts.forceWorkspace) {
+        state.workspaceConnectors[appId] = Boolean(connected);
+        if (connected) {
+          p.disabledRoutes = p.disabledRoutes.filter((rid) => !routes.some((r) => r.id === rid));
+        }
+      } else {
+        // Non-admin members only control their OWN personal sync participation on workspace pipelines!
+        if (connected) {
+          p.disabledRoutes = p.disabledRoutes.filter((rid) => !routes.some((r) => r.id === rid));
+        } else {
+          routes.forEach((r) => { if (!p.disabledRoutes.includes(r.id)) p.disabledRoutes.push(r.id); });
+        }
+      }
+    } else {
+      if (isAppHardwareBlocked(appId) && connected) {
+        syncConnectorsAndRoutesForActiveUser();
+        return;
+      }
+      p.personalConnected[appId] = Boolean(connected);
+      if (connected) {
+        p.disabledRoutes = p.disabledRoutes.filter((rid) => !routes.some((r) => r.id === rid));
+      }
     }
 
-    (state.appRoutes[appId] || []).forEach((rt) => { rt.enabled = Boolean(connected); });
-    state.playbooks.forEach((pb) => {
-      if (pb.apps[0] === appId) pb.enabled = Boolean(connected);
-    });
+    syncConnectorsAndRoutesForActiveUser();
 
     if (connected) {
       if (state.pendingUnlockAppId === appId) state.pendingUnlockAppId = null;
       if (appId === 'gmail') {
         const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
-        if (gmAsset && gmAsset.nudge) {
+        const isParticipant = gmAsset?.participants?.some((pt) => pt.memberId === state.currentAccountId);
+        if (gmAsset && gmAsset.nudge && isParticipant) {
           activateGmailNudgeForAsset(gmAsset, { silentBanner: Boolean(opts.silentBanner), skipRender: true });
         }
       }
@@ -205,10 +340,11 @@
       state.agentRunState = 'idle';
       state.justConnectedApps = (state.justConnectedApps || []).filter((x) => x !== appId);
       syncAgentSelection();
-      if (getUserAppPool().includes(appId) && !state.agentSelectedApps.includes(appId)) {
+      if (canManageAppAuth(appId) && !isAppConnected(appId) && !state.agentSelectedApps.includes(appId)) {
         state.agentSelectedApps.push(appId);
       }
     }
+    saveStateToProfile();
   }
 
   function finishLabel(f) {
@@ -379,18 +515,19 @@
   }
 
   function activateGmailNudgeForAsset(asset, opts = {}) {
-    const pb = state.playbooks.find((p) => p.id === 'pb-gmail');
+    const p = currentProfile();
+    p.personalConnected.gmail = true;
+    p.disabledRoutes = (p.disabledRoutes || []).filter((rid) => rid !== 'rt-gmail-draft' && rid !== 'rt-gcal-hold');
+    syncConnectorsAndRoutesForActiveUser();
+    syncAgentSelection();
+    saveStateToProfile();
+
+    const pb = state.playbooks.find((x) => x.id === 'pb-gmail');
     if (pb) {
       pb.enabled = true;
       pb.deliveriesToday = (pb.deliveriesToday || 0) + 1;
       pb.lastTriggered = { zh: '刚刚 · Gmail 草稿箱 + Google Calendar', en: 'Just now · Gmail Drafts + Calendar' };
     }
-    const gm = connectorById('gmail');
-    const gc = connectorById('gcal');
-    if (gm) gm.connected = true;
-    if (gc) gc.connected = true;
-    (state.appRoutes?.gmail || []).forEach((rt) => { rt.enabled = true; });
-    syncAgentSelection();
 
     asset.nudge = null;
     asset.deliveries = [
@@ -449,13 +586,19 @@
 
   function switchAccount(accountId, preferredTab = null) {
     stopPlayback();
+    saveStateToProfile();
     state.currentAccountId = accountId;
     state.speakerFilterId = null;
     state.editingAssetId = null;
     state.editDraft = null;
+    state.appsFilter = 'all';
+    state.agentStepLog = [];
+    state.agentRunState = 'idle';
     $('#account-menu').hidden = true;
     $('#account-switcher-btn').setAttribute('aria-expanded', 'false');
     $('#hw-quick-popover').hidden = true;
+
+    hydrateProfileToState();
 
     const m = memberById(accountId);
     if (preferredTab) {
@@ -466,7 +609,6 @@
     if (!getUserAppPool().includes(state.selectedHubApp)) {
       state.selectedHubApp = 'claude';
     }
-    syncAgentSelection();
 
     const vis = visibleAssetsForCurrentUser();
     if (!vis.some((a) => a.id === state.selectedAssetId)) {
@@ -649,13 +791,13 @@
       ? (state.lang === 'zh' ? r1StateMeta(dev.state).shortZh : r1StateMeta(dev.state).shortEn)
       : (me.visibility === 'self' ? selfVisShort(me) : (state.lang === 'zh' ? '声纹' : 'Voice'));
 
-    // V22 Single-Source-of-Truth Sidebar Counts (strictly derived from getUserAppPool() — zero mismatch or '10' jump!)
+    // V28 Single-Source-of-Truth Sidebar Counts across ALL 7 Unified Apps
     const appPool = getUserAppPool();
-    const pendingAppsCount = getUnconnectedApps().length;
+    const pendingAppsCount = getConnectablePendingApps().length;
     const liveHubCount = getLiveOrbitalCount();
     const workItems = [
       { id: 'hub', icon: ICONS.spark, label: t('navHub'), count: `${liveHubCount}/${appPool.length}`, unread: pendingAppsCount > 0 },
-      { id: 'apps', icon: ICONS.playbooks, label: t('navApps'), count: pendingAppsCount > 0 ? (state.lang === 'zh' ? `${pendingAppsCount} 待连` : `${pendingAppsCount} new`) : `${appPool.length}/${appPool.length}`, unread: pendingAppsCount > 0 },
+      { id: 'apps', icon: ICONS.playbooks, label: t('navApps'), count: pendingAppsCount > 0 ? (state.lang === 'zh' ? `${pendingAppsCount} 待连` : `${pendingAppsCount} new`) : `${getConnectedApps().length}/${appPool.length}`, unread: pendingAppsCount > 0 },
       { id: 'assets', icon: ICONS.assets, label: t('navAssets'), count: visAssets.length },
       { id: 'my-r1', icon: ICONS.r1, label: t('navMyR1'), count: r1StatusShort }
     ];
@@ -692,12 +834,14 @@
       });
     });
 
-    // Top macOS Menu Bar Status Sync
+    // Top macOS Menu Bar Status Sync (Honest for both Personal R1 & Voiceprint-Only Seats!)
     const mbDot = $('#mb-status-dot');
     const mbLabel = $('#mb-status-label');
     if (!dev) {
-      mbDot.className = 'led-dot is-off';
-      mbLabel.textContent = state.lang === 'zh' ? '纯声纹席位 · 已就绪' : 'Voice seat · Ready';
+      mbDot.className = me.visibility === 'pause30' ? 'led-dot is-off' : 'led-dot is-ready';
+      mbLabel.textContent = me.visibility === 'pause30'
+        ? (state.lang === 'zh' ? '纯声纹席位 · 已暂停 30m' : 'Voice seat · Paused 30m')
+        : (state.lang === 'zh' ? '纯声纹席位 · 团队 R1 识别' : 'Voice seat · Team R1s');
     } else {
       const meta = r1StateMeta(dev.state);
       mbDot.className = `led-dot ${me.visibility === 'pause30' && dev.state !== 'muted' ? 'is-off' : meta.ledClass}`;
@@ -712,7 +856,9 @@
         <img class="mp-thumb" src="${dev ? (dev.state === 'muted' ? 'assets/switch-photo-mute.webp' : heroFinishPhoto(dev.finish)) : 'assets/hero-silver.webp'}" alt="">
         <div style="min-width:0;flex:1;">
           <div class="mp-title">${esc(me.name)} · ${dev ? `${finishLabel(dev.finish)} R1` : t('finishNone')}</div>
-          <div class="mp-sub">${state.lang === 'zh' ? `今日已静默分发 ${myFeedCount} 次 · 本地过滤 ${state.filteredNoiseToday} 段杂音` : `${myFeedCount} silent deliveries · ${state.filteredNoiseToday} noise dropped`}</div>
+          <div class="mp-sub">${dev
+            ? (state.lang === 'zh' ? `今日已静默分发 ${myFeedCount} 次 · 本地过滤 ${state.filteredNoiseToday} 段杂音` : `${myFeedCount} silent deliveries · ${state.filteredNoiseToday} noise dropped`)
+            : (state.lang === 'zh' ? `无个人硬件 · 由同空间团队与会议室 R1 识别声纹` : `No personal R1 · Recognized by shared & team R1s`)}</div>
         </div>
       `;
     }
@@ -745,10 +891,16 @@
 
     const mbpMuteBtn = $('#mbp-toggle-mute');
     if (mbpMuteBtn) {
-      mbpMuteBtn.disabled = !dev;
-      mbpMuteBtn.textContent = dev?.state === 'muted'
-        ? (state.lang === 'zh' ? '取消静音' : 'Unmute R1')
-        : t('mbpMuteBtn');
+      mbpMuteBtn.disabled = false;
+      if (!dev) {
+        mbpMuteBtn.textContent = me.visibility === 'pause30'
+          ? (state.lang === 'zh' ? '恢复声纹识别' : 'Resume Voice')
+          : (state.lang === 'zh' ? '暂停声纹 30m' : 'Pause 30m');
+      } else {
+        mbpMuteBtn.textContent = dev.state === 'muted'
+          ? (state.lang === 'zh' ? '取消静音' : 'Unmute R1')
+          : t('mbpMuteBtn');
+      }
     }
   }
 
@@ -797,23 +949,35 @@
    * VIEW 1 (DEFAULT HOME!): 分发中枢 — HIGH-TECH ORBITAL ARC DISTRIBUTION HUB
    * ===================================================================== */
   function getOrbitalNodeConfig() {
-    const isLeo = state.currentAccountId === 'leo';
+    const uid = state.currentAccountId;
     const gmailAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
+    const isGmailParticipant = Boolean(gmailAsset?.participants?.some((pt) => pt.memberId === uid));
+    const appleAssetId = uid === 'maya' ? 'asset-maya-private' : uid === 'leo' ? 'asset-private-solo' : null;
     const makeNode = (id, name, x, y, liveZh, liveEn, assetId, playbookId, isPrivate = false) => {
-      const conn = connectorById(id);
-      const isConn = Boolean(conn?.connected);
+      const isConn = isAppConnected(id);
       const activeCnt = getActiveRouteCount(id);
-      const isGmailNudgePending = id === 'gmail' && (!isConn || Boolean(gmailAsset?.nudge));
+      const hwBlocked = isAppHardwareBlocked(id);
+      const isTeam = isTeamApp(id);
+      const isGmailNudgePending = id === 'gmail' && isGmailParticipant && (!isConn || Boolean(gmailAsset?.nudge));
       let mode = 'pending';
       let statusZh = '未连接 · 点此授权';
       let statusEn = 'Not connected';
-      if (!isConn) {
+      if (hwBlocked) {
         mode = 'pending';
-        statusZh = id === 'gmail' && gmailAsset?.nudge ? '未连接 · 命中报价' : '未连接 · 点此授权';
-        statusEn = id === 'gmail' && gmailAsset?.nudge ? 'Pending · 1 quote match' : 'Not connected';
+        statusZh = '需配发个人 R1';
+        statusEn = 'Needs personal R1';
+      } else if (!isConn) {
+        mode = 'pending';
+        if (isTeam && !isAdmin()) {
+          statusZh = '管理员已暂停';
+          statusEn = 'Paused by Admin';
+        } else {
+          statusZh = isGmailNudgePending ? '未连接 · 命中报价' : '未连接 · 点此授权';
+          statusEn = isGmailNudgePending ? 'Pending · 1 quote match' : 'Not connected';
+        }
       } else if (activeCnt === 0) {
         mode = 'pending';
-        statusZh = '已连接 · 工作流已暂停';
+        statusZh = isTeam ? '个人同步已暂停' : '已连接 · 已暂停';
         statusEn = 'Connected · Paused';
       } else if (isGmailNudgePending) {
         mode = 'pending';
@@ -824,19 +988,18 @@
         statusZh = liveZh;
         statusEn = liveEn;
       }
-      return { id, name, x, y, isConn, activeCnt, mode, statusZh, statusEn, assetId, playbookId };
+      return { id, name, x, y, isConn, activeCnt, hwBlocked, isTeam, mode, statusZh, statusEn, assetId, playbookId };
     };
 
-    // Exact grand circular arc centered at (116, 182), radius R=316 inside viewBox 660x364
+    // Exact 7-node unified optical arc centered at (155, 198) inside viewBox 660x396 (zero overlap!)
     return [
-      makeNode('claude', 'Claude', 400, 46, '14:32 记忆已注入', '14:32 Memory live', 'asset-claude-pos', 'pb-claude'),
-      makeNode('gmail', state.lang === 'zh' ? 'Gmail & 日历' : 'Gmail & Cal', 422, 100, '草稿与日程已就绪', 'Draft & hold ready', 'asset-gmail-nudge', 'pb-gmail'),
-      makeNode('notion', 'Notion', 432, 155, '已同步排期与待办', 'Roadmap & tasks live', 'asset-notion-shift', 'pb-notion-team'),
-      makeNode('hubspot', 'HubSpot', 432, 210, '15:08 桌边真话回写', '15:08 Post-Zoom note', 'asset-hubspot-debrief', 'pb-hubspot'),
-      makeNode('slack', 'Slack', 422, 264, '远程队友已播报', 'Remote team synced', 'asset-notion-shift', 'pb-notion-team'),
-      isLeo
-        ? makeNode('apple', 'Apple Notes', 400, 318, '本机私密 · 0ms 直连', 'Private · 0ms local', 'asset-private-solo', 'pb-apple-solo', true)
-        : makeNode('cursor', 'Cursor / MCP', 400, 318, 'Local MCP 上下文就绪', 'Local MCP ready', 'asset-acoustics', 'pb-dev-mcp')
+      makeNode('claude', 'Claude', 394, 34, '14:32 记忆已注入', '14:32 Memory live', 'asset-claude-pos', 'pb-claude'),
+      makeNode('gmail', state.lang === 'zh' ? 'Gmail & 日历' : 'Gmail & Cal', 416, 88, '草稿与日程已就绪', 'Draft & hold ready', 'asset-gmail-nudge', 'pb-gmail'),
+      makeNode('notion', 'Notion', 430, 142, '已同步排期与待办', 'Roadmap & tasks live', 'asset-notion-shift', 'pb-notion-team'),
+      makeNode('hubspot', 'HubSpot', 434, 196, '15:08 桌边真话回写', '15:08 Post-Zoom note', 'asset-hubspot-debrief', 'pb-hubspot'),
+      makeNode('slack', 'Slack', 430, 250, '远程队友已播报', 'Remote team synced', 'asset-notion-shift', 'pb-notion-team'),
+      makeNode('apple', 'Apple Notes', 416, 304, '本机私密 · 0ms 直连', 'Private · 0ms local', appleAssetId, 'pb-apple-solo', true),
+      makeNode('cursor', 'Cursor & Linear', 394, 358, '工程评审语境就绪', 'Eng MCP & Linear live', 'asset-acoustics', 'pb-dev-mcp')
     ];
   }
 
@@ -982,15 +1145,16 @@
     const nodes = getOrbitalNodeConfig();
     if (!nodes.some((n) => n.id === state.selectedHubApp)) state.selectedHubApp = nodes[0].id;
     const focusNode = nodes.find((n) => n.id === state.selectedHubApp) || nodes[0];
-    const focusAsset = visibleAssetsForCurrentUser().find((a) => a.id === focusNode.assetId) || visibleAssetsForCurrentUser()[0];
-    const focusDelivery = focusAsset?.deliveries?.find((d) => d.appId === focusNode.id) || focusAsset?.deliveries?.[0] || null;
-    const isFocusGmailNudge = focusNode.id === 'gmail' && focusAsset?.nudge;
+    const focusAsset = focusNode.assetId ? (visibleAssetsForCurrentUser().find((a) => a.id === focusNode.assetId) || null) : null;
+    const focusDelivery = focusAsset?.deliveries?.find((d) => d.appId === focusNode.id || (focusNode.id === 'cursor' && d.appId === 'linear')) || null;
+    const isGmailParticipant = Boolean(focusAsset?.participants?.some((pt) => pt.memberId === state.currentAccountId));
+    const isFocusGmailNudge = focusNode.id === 'gmail' && isGmailParticipant && Boolean(focusAsset?.nudge);
     const focusRoutes = (state.appRoutes && state.appRoutes[focusNode.id]) || [];
     const isFocusConnected = Boolean(focusNode.isConn);
     const activeRouteCount = focusNode.activeCnt;
 
     const coreX = 155;
-    const coreY = 182;
+    const coreY = 198;
     const APP_ARC_COLORS = {
       claude: { base: 'rgba(232, 139, 106, 0.42)', active: '#F29D7E', flow: '#FFD4C2', dot: '#E88B6A' },
       gmail: { base: 'rgba(90, 169, 255, 0.42)', active: '#60A5FA', flow: '#BFDBFE', dot: '#3B82F6' },
@@ -1105,26 +1269,38 @@
       `;
     } else if (!isFocusConnected) {
       const fConn = connectorById(focusNode.id);
+      const canAuthHere = canManageAppAuth(focusNode.id);
+      const statusReason = focusNode.hwBlocked
+        ? '纯声纹席位 · 需配发个人 R1 后开启本机直写'
+        : focusNode.isTeam && !isAdmin()
+          ? '团队共享管道 · 空间管理员已暂停'
+          : '未连接 · 已暂停向外分发';
       inspectorBody = `
         <div class="oi-head">
           <div style="display:flex;align-items:center;gap:8px;min-width:0;">
             ${renderToolMark(focusNode.id)}
             <div style="min-width:0;">
               <strong style="display:block;font-size:13px;color:#FFFFFF;">${esc(focusNode.name)}</strong>
-              <small style="font-size:10.5px;color:#FCD34D;">${state.lang === 'zh' ? '未连接 · 已暂停向外分发' : 'Not connected · Sync paused'}</small>
+              <small style="font-size:10.5px;color:#FCD34D;">${esc(statusReason)}</small>
             </div>
           </div>
           ${oiModeToggleHTML}
         </div>
         <div class="oi-payload-box">
-          <div class="oi-dest-title">${state.lang === 'zh' ? `授权连接后可解锁 ${focusRoutes.length} 项真实工作流：` : `Connect to unlock ${focusRoutes.length} workflows:`}</div>
+          <div class="oi-dest-title">${focusNode.hwBlocked
+            ? '配发个人 Rutta Bar R1 后可解锁本机 0ms 写入：'
+            : focusNode.isTeam && !isAdmin()
+              ? '该管道由空间管理员统一治理，重新开启后将恢复以下同步：'
+              : `授权连接后可解锁 ${focusRoutes.length} 项真实工作流：`}</div>
           ${focusRoutes.map((rt) => `<div class="oi-line is-amber"><strong>${esc(rt.feature || pick(rt.name))}</strong> · ${esc(pick(rt.capability || rt.samplePreview))}</div>`).join('')}
           <div style="font-size:11px;color:rgba(255,255,255,0.65);line-height:1.48;display:flex;align-items:center;gap:5px;">
             ${ICONS.shield}<span>${esc(fConn?.trustBrief || '最小权限安全授权')}</span>
           </div>
         </div>
         <div style="display:flex;flex-direction:column;gap:7px;margin-top:auto;">
-          <button type="button" class="oi-btn-glow oi-btn-amber" id="btn-hub-connect-focus" data-connect-app="${focusNode.id}">${state.lang === 'zh' ? `立即连接 ${focusNode.name}` : `Connect ${focusNode.name}`}</button>
+          ${canAuthHere
+            ? `<button type="button" class="oi-btn-glow oi-btn-amber" id="btn-hub-connect-focus" data-connect-app="${focusNode.id}">${focusNode.isTeam ? `接入团队 ${focusNode.name}` : `立即连接 ${focusNode.name}`}</button>`
+            : `<button type="button" class="oi-btn-ghost" disabled style="opacity:0.72;cursor:default;">${focusNode.hwBlocked ? '需管理员在设备池配发个人 R1 后启用' : '请联系空间管理员 Maya 开启该团队管道'}</button>`}
           <div style="display:flex;gap:7px;">
             <button type="button" class="oi-btn-ghost" style="flex:1;" data-live-demo="${focusNode.id}:">${state.lang === 'zh' ? '看真实界面演示' : 'Live Demo'}</button>
             <button type="button" class="oi-btn-ghost" style="flex:1;" data-go-apps="manual" data-cw-app="${focusNode.id}">${state.lang === 'zh' ? '去 App 页管理 →' : 'Manage →'}</button>
@@ -1177,13 +1353,28 @@
         </div>
       `;
     } else {
+      const fConn = connectorById(focusNode.id);
       inspectorBody = `
         <div class="oi-head">
-          <div style="display:flex;align-items:center;gap:8px;">${renderToolMark(focusNode.id)}<strong style="color:#FFFFFF;">${esc(focusNode.name)}</strong></div>
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            ${renderToolMark(focusNode.id)}
+            <div style="min-width:0;">
+              <strong style="display:block;font-size:13px;color:#FFFFFF;">${esc(focusNode.name)}</strong>
+              <small style="display:block;font-size:10.5px;color:#34D399;">● 已就绪 · 静默待命中</small>
+            </div>
+          </div>
           ${oiModeToggleHTML}
         </div>
         <div class="oi-payload-box">
-          <div class="oi-line">${state.lang === 'zh' ? '连上这个工具后，你的语音资产会自动整理成可用条目送进去。' : 'Connect this app to stream structured voice moments here.'}</div>
+          <div class="oi-dest-title">${esc(fConn?.target || focusNode.name)}</div>
+          <div class="oi-line">${esc(signedInMember().name)} 已启用 ${activeRouteCount} 项自动工作流，今日暂无新命中记录，下次聊到对应主题时将自动送达。</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.62);display:flex;align-items:center;gap:5px;margin-top:4px;">
+            ${ICONS.shield}<span>${esc(fConn?.trustBrief || '最小权限安全运行')}</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:7px;margin-top:auto;">
+          <button type="button" class="oi-btn-glow" style="flex:1;" data-live-demo="${focusNode.id}:">看真实界面演示</button>
+          <button type="button" class="oi-btn-ghost" data-oi-mode="routes">管理规则 →</button>
         </div>
       `;
     }
@@ -1191,10 +1382,9 @@
     const draft = state.compiledRuleDraft;
     const assistOpen = Boolean(state.assistExpanded || draft);
     const voiceDone = state.obVoiceState === 'done';
-    const connectedAppCount = getConnectedApps().length;
-    const poolCount = getUserAppPool().length;
+    const activeAppCount = getLiveOrbitalCount();
     const demoDone = Boolean(state.guideDemoWatched);
-    const showGuideStrip = !state.guideStripDismissed && !(voiceDone && connectedAppCount >= 1 && demoDone);
+    const showGuideStrip = !state.guideStripDismissed && !(voiceDone && activeAppCount >= 1 && demoDone);
 
     const guideStripHTML = showGuideStrip ? `
       <section class="guide-strip" id="new-user-guide-strip">
@@ -1209,9 +1399,9 @@
               <i>${demoDone ? '✓' : '2'}</i>
               <span>${demoDone ? '已看懂真实写入效果' : '看一次真实写入演示'}</span>
             </button>
-            <button type="button" class="gs-step-chip ${connectedAppCount >= 1 ? 'is-done' : ''}" id="gs-step-apps">
-              <i>${connectedAppCount >= 1 ? '✓' : '3'}</i>
-              <span>${connectedAppCount >= 1 ? `已连 ${connectedAppCount} 个常用 App` : '按需连接常用 App'}</span>
+            <button type="button" class="gs-step-chip ${activeAppCount >= 1 ? 'is-done' : ''}" id="gs-step-apps">
+              <i>${activeAppCount >= 1 ? '✓' : '3'}</i>
+              <span>${activeAppCount >= 1 ? `已启用 ${activeAppCount} 个常用 App` : '按需连接常用 App'}</span>
             </button>
           </div>
         </div>
@@ -1337,9 +1527,15 @@
             <div class="orbital-stage-col">
               <div class="os-topbar">
                 <div class="os-live-badge">
-                  <span class="led-dot ${isMuted ? 'is-muted' : 'is-ready'}"></span>
-                  <span>${isMuted ? (state.lang === 'zh' ? 'R1 已物理静音' : 'R1 Muted') : (state.lang === 'zh' ? '24h 静默分发中' : '24h Live Flow')}</span>
-                  <code>${state.lang === 'zh' ? `今日过滤 ${state.filteredNoiseToday} 段杂音` : `${state.filteredNoiseToday} noise dropped`}</code>
+                  <span class="led-dot ${!dev ? (signedInMember().visibility === 'pause30' ? 'is-off' : 'is-ready') : isMuted ? 'is-muted' : 'is-ready'}"></span>
+                  <span>${!dev
+                    ? (signedInMember().visibility === 'pause30' ? '声纹已暂停 30m' : '纯声纹席位 · 团队 R1 协作中')
+                    : isMuted
+                      ? 'R1 已物理静音'
+                      : state.deliveryPolicy === 'confirm-first'
+                        ? '团队确认后分发'
+                        : '24h 静默分发中'}</span>
+                  <code>${dev ? `今日过滤 ${state.filteredNoiseToday} 段杂音` : '由会议室与同事 R1 识别'}</code>
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;">
                   <button type="button" class="os-btn-pulse" id="btn-fire-pulse">${ICONS.bolt}<span>${state.lang === 'zh' ? '模拟分发' : 'Pulse'}</span></button>
@@ -1348,12 +1544,12 @@
               </div>
 
               <div class="orbital-canvas">
-                <svg class="orbital-svg" viewBox="0 0 660 364" preserveAspectRatio="none" aria-hidden="true">
-                  <circle cx="${coreX}" cy="${coreY}" r="74" fill="none" stroke="rgba(255,255,255,0.11)" stroke-width="1"/>
-                  <circle cx="${coreX}" cy="${coreY}" r="118" fill="none" stroke="rgba(255,255,255,0.065)" stroke-width="1" stroke-dasharray="2 5"/>
-                  <circle cx="${coreX}" cy="${coreY}" r="168" fill="none" stroke="rgba(255,255,255,0.045)" stroke-width="1"/>
-                  <path d="M 374 14 A 316 316 0 0 1 374 350" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1" stroke-dasharray="2 5"/>
-                  <path d="M 356 32 A 296 296 0 0 1 356 332" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+                <svg class="orbital-svg" viewBox="0 0 660 396" preserveAspectRatio="none" aria-hidden="true">
+                  <circle cx="${coreX}" cy="${coreY}" r="76" fill="none" stroke="rgba(255,255,255,0.11)" stroke-width="1"/>
+                  <circle cx="${coreX}" cy="${coreY}" r="122" fill="none" stroke="rgba(255,255,255,0.065)" stroke-width="1" stroke-dasharray="2 5"/>
+                  <circle cx="${coreX}" cy="${coreY}" r="174" fill="none" stroke="rgba(255,255,255,0.045)" stroke-width="1"/>
+                  <path d="M 374 16 A 326 326 0 0 1 374 380" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1" stroke-dasharray="2 5"/>
+                  <path d="M 356 34 A 304 304 0 0 1 356 362" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
                   ${svgBeams}
                 </svg>
 
@@ -1362,17 +1558,17 @@
                     <img src="${r1Img}" alt="Rutta Bar R1 Core">
                   </div>
                   <div class="r1-core-meta">
-                    <strong>${dev ? `${finishLabel(dev.finish)} R1` : 'Rutta R1'}</strong>
-                    <small>${isMuted ? 'MUTED' : '24H 在线'}</small>
+                    <strong>${dev ? `${finishLabel(dev.finish)} R1` : '共享 R1 网络'}</strong>
+                    <small>${!dev ? '纯声纹席位' : isMuted ? 'MUTED' : '24H 在线'}</small>
                   </div>
                 </div>
 
                 ${nodes.map((nd) => {
-                  const badgeTxt = !nd.isConn ? '· 未连接' : nd.activeCnt === 0 ? '· 已暂停' : `· ${nd.activeCnt}项`;
+                  const badgeTxt = nd.hwBlocked ? '· 需个人R1' : !nd.isConn ? (nd.isTeam && !isAdmin() ? '· 已暂停' : '· 未连接') : nd.activeCnt === 0 ? '· 已暂停' : `· ${nd.activeCnt}项`;
                   return `
                     <button type="button"
                       class="orbital-node ${nd.id === focusNode.id ? 'is-selected' : ''} ${nd.mode === 'pending' ? 'is-pending' : ''}"
-                      style="left:${(nd.x / 660 * 100).toFixed(2)}%;top:${(nd.y / 364 * 100).toFixed(2)}%;"
+                      style="left:${(nd.x / 660 * 100).toFixed(2)}%;top:${(nd.y / 396 * 100).toFixed(2)}%;"
                       data-hub-node="${nd.id}">
                       ${renderToolMark(nd.id, 'sm')}
                       <span class="on-text">
@@ -1425,9 +1621,9 @@
       const [appId, rtId] = sw.dataset.toggleRoute.split(':');
       const rt = (state.appRoutes[appId] || []).find((r) => r.id === rtId);
       if (!rt) return;
-      rt.enabled = !rt.enabled;
+      const enabledNow = toggleRoute(appId, rtId);
       renderAll();
-      showToast(`已${rt.enabled ? '开启' : '暂停'}「${rt.feature || pick(rt.name)}」`);
+      showToast(`已${enabledNow ? '开启' : '暂停'}「${rt.feature || pick(rt.name)}」`);
     }));
 
     $$('[data-route-target]', root).forEach((sel) => sel.addEventListener('change', () => {
@@ -1479,6 +1675,7 @@
     });
     $('#gs-dismiss', root)?.addEventListener('click', () => {
       state.guideStripDismissed = true;
+      saveStateToProfile();
       renderView();
     });
 
@@ -1552,6 +1749,7 @@
 
     $$('[data-hub-node]', root).forEach((btn) => btn.addEventListener('click', () => {
       state.selectedHubApp = btn.dataset.hubNode;
+      saveStateToProfile();
       renderView();
     }));
 
@@ -1596,13 +1794,14 @@
   }
 
   /* =====================================================================
-   * VIEW 2 (UNIFIED SINGLE-SURFACE PAGE!): App 与工作流 (v23)
-   * Zero top/bottom duplication — ONE set of App cards with in-card batch checkboxes,
-   * slim toolbar for Agent Auto-Connect & Claude/OpenClaw Pair Sheet, and per-card manual auth!
+   * VIEW 2 (UNIFIED 7-APP SINGLE-SURFACE STUDIO!): App 与工作流 (v28)
+   * All roles see the EXACT SAME 7 mainstream Apps!
+   * Clean distinction: 个人工具 (each member owns independently) vs 团队管道 (workspace-level, Admin-managed)
    * ===================================================================== */
   function renderAppsView(root) {
     const mainAppPool = getUserAppPool();
     const unconnectedIds = getUnconnectedApps();
+    const connectablePendingIds = getConnectablePendingApps();
     const connectedIds = getConnectedApps();
     const connectedCount = connectedIds.length;
     syncAgentSelection();
@@ -1614,8 +1813,9 @@
     const appShort = (id) => (id === 'gmail' ? 'Gmail & Calendar' : (connectorById(id)?.name || id));
 
     const visiblePool = mainAppPool.filter((id) => {
-      const isConn = Boolean(connectorById(id)?.connected);
-      if (filter === 'connected') return isConn;
+      const isConn = isAppConnected(id);
+      if (filter === 'personal') return !isTeamApp(id);
+      if (filter === 'team') return isTeamApp(id);
       if (filter === 'unconnected') return !isConn;
       return true;
     });
@@ -1642,22 +1842,64 @@
       </div>
     ` : '';
 
-    const gridInnerHTML = visiblePool.length ? visiblePool.map((aid) => {
+    const discoverTileHTML = filter === 'all' ? `
+      <article class="app-discover-card" id="card-discover-more">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="assist-orb" style="width:34px;height:34px;border-radius:10px;">${ICONS.radio}</span>
+          <div>
+            <strong style="display:block;font-size:14px;color:var(--ink);">接入更多自定义工具</strong>
+            <span style="font-size:11.5px;color:var(--label-3);">通过本机 MCP 或 Webhook 接入 n8n、Zapier、飞书或自建系统</span>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:4px;">
+          <button type="button" class="btn btn-default btn-sm" id="btn-card-open-subscribe">配置事件流订阅 →</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-card-open-pair">AI 指令配对</button>
+        </div>
+      </article>
+    ` : '';
+
+    const gridInnerHTML = visiblePool.length ? (visiblePool.map((aid) => {
       const c = connectorById(aid);
       const routes = (state.appRoutes && state.appRoutes[aid]) || [];
-      const isConn = Boolean(c.connected);
-      const isPicked = !isConn && selectedPending.includes(aid);
+      const isConn = isAppConnected(aid);
+      const isTeam = isTeamApp(aid);
+      const hwBlocked = isAppHardwareBlocked(aid);
+      const canAuth = canManageAppAuth(aid);
+      const isPicked = !isConn && canAuth && selectedPending.includes(aid);
       const isConnectingNow = !isConn && (state.agentConnectingIds || []).includes(aid);
       const highlightPending = state.pendingUnlockAppId === aid && !isConn;
       const justConnected = (state.justConnectedApps || []).includes(aid) && isConn;
       const displayName = appLabel(aid);
       const scopeTooltip = `允许：${(c.allowedScopes || []).join('；')} | 禁止：${(c.deniedScopes || []).join('；')}`;
 
+      let authActionHTML = '';
+      if (hwBlocked) {
+        authActionHTML = `<span class="asc-team-managed-pill is-paused" title="配发个人 Rutta Bar R1 后即可 0ms 本机直写 Apple Notes & Reminders">${ICONS.lock}<span>需配发个人 R1</span></span>`;
+      } else if (isTeam && !isAdmin()) {
+        authActionHTML = isConn
+          ? `<span class="asc-team-managed-pill" title="该团队管道由空间管理员统一授权接入，你可以在下方自主开关是否同步你的讨论">${ICONS.shield}<span>团队已接入</span></span>`
+          : `<span class="asc-team-managed-pill is-paused" title="空间管理员当前已暂停该团队通道，联系管理员 Maya 即可重新开启">${ICONS.lock}<span>管理员已暂停</span></span>`;
+      } else {
+        authActionHTML = `
+          <button type="button" class="asc-auth-btn ${isConn ? 'is-connected' : 'is-connect'}" data-manual-auth="${aid}" ${isRunning ? 'disabled' : ''}>
+            ${isConnectingNow ? '连接中…' : isConn ? (isTeam ? '断开团队' : '断开') : (isTeam ? '接入团队' : '连接 App')}
+          </button>
+        `;
+      }
+
+      const lockReason = isConnectingNow
+        ? 'Agent 正在自动完成最小权限授权并读取表结构…'
+        : hwBlocked
+          ? '需管理员配发个人 R1 后开启本机直写'
+          : isTeam && !isAdmin()
+            ? '空间管理员已暂停此团队通道，恢复后自动可用'
+            : `连接后即可启用以下 ${routes.length} 项工作流`;
+
       return `
         <article class="app-studio-card ${isConn ? '' : 'is-unconnected'} ${highlightPending ? 'is-highlighted' : ''} ${isConnectingNow ? 'is-agent-connecting' : ''} ${justConnected ? 'is-just-connected' : ''}" data-app-card="${aid}">
           <div class="asc-header">
             <div class="asc-id">
-              ${!isConn ? `
+              ${!isConn && canAuth ? `
                 <button type="button"
                   class="asc-pick-box ${isPicked ? 'is-checked' : ''}"
                   data-apps-agent-pick="${aid}"
@@ -1671,9 +1913,10 @@
               <div class="asc-meta">
                 <div class="asc-name-row">
                   <strong class="asc-name">${esc(displayName)}</strong>
+                  <span class="asc-scope-chip ${isTeam ? 'is-team' : ''}">${isTeam ? '团队管道' : '个人'}</span>
                   <span class="asc-status-dot ${isConn ? '' : 'is-off'}" style="${isConnectingNow ? 'color:var(--teal-hover);' : ''}">
                     <i style="${isConnectingNow ? 'background:var(--teal);' : ''}"></i>
-                    ${isConnectingNow ? 'Agent 连接中…' : isConn ? '已连接' : '未连接'}
+                    ${isConnectingNow ? 'Agent 连接中…' : isConn ? '已连接' : hwBlocked ? '未配硬件' : (isTeam && !isAdmin() ? '已暂停' : '未连接')}
                   </span>
                 </div>
                 <div class="asc-trust-sub" title="${esc(scopeTooltip)}">
@@ -1682,15 +1925,13 @@
                 </div>
               </div>
             </div>
-            <button type="button" class="asc-auth-btn ${isConn ? 'is-connected' : 'is-connect'}" data-manual-auth="${aid}" ${isRunning ? 'disabled' : ''}>
-              ${isConnectingNow ? '连接中…' : isConn ? '断开' : '连接 App'}
-            </button>
+            ${authActionHTML}
           </div>
 
           ${!isConn ? `
             <div class="asc-lock-banner">
-              <span>${ICONS.lock}<span>${isConnectingNow ? 'Agent 正在自动完成最小权限授权并读取表结构…' : `连接后即可启用以下 ${routes.length} 项工作流`}</span></span>
-              <span style="font-size:11px;opacity:0.8;">可先点击「演示」预览效果</span>
+              <span>${ICONS.lock}<span>${esc(lockReason)}</span></span>
+              <span style="font-size:11px;opacity:0.8;white-space:nowrap;flex-shrink:0;">可先点击「演示」预览效果</span>
             </div>
           ` : ''}
 
@@ -1710,18 +1951,18 @@
                   </button>
                   ${isConn
                     ? `<button type="button" class="switch" style="transform:scale(0.86);" data-apps-toggle-rt="${aid}:${rt.id}" role="switch" aria-checked="${rt.enabled}" aria-label="${esc(rt.feature || pick(rt.name))}"></button>`
-                    : `<span class="asc-locked-indicator" title="请先连接 ${esc(displayName)}">${ICONS.lock}</span>`}
+                    : `<span class="asc-locked-indicator" title="${esc(lockReason)}">${ICONS.lock}</span>`}
                 </div>
               </div>
             `).join('')}
           </div>
         </article>
       `;
-    }).join('') : `
+    }).join('') + discoverTileHTML) : `
       <div class="studio-empty-state">
         <span class="agent-done-icon">${ICONS.check}</span>
         <strong style="font-size:14px;color:var(--ink);">全部 ${mainAppPool.length} 个常用 App 已连接就绪</strong>
-        <p style="font-size:12px;color:var(--label-3);max-width:360px;">当前没有待连接的 App，你可以切回「全部」管理每个 App 的内置工作流或断开重连。</p>
+        <p style="font-size:12px;color:var(--label-3);max-width:360px;">当前没有待连接的 App，你可以切回「全部」管理每个 App 的内置工作流。</p>
         <button type="button" class="btn btn-default btn-sm" id="btn-reset-apps-filter">查看全部 App (${mainAppPool.length})</button>
       </div>
     `;
@@ -1730,7 +1971,7 @@
       <header class="pane-bar">
         <div class="pb-title">
           <span>${esc(t('navApps'))}</span>
-          <span class="pb-meta">${state.lang === 'zh' ? `已连 ${connectedCount}/${mainAppPool.length} 个常用工具 · 开启下方开关即自动干活，点「演示」先看效果` : `${connectedCount}/${mainAppPool.length} apps connected · Toggle workflows or click Demo`}</span>
+          <span class="pb-meta">${state.lang === 'zh' ? `已连 ${connectedCount}/${mainAppPool.length} 个常用工具 · 个人工具各自独立授权，团队管道由空间管理员统一接入` : `${connectedCount}/${mainAppPool.length} apps connected · Personal & Team scopes cleanly separated`}</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
           <button type="button" class="btn btn-ghost btn-sm" id="btn-open-dev-subscribe">${ICONS.radio}<span>${state.lang === 'zh' ? '事件流订阅' : 'Webhooks & MCP'}</span></button>
@@ -1740,11 +1981,12 @@
 
       <div class="scroll-y">
         <div class="page-wrap" style="gap:13px;">
-          <!-- SINGLE SLIM UNIFIED COMMAND BAR (ALL 3 CONNECT WAYS, ZERO DUPLICATE CARDS!) -->
+          <!-- SINGLE SLIM UNIFIED COMMAND BAR (PERSONAL vs TEAM SCOPE FILTERS!) -->
           <div class="studio-toolbar" id="studio-toolbar">
             <div class="apple-seg" role="tablist">
               <button type="button" class="apple-seg-btn ${filter === 'all' ? 'is-active' : ''}" data-apps-filter="all">全部 ${mainAppPool.length}</button>
-              <button type="button" class="apple-seg-btn ${filter === 'connected' ? 'is-active' : ''}" data-apps-filter="connected">已连接 ${connectedCount}</button>
+              <button type="button" class="apple-seg-btn ${filter === 'personal' ? 'is-active' : ''}" data-apps-filter="personal">个人工具 ${PERSONAL_APP_IDS.length}</button>
+              <button type="button" class="apple-seg-btn ${filter === 'team' ? 'is-active' : ''}" data-apps-filter="team">团队管道 ${TEAM_APP_IDS.length}</button>
               <button type="button" class="apple-seg-btn ${filter === 'unconnected' ? 'is-active' : ''}" data-apps-filter="unconnected">未连接 ${unconnectedIds.length}</button>
             </div>
 
@@ -1753,7 +1995,7 @@
                 ${ICONS.terminal}<span>Claude / OpenClaw 配对</span>
               </button>
 
-              ${unconnectedIds.length > 0 ? `
+              ${connectablePendingIds.length > 0 ? `
                 <label class="studio-rpa-pill" title="遇无开放 API 的封闭软件时，允许 Rutta Agent 使用辅助点击代配（类 Computer Use，绝不读取密码）">
                   <button type="button" class="switch" style="transform:scale(0.76);" id="sw-apps-rpa" role="switch" aria-checked="${state.agentAllowRpa}"></button>
                   <span>辅助点击</span>
@@ -1762,7 +2004,7 @@
                   ${ICONS.bolt}<span>${esc(agentBtnText)}</span>
                 </button>
               ` : `
-                <span class="studio-all-ready-pill">${ICONS.check}<span>全部 ${mainAppPool.length} 个已连接</span></span>
+                <span class="studio-all-ready-pill">${ICONS.check}<span>${unconnectedIds.length === 0 ? `全部 ${mainAppPool.length} 个已连接` : '可连工具已全部就绪'}</span></span>
               `}
             </div>
           </div>
@@ -1779,7 +2021,9 @@
     wireHardwareCapsule(root);
 
     $('#btn-open-dev-subscribe', root)?.addEventListener('click', () => openConnectWizard('subscribe'));
+    $('#btn-card-open-subscribe', root)?.addEventListener('click', () => openConnectWizard('subscribe'));
     $('#btn-open-prompt-pair', root)?.addEventListener('click', () => openPromptPairModal());
+    $('#btn-card-open-pair', root)?.addEventListener('click', () => openPromptPairModal());
     $$('[data-apps-filter]', root).forEach((b) => b.addEventListener('click', () => {
       state.appsFilter = b.dataset.appsFilter;
       renderView();
@@ -1842,12 +2086,11 @@
       }, 950);
     });
 
-    // Way 3: Direct Individual App Connect / Disconnect
+    // Way 3: Direct Individual App Connect / Disconnect (respecting Personal vs Admin Team permissions!)
     $$('[data-manual-auth]', root).forEach((b) => b.addEventListener('click', () => {
       const id = b.dataset.manualAuth;
-      const c = connectorById(id);
-      if (!c) return;
-      const nextState = !c.connected;
+      if (!canManageAppAuth(id)) return;
+      const nextState = !isAppConnected(id);
       setAppConnected(id, nextState, { silentBanner: true });
       if (nextState) {
         state.justConnectedApps = [id];
@@ -1857,15 +2100,16 @@
         }, 2600);
       }
       renderAll();
-      showToast(nextState ? `${appLabel(id)} 已连接，内置工作流已解锁` : `已断开 ${appLabel(id)}，工作流已锁定`);
+      const teamPrefix = isTeamApp(id) ? '团队共享管道 ' : '';
+      showToast(nextState ? `${teamPrefix}${appLabel(id)} 已连接，内置工作流已解锁` : `已断开 ${teamPrefix}${appLabel(id)}，工作流已锁定`);
     }));
     $$('[data-apps-toggle-rt]', root).forEach((sw) => sw.addEventListener('click', () => {
       const [aid, rtId] = sw.dataset.appsToggleRt.split(':');
       const rt = (state.appRoutes[aid] || []).find((r) => r.id === rtId);
       if (!rt) return;
-      rt.enabled = !rt.enabled;
+      const enabledNow = toggleRoute(aid, rtId);
       renderAll();
-      showToast(`已${rt.enabled ? '开启' : '暂停'}「${rt.feature || pick(rt.name)}」`);
+      showToast(`已${enabledNow ? '开启' : '暂停'}「${rt.feature || pick(rt.name)}」`);
     }));
     $$('[data-wf-demo]', root).forEach((b) => b.addEventListener('click', () => {
       const [aid, rtId] = b.dataset.wfDemo.split(':');
@@ -2047,18 +2291,28 @@
 
       const destCount = asset.deliveries.length;
       if (asset.nudge) {
-        rightColHTML = `
-          <div class="nudge-card" id="contextual-nudge-card">
-            <div class="nc-kicker">${ICONS.spark} ${esc(pick(asset.nudge.kicker))}</div>
-            <div class="nc-title">${esc(pick(asset.nudge.title))}</div>
-            <div class="nc-desc">${esc(pick(asset.nudge.desc))}</div>
-            <div class="nc-safety">${ICONS.lock} ${state.lang === 'zh' ? '仅保存至 Gmail 草稿箱与日历预占，绝不替你自动发送邮件' : 'Drafts only — never sends emails automatically'}</div>
-            <div style="display:flex;align-items:center;gap:8px;margin-top:2px;">
-              <button type="button" class="btn btn-primary btn-sm" id="btn-activate-nudge">${esc(pick(asset.nudge.cta))}</button>
-              <button type="button" class="btn btn-default btn-sm" id="btn-jump-hub">${state.lang === 'zh' ? '回分发中枢看光弧' : 'Back to Hub'}</button>
+        if (canEdit) {
+          rightColHTML = `
+            <div class="nudge-card" id="contextual-nudge-card">
+              <div class="nc-kicker">${ICONS.spark} ${esc(pick(asset.nudge.kicker))}</div>
+              <div class="nc-title">${esc(pick(asset.nudge.title))}</div>
+              <div class="nc-desc">${esc(pick(asset.nudge.desc))}</div>
+              <div class="nc-safety">${ICONS.lock} ${state.lang === 'zh' ? '仅保存至 Gmail 草稿箱与日历预占，绝不替你自动发送邮件' : 'Drafts only — never sends emails automatically'}</div>
+              <div style="display:flex;align-items:center;gap:8px;margin-top:2px;">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-activate-nudge">${esc(pick(asset.nudge.cta))}</button>
+                <button type="button" class="btn btn-default btn-sm" id="btn-jump-hub">${state.lang === 'zh' ? '回分发中枢看光弧' : 'Back to Hub'}</button>
+              </div>
             </div>
-          </div>
-        `;
+          `;
+        } else {
+          rightColHTML = `
+            <div class="private-shield-card">
+              <span class="tag tag-neutral">${ICONS.lock} 个人跟进草稿 · 仅当事人可见</span>
+              <strong style="font-size:14px;color:var(--ink);">该条口头邮件承诺由当事人（Leo Park）本人个人邮箱处理</strong>
+              <p style="font-size:12px;color:var(--label-2);line-height:1.6;">你当前登录为 ${esc(me.name)}（未参与本场 11:15 桌边对话），不会误推送到你的个人 Gmail 草稿箱。</p>
+            </div>
+          `;
+        }
       } else if (asset.visibility === 'private' && destCount === 0) {
         rightColHTML = `
           <div class="private-shield-card">
@@ -2070,34 +2324,47 @@
         `;
       } else {
         const resolvePoolId = (appId) => (appId === 'gcal' ? 'gmail' : appId === 'linear' ? 'cursor' : appId);
-        const anyConnected = asset.deliveries.some((d) => Boolean(connectorById(resolvePoolId(d.appId))?.connected));
+        const isDeliveryActive = (d) => {
+          const pid = resolvePoolId(d.appId);
+          return isAppConnected(pid) && getActiveRouteCount(pid) > 0;
+        };
+        const anyConnected = asset.deliveries.some(isDeliveryActive);
         rightColHTML = `
           <div style="display:flex;align-items:center;justify-content:space-between;padding:0 2px;">
             <strong style="font-size:12.5px;color:var(--ink);">${anyConnected
               ? (state.lang === 'zh' ? '该时刻已自动送达的外部 App' : 'Where This Moment Landed')
-              : (state.lang === 'zh' ? '当前仅存本机 · 连接以下 App 即可自动送达' : 'Local Only · Connect Apps Below to Auto-Sync')}</strong>
+              : (state.lang === 'zh' ? '当前仅存本机 · 开启以下同步即可自动送达' : 'Local Only · Enable Apps Below to Auto-Sync')}</strong>
             <button type="button" class="btn btn-ghost btn-sm" id="btn-jump-hub">${state.lang === 'zh' ? '回圆弧中枢 →' : 'Live Flow Hub →'}</button>
           </div>
           ${asset.deliveries.map((d) => {
             const poolId = resolvePoolId(d.appId);
-            const isConn = Boolean(connectorById(poolId)?.connected);
+            const isConn = isAppConnected(poolId);
+            const isActive = isDeliveryActive(d);
+            const canAuth = canManageAppAuth(poolId);
+            const isTeam = isTeamApp(poolId);
+            const statusText = !isConn
+              ? (isTeam && !isAdmin() ? '管理员已暂停团队管道' : '未连接 · 仅存本机')
+              : '个人同步已暂停 · 仅存本机';
+            const canReenable = isConn || canAuth;
             return `
-            <article class="dest-card is-${esc(d.appId)}" style="${isConn ? '' : 'border:1px dashed rgba(245,158,11,0.42);background:#FFFDF7;'}">
+            <article class="dest-card is-${esc(d.appId)}" style="${isActive ? '' : 'border:1px dashed rgba(245,158,11,0.42);background:#FFFDF7;'}">
               <div class="dc-head">
                 <div class="dc-app-id">${renderToolMark(d.appId)}<div class="dc-app-meta"><strong>${esc(d.appName)}</strong><small>${esc(d.destTitle)}</small></div></div>
-                ${isConn
+                ${isActive
                   ? `<span class="tag tag-green">✓ ${esc(pick(d.badge))}</span>`
-                  : `<span class="tag tag-amber">未连接 · 仅存本机</span>`}
+                  : `<span class="tag tag-amber">${esc(statusText)}</span>`}
               </div>
-              <div class="dc-body" style="${isConn ? '' : 'opacity:0.84;'}">
+              <div class="dc-body" style="${isActive ? '' : 'opacity:0.84;'}">
                 <div class="dc-lines">${d.bodyLines.map((ln) => `<div class="dc-line">${esc(pick(ln))}</div>`).join('')}</div>
                 ${d.promptHint ? `<div class="dest-prompt-pill">${esc(pick(d.promptHint))}</div>` : ''}
               </div>
               <div class="dc-foot">
-                <span style="font-size:11px;color:var(--label-3);font-family:var(--mono);">${isConn ? 'via Rutta R1' : '连接后自动写入以上内容'}</span>
-                ${isConn
+                <span style="font-size:11px;color:var(--label-3);font-family:var(--mono);">${isActive ? 'via Rutta R1' : (canReenable ? '开启后自动写入以上内容' : '需管理员开启团队管道或配发 R1')}</span>
+                ${isActive
                   ? `<button type="button" class="btn btn-default btn-sm" data-open-ext="${esc(d.appName)}" data-ext-dest="${esc(d.destTitle)}">${esc(pick(d.ctaLabel))}</button>`
-                  : `<button type="button" class="btn btn-primary btn-sm" data-timeline-connect="${esc(poolId)}">连接 ${esc(d.appName)} 并同步 →</button>`}
+                  : canReenable
+                    ? `<button type="button" class="btn btn-primary btn-sm" data-timeline-connect="${esc(poolId)}">${isConn ? `恢复同步到 ${esc(d.appName)} →` : `连接 ${esc(d.appName)} 并同步 →`}</button>`
+                    : `<span class="tag tag-neutral">${ICONS.lock} 仅只读预览</span>`}
               </div>
             </article>
           `;
@@ -2121,7 +2388,7 @@
           <section class="timeline-24h-deck">
             <div class="tl24-head">
               <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-                <span class="os-live-badge"><span class="led-dot is-ready"></span><span>${state.lang === 'zh' ? 'R1 已持续静默在线 24h' : 'R1 Quietly Online 24h'}</span><code>${state.filteredNoiseToday} NOISE FILTERED</code></span>
+                <span class="os-live-badge"><span class="led-dot ${myDevice() ? 'is-ready' : (me.visibility === 'pause30' ? 'is-off' : 'is-ready')}"></span><span>${myDevice() ? (state.lang === 'zh' ? 'R1 已持续静默在线 24h' : 'R1 Quietly Online 24h') : '纯声纹席位 · 由团队与会议室 R1 识别'}</span><code>${myDevice() ? `${state.filteredNoiseToday} NOISE FILTERED` : 'SHARED R1 NETWORK'}</code></span>
                 <span style="font-size:11.5px;color:rgba(255,255,255,0.62);">${state.lang === 'zh' ? '点击时间轴上任意光点，回溯原声底账与外发卡片' : 'Click any glowing capture along the 24h ribbon to inspect'}</span>
               </div>
               <div class="apple-seg" style="background:rgba(255,255,255,0.10);">
@@ -2499,12 +2766,12 @@
 
     $$('[data-hw-photo]', root).forEach((b) => b.addEventListener('click', () => { state.hwPhotoMode = b.dataset.hwPhoto; renderView(); }));
     $$('[data-r1-state]', root).forEach((b) => b.addEventListener('click', () => { if (dev) setDevicePhysicalState(dev, b.dataset.r1State); }));
-    $('#sw-usb-mic', root)?.addEventListener('click', () => { state.usbCallMicMode = !state.usbCallMicMode; renderView(); });
-    $$('[data-r1-nc]', root).forEach((b) => b.addEventListener('click', () => { state.noiseCancel = b.dataset.r1Nc; renderView(); }));
+    $('#sw-usb-mic', root)?.addEventListener('click', () => { state.usbCallMicMode = !state.usbCallMicMode; saveStateToProfile(); renderView(); });
+    $$('[data-r1-nc]', root).forEach((b) => b.addEventListener('click', () => { state.noiseCancel = b.dataset.r1Nc; saveStateToProfile(); renderView(); }));
     $('#sw-lid', root)?.addEventListener('click', () => { if (dev) { dev.lidStandby = !dev.lidStandby; renderView(); } });
     $('#btn-fw-check', root)?.addEventListener('click', () => showToast(state.lang === 'zh' ? 'Rutta Bar R1 固件 v1.4.2 已是最新' : 'Firmware v1.4.2 up to date'));
     $$('[data-my-vis]', root).forEach((b) => b.addEventListener('click', () => { me.visibility = b.dataset.myVis; renderAll(); }));
-    $$('[data-cache-opt]', root).forEach((b) => b.addEventListener('click', () => { state.localAudioCache = b.dataset.cacheOpt; renderView(); showToast(retentionLabel()); }));
+    $$('[data-cache-opt]', root).forEach((b) => b.addEventListener('click', () => { state.localAudioCache = b.dataset.cacheOpt; saveStateToProfile(); renderView(); showToast(retentionLabel()); }));
     $('#btn-recalibrate-self', root)?.addEventListener('click', () => openEnrollModal(me.id));
   }
 
@@ -2539,12 +2806,14 @@
     const focusBar = chartData[safeIdx];
     const maxVal = Math.max(...chartData.map((d) => d.total), 12);
 
+    // STRICT PRIVACY: Admin Overview ONLY counts Workspace Shared Pipelines — NEVER personal Claude/Gmail/Apple Notes!
+    const ws = state.workspaceConnectors || { notion: true, hubspot: true, slack: true };
+    const activeTeamPipes = TEAM_APP_IDS.filter((id) => Boolean(ws[id])).length;
     const destFlows = [
-      { name: 'Claude / ChatGPT', pct: 92, val: isWeek ? '22 次' : '84 次', color: '#D97757' },
-      { name: 'Notion', pct: 80, val: isWeek ? '18 次' : '71 次', color: '#111214' },
-      { name: 'Slack', pct: 68, val: isWeek ? '14 次' : '54 次', color: '#4A154B' },
-      { name: 'HubSpot', pct: 46, val: isWeek ? '6 次' : '25 次', color: '#FF7A59' },
-      { name: 'Linear / Asana', pct: 34, val: isWeek ? '4 次' : '18 次', color: '#5E6AD2' }
+      { id: 'notion', name: 'Notion 团队库', pct: ws.notion ? 90 : 12, val: ws.notion ? (isWeek ? '26 次' : '98 次') : '已暂停', color: ws.notion ? '#1D1D1F' : '#AEAEB2' },
+      { id: 'slack', name: 'Slack 公开频道', pct: ws.slack ? 72 : 12, val: ws.slack ? (isWeek ? '19 次' : '74 次') : '已暂停', color: ws.slack ? '#34C759' : '#AEAEB2' },
+      { id: 'hubspot', name: 'HubSpot 商机 CRM', pct: ws.hubspot ? 48 : 12, val: ws.hubspot ? (isWeek ? '12 次' : '46 次') : '已暂停', color: ws.hubspot ? '#FF7A59' : '#AEAEB2' },
+      { id: 'linear', name: 'Linear 团队迭代', pct: 32, val: isWeek ? '7 次' : '34 次', color: '#5E5CE6' }
     ];
 
     root.innerHTML = `
@@ -2579,9 +2848,9 @@
             </div>
             <div class="pf-arrow">→</div>
             <div class="pf-stage is-teal">
-              <span class="pf-step-k">03 · SILENT APP DELIVERY</span>
-              <div class="pf-val">${isWeek ? 64 : 252} <span style="font-size:13px;font-weight:540;color:var(--teal-hover);">${state.lang === 'zh' ? '次丝滑送达' : 'deliveries'}</span></div>
-              <div class="pf-sub">${state.lang === 'zh' ? '直接流入团队日常在用的 Claude · Notion · Slack · HubSpot · Linear' : 'Delivered directly into Claude, Notion, Slack, HubSpot & Linear'}</div>
+              <span class="pf-step-k">03 · TEAM SHARED PIPELINES</span>
+              <div class="pf-val">${activeTeamPipes} / ${TEAM_APP_IDS.length} <span style="font-size:13px;font-weight:540;color:var(--teal-hover);">条团队管道运行中</span></div>
+              <div class="pf-sub">${state.lang === 'zh' ? '仅治理团队共享 Notion · HubSpot · Slack（成员个人 Claude / Gmail / Apple Notes 严格不可见）' : 'Shared team pipelines only — personal apps remain strictly private'}</div>
             </div>
           </section>
 
@@ -2589,8 +2858,8 @@
             <div class="ov-panel">
               <div class="ov-panel-head">
                 <div>
-                  <h3>${state.lang === 'zh' ? '团队工作流投递趋势与终点分布' : 'Team Pipeline Volume & Destination Mix'}</h3>
-                  <p>${state.lang === 'zh' ? '仅统计进入团队共享管道的投递事件（不含个人私密配方）' : 'Aggregated team pipeline events only (personal playbooks excluded)'}</p>
+                  <h3>${state.lang === 'zh' ? '团队共享管道投递分布' : 'Team Pipeline Volume & Destination Mix'}</h3>
+                  <p>${state.lang === 'zh' ? '仅统计团队共享空间管道（个人 Claude / Gmail / Apple Notes 严格隔离，绝不采集）' : 'Shared workspace pipelines only — personal apps excluded by design'}</p>
                 </div>
               </div>
 
@@ -2983,21 +3252,41 @@
         dev.name = { zh: `公共会议室 · ${finishLabel(dev.finish)} R1`, en: `Shared Room · ${finishLabel(dev.finish)} R1` };
         showToast(state.lang === 'zh' ? '已设为公共会议室共享设备' : 'Set as shared room unit');
       }
+      syncConnectorsAndRoutesForActiveUser();
       renderAll();
     });
   }
 
   /* =====================================================================
-   * VIEW 7: 团队规则与隐私 (ADMIN TEAM PLAYBOOK GOVERNANCE & LOCKED PILLS)
+   * VIEW 7: 团队规则与隐私 (ADMIN TEAM PIPELINE GOVERNANCE — 100% TWO-WAY SYNCED!)
    * ===================================================================== */
   function renderGovernanceView(root) {
-    const teamPbs = state.playbooks.filter((p) => p.scope === 'team');
+    const teamPipeDefs = [
+      {
+        appId: 'notion',
+        title: 'Notion · 团队待办 / 排期表 / 决策 Wiki',
+        desc: '办公室多台 R1 讨论拍板或改期后，自动去重更新团队 Notion 排期库与决策页（不触碰任何成员个人私密页）。',
+        enabled: Boolean(state.workspaceConnectors.notion)
+      },
+      {
+        appId: 'hubspot',
+        title: 'HubSpot · 商机复盘备注与下一步推进',
+        desc: '挂断客户 Zoom 后桌边 3 分钟真实复盘，自动关联对应商机写入 Notes 与 Next Step（锁定合同金额不改动）。',
+        enabled: Boolean(state.workspaceConnectors.hubspot)
+      },
+      {
+        appId: 'slack',
+        title: 'Slack · #product 与 #deals 频道精简播报',
+        desc: '办公室口头变动自动同步至指定公开频道告知远程同事，严禁读取私聊 DM，绝不 @channel 打扰全员。',
+        enabled: Boolean(state.workspaceConnectors.slack)
+      }
+    ];
 
     root.innerHTML = `
       <header class="pane-bar">
         <div class="pb-title">
           <span>${esc(t('navGovernance'))}</span>
-          <span class="pb-meta">${state.lang === 'zh' ? '管理团队默认推荐配方与不可关闭的底层隐私护栏' : 'Manage team default Playbooks & hardware-locked privacy guardrails'}</span>
+          <span class="pb-meta">${state.lang === 'zh' ? '统一启停团队共享管道与流转保护节奏 · 实时同步至全员控制台' : 'Manage workspace shared pipelines & locked privacy guardrails'}</span>
         </div>
         ${renderHardwareCapsuleHTML()}
       </header>
@@ -3005,30 +3294,33 @@
       <div class="scroll-y">
         <div class="page-wrap">
           <div class="two-col-section">
-            <!-- Left Column: Team Recommended Playbooks & Personal Sovereignty Wall -->
+            <!-- Left Column: Real Workspace Shared Pipelines (Directly Bound to workspaceConnectors!) -->
             <div style="display:flex;flex-direction:column;gap:14px;">
               <div class="apple-section-label">
-                <span>${state.lang === 'zh' ? '团队默认推荐配方（新成员加入自动同步）' : 'Team Default Recommended Playbooks'}</span>
+                <span>${state.lang === 'zh' ? '团队共享管道开关（暂停后全员同步暂停）' : 'Workspace Shared Pipeline Controls'}</span>
               </div>
 
               <div class="setting-group">
-                ${teamPbs.map((pb) => `
+                ${teamPipeDefs.map((tp) => `
                   <div class="setting-row">
                     <div class="sr-left">
-                      <div style="display:flex;gap:4px;margin-top:2px;">${pb.apps.slice(0, 2).map((aid) => renderToolMark(aid, true)).join('')}</div>
+                      <div style="margin-top:2px;">${renderToolMark(tp.appId, 'md')}</div>
                       <div style="min-width:0;">
-                        <div class="sr-title"><span>${esc(pick(pb.title))}</span></div>
-                        <div class="sr-desc">${esc(pick(pb.action))}</div>
+                        <div class="sr-title">
+                          <span>${esc(tp.title)}</span>
+                          <span class="tag ${tp.enabled ? 'tag-green' : 'tag-amber'}" style="height:19px;font-size:10px;">${tp.enabled ? '全员已开启' : '已暂停'}</span>
+                        </div>
+                        <div class="sr-desc">${esc(tp.desc)}</div>
                       </div>
                     </div>
-                    <button type="button" class="switch" data-gov-pb="${pb.id}" role="switch" aria-checked="${pb.enabled}"></button>
+                    <button type="button" class="switch" data-gov-pipe="${tp.appId}" role="switch" aria-checked="${tp.enabled}"></button>
                   </div>
                 `).join('')}
               </div>
 
               <div class="early-perk-box">
-                <strong>${ICONS.lock} ${state.lang === 'zh' ? '个人私密配方主权边界（管理员不可见）' : 'Personal Playbook Sovereignty'}</strong>
-                <span>${state.lang === 'zh' ? '成员自主启用的个人私密配方（如个人 Claude 记忆、Gmail 草稿兜底、Apple Notes / Reminders 随口分拣盒）完全归成员个人掌控，空间管理员无法查看开关状态或任何内容。' : 'Personal Playbooks (personal Claude, Gmail Drafts, Apple Notes) are controlled solely by each member and invisible to Admins.'}</span>
+                <strong>${ICONS.lock} ${state.lang === 'zh' ? '个人工具主权边界（管理员不可见、不可控）' : 'Personal App Sovereignty'}</strong>
+                <span>${state.lang === 'zh' ? '成员各自授权的个人工具（Claude、Gmail & 日历、Apple Notes & Reminders、Cursor & Linear）完全归成员个人独立掌控，空间管理员既看不到连接状态，也无法查看任何内容或统计数据。' : 'Personal apps (Claude, Gmail, Apple Notes, Cursor) are owned strictly by each member and invisible to Admins.'}</span>
               </div>
 
               <div class="apple-section-label" style="margin-top:2px;">
@@ -3084,18 +3376,19 @@
 
     wireHardwareCapsule(root);
 
-    $$('[data-gov-pb]', root).forEach((sw) => sw.addEventListener('click', () => {
-      const pb = state.playbooks.find((p) => p.id === sw.dataset.govPb);
-      if (!pb) return;
-      pb.enabled = !pb.enabled;
+    $$('[data-gov-pipe]', root).forEach((sw) => sw.addEventListener('click', () => {
+      const appId = sw.dataset.govPipe;
+      const next = !Boolean(state.workspaceConnectors[appId]);
+      setAppConnected(appId, next, { forceWorkspace: true, silentBanner: true });
       renderAll();
-      showToast(state.lang === 'zh' ? `团队配方「${pick(pb.title)}」已${pb.enabled ? '启用' : '暂停'}` : `Team Playbook updated`);
+      const label = connectorById(appId)?.name || appId;
+      showToast(next ? `已全员开启团队管道「${label}」，分发中枢与成员页已实时同步` : `已全员暂停团队管道「${label}」，分发中枢与成员页已实时暂停`);
     }));
 
     $$('[data-del-policy]', root).forEach((b) => b.addEventListener('click', () => {
       state.deliveryPolicy = b.dataset.delPolicy;
-      renderView();
-      showToast(state.lang === 'zh' ? '已更新团队流转保护模式' : 'Delivery policy updated');
+      renderAll();
+      showToast(state.deliveryPolicy === 'confirm-first' ? '已切为「弹窗确认后再流转」，成员端顶部状态已同步更新' : '已切为「24h 静默流转 + 5 分钟撤回」');
     }));
   }
 
@@ -3786,15 +4079,25 @@
       </div>
     `;
 
+    const canAuthPreview = canManageAppAuth(appId);
+    const hwBlockedPreview = isAppHardwareBlocked(appId);
     $('#pbp-actions').innerHTML = `
-      <div style="display:flex;align-items:center;gap:6px;margin-right:auto;font-size:12px;color:${isConn ? '#15803D' : '#B45309'};">
+      <div style="display:flex;align-items:center;gap:6px;margin-right:auto;font-size:12px;color:${isConn ? '#1B7F37' : '#B25E00'};">
         ${isConn ? ICONS.shield : ICONS.lock}
-        <span>${isConn ? `${esc(displayName)} 已连接 · ${esc(conn?.trustBrief || '最小权限安全运行')}` : `需先连接 ${esc(displayName)}，连好后自动解锁全部工作流`}</span>
+        <span>${isConn
+          ? `${esc(displayName)} 已连接 · ${esc(conn?.trustBrief || '最小权限安全运行')}`
+          : hwBlockedPreview
+            ? '纯声纹席位：管理员配发个人 R1 后即可开启本机直写'
+            : isTeamApp(appId) && !isAdmin()
+              ? '该团队管道已由空间管理员暂停'
+              : `需先连接 ${esc(displayName)}，连好后自动解锁全部工作流`}</span>
       </div>
       ${relatedAsset ? `<button type="button" class="btn btn-default" id="btn-pbp-real-record">查看 24h 时间轴原声 →</button>` : ''}
       ${isConn
         ? `<button type="button" class="btn btn-primary" id="btn-pbp-toggle-enable">${route?.enabled ? '已完成预览' : '立即开启此工作流'}</button>`
-        : `<button type="button" class="btn btn-primary" id="btn-pbp-connect-unlock">连接 ${esc(appId === 'gmail' ? 'Gmail & 日历' : displayName)} 并启用</button>`}
+        : canAuthPreview
+          ? `<button type="button" class="btn btn-primary" id="btn-pbp-connect-unlock">连接 ${esc(appId === 'gmail' ? 'Gmail & 日历' : displayName)} 并启用</button>`
+          : `<button type="button" class="btn btn-default" id="btn-pbp-toggle-enable">关闭预览</button>`}
     `;
 
     $('#btn-pbp-real-record')?.addEventListener('click', () => {
@@ -3811,8 +4114,8 @@
     });
 
     $('#btn-pbp-toggle-enable')?.addEventListener('click', () => {
-      if (route && !route.enabled) {
-        route.enabled = true;
+      if (isConn && route && !route.enabled) {
+        toggleRoute(appId, route.id);
         renderAll();
         showToast(`已开启「${route.feature || pick(route.name)}」`);
       } else if (state.activeTab === 'hub') {
@@ -3851,10 +4154,13 @@
     if (overlay) overlay.hidden = true;
 
     if (mode === 'skip') {
-      const pool = getUserAppPool();
-      const showcaseOn = pool.filter((id) => id !== 'gmail');
-      pool.forEach((id) => setAppConnected(id, showcaseOn.includes(id), { silentBanner: true }));
-      state.selectedHubApp = 'claude';
+      const defaults = window.createInitialRuttaState().userProfiles[state.currentAccountId];
+      if (defaults) {
+        state.userProfiles[state.currentAccountId] = JSON.parse(JSON.stringify(defaults));
+        state.userProfiles[state.currentAccountId].obVoiceState = state.obVoiceState;
+        state.userProfiles[state.currentAccountId].guideDemoWatched = state.guideDemoWatched;
+      }
+      hydrateProfileToState();
       state.activeTab = 'hub';
       renderAll();
       return;
@@ -3863,6 +4169,7 @@
     if (mode === 'local-only') {
       const pool = getUserAppPool();
       pool.forEach((id) => setAppConnected(id, false, { silentBanner: true }));
+      saveStateToProfile();
       state.activeTab = 'assets';
       state.timelineDay = 'today';
       renderAll();
@@ -3872,9 +4179,11 @@
       return;
     }
 
-    const connected = getConnectedApps();
-    if (connected.length > 0 && !connected.includes(state.selectedHubApp)) {
-      state.selectedHubApp = connected[0];
+    saveStateToProfile();
+    const activeNodes = getUserAppPool().filter((id) => getActiveRouteCount(id) > 0);
+    if (activeNodes.length > 0 && !activeNodes.includes(state.selectedHubApp)) {
+      state.selectedHubApp = activeNodes[0];
+      saveStateToProfile();
     }
     state.activeTab = 'hub';
     renderAll();
@@ -3897,11 +4206,8 @@
     const step = state.onboardingStep || 1;
     const pool = getUserAppPool();
 
-    // Keep obSelectedApps valid for current account pool (Leo uses apple; Maya/Chloe use cursor)
-    if (!Array.isArray(state.obSelectedApps)) state.obSelectedApps = ['claude', 'notion', 'gmail'];
-    state.obSelectedApps = state.obSelectedApps
-      .map((id) => (id === 'apple' && !pool.includes('apple') ? 'cursor' : id === 'cursor' && !pool.includes('cursor') ? 'apple' : id))
-      .filter((id, idx, arr) => pool.includes(id) && arr.indexOf(id) === idx);
+    if (!Array.isArray(state.obSelectedApps)) state.obSelectedApps = ['claude', 'notion', 'gmail', 'apple'];
+    state.obSelectedApps = state.obSelectedApps.filter((id, idx, arr) => pool.includes(id) && !isAppHardwareBlocked(id) && arr.indexOf(id) === idx);
 
     const stepPill = $('#ob-step-pill');
     if (stepPill) stepPill.textContent = `第 ${step} / 3 步`;
@@ -4217,13 +4523,18 @@
       <div class="ob-app-grid">
         ${pool.map((aid) => {
           const info = appCopy[aid] || { name: connectorById(aid)?.name || aid, desc: '自动同步工作重点' };
-          const on = picked.includes(aid);
+          const hwBlocked = isAppHardwareBlocked(aid);
+          const isTeam = isTeamApp(aid);
+          const on = !hwBlocked && picked.includes(aid);
           return `
-            <button type="button" class="ob-app-tile ${on ? 'is-selected' : ''}" data-ob-app="${aid}" ${state.obConnecting ? 'disabled' : ''}>
+            <button type="button" class="ob-app-tile ${on ? 'is-selected' : ''}" data-ob-app="${aid}" ${state.obConnecting || hwBlocked ? 'disabled' : ''} style="${hwBlocked ? 'opacity:0.58;cursor:not-allowed;' : ''}">
               ${renderToolMark(aid, 'lg')}
               <div style="min-width:0;flex:1;">
-                <strong>${esc(info.name)}</strong>
-                <small>${esc(info.desc)}</small>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <strong>${esc(info.name)}</strong>
+                  <span class="asc-scope-chip ${isTeam ? 'is-team' : ''}">${isTeam ? '团队' : '个人'}</span>
+                </div>
+                <small>${esc(hwBlocked ? '纯声纹席位：配发个人 R1 后即可 0ms 本机直写' : info.desc)}</small>
               </div>
               <span class="ob-check-circle">${ICONS.check}</span>
             </button>
@@ -4292,7 +4603,7 @@
     if (!modal || modal.hidden) return;
     const bodyEl = $('#pp-body');
     const actEl = $('#pp-actions');
-    const unconnectedIds = getUnconnectedApps();
+    const unconnectedIds = getConnectablePendingApps();
     const hostName = state.promptHost === 'openclaw' ? 'OpenClaw' : state.promptHost === 'cursor' ? 'Cursor' : 'Claude';
     const pendingNames = unconnectedIds.map((id) => (id === 'gmail' ? 'Gmail Drafts & Calendar' : connectorById(id).name));
     const pendingClause = pendingNames.length
@@ -4353,7 +4664,7 @@
       setTimeout(() => {
         state.promptHandshakeState = 'paired';
         const hostId = state.promptHost === 'cursor' && getUserAppPool().includes('cursor') ? 'cursor' : 'claude';
-        const toConnect = state.promptIncludeRoutes ? [...new Set([hostId, ...getUnconnectedApps()])] : [hostId];
+        const toConnect = state.promptIncludeRoutes ? [...new Set([hostId, ...getConnectablePendingApps()])] : [hostId];
         const newlyConnected = toConnect.filter((id) => !connectorById(id)?.connected);
         toConnect.forEach((id) => setAppConnected(id, true, { silentBanner: true }));
         state.justConnectedApps = [...newlyConnected];
@@ -4727,7 +5038,14 @@
     $('#mbp-pullback-5m')?.addEventListener('click', pullbackRecent5mToPrivate);
     $('#mbp-toggle-mute')?.addEventListener('click', () => {
       const dev = myDevice();
-      if (dev) setDevicePhysicalState(dev, dev.state === 'muted' ? 'online' : 'muted');
+      if (dev) {
+        setDevicePhysicalState(dev, dev.state === 'muted' ? 'online' : 'muted');
+      } else {
+        const me = signedInMember();
+        me.visibility = me.visibility === 'pause30' ? 'team' : 'pause30';
+        renderAll();
+        showToast(me.visibility === 'pause30' ? '已暂停你的声纹识别 30 分钟' : '已恢复团队 R1 声纹识别');
+      }
     });
 
     // V25 First-Plug Onboarding Skip & Replay
@@ -4784,6 +5102,7 @@
       stopPlayback();
       state = window.createInitialRuttaState();
       state.onboardingOpen = false;
+      hydrateProfileToState();
       $('#director-drawer').hidden = true;
       $('#floating-card').hidden = true;
       renderAll();
@@ -4889,6 +5208,7 @@
     });
   }
 
+  hydrateProfileToState();
   initListeners();
   renderAll();
   renderOnboarding();
