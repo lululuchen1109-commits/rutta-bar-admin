@@ -152,11 +152,12 @@ window.createInitialRuttaState = function () {
     connectingAppId: null,
     timelineDay: 'today', // 'today' | 'week'
 
-    // V20: Unified App & Workflow Studio mode ('manual' default shows all Apps + nested workflows; 'agent' & 'prompt' expand batch/OpenClaw connectors cleanly!)
+    // V22: Single-Source-of-Truth App & Workflow Studio state (agentSelectedApps ONLY tracks currently unconnected apps!)
     appsConnectWay: 'manual',
     pendingUnlockAppId: null,
+    justConnectedApps: [],
     connectWizardMode: 'subscribe',
-    agentSelectedApps: ['claude', 'gmail', 'notion', 'hubspot', 'apple'],
+    agentSelectedApps: ['gmail'],
     agentAllowRpa: false,
     agentRunState: 'idle', // 'idle' | 'running' | 'done'
     agentStepLog: [],

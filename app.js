@@ -140,6 +140,72 @@
   function isAdmin() { return Boolean(signedInMember()?.isAdmin); }
   function myDevice() { const m = signedInMember(); return m?.deviceId ? deviceById(m.deviceId) : null; }
 
+  /* ---------- V22 Single-Source-of-Truth App Pool & Connection State ---------- */
+  function getUserAppPool() {
+    return state.currentAccountId === 'leo'
+      ? ['claude', 'gmail', 'notion', 'hubspot', 'slack', 'apple']
+      : ['claude', 'gmail', 'notion', 'hubspot', 'slack', 'cursor'];
+  }
+
+  function getUnconnectedApps() {
+    return getUserAppPool().filter((id) => !connectorById(id)?.connected);
+  }
+
+  function getConnectedApps() {
+    return getUserAppPool().filter((id) => Boolean(connectorById(id)?.connected));
+  }
+
+  function getActiveRouteCount(appId) {
+    if (!connectorById(appId)?.connected) return 0;
+    return ((state.appRoutes && state.appRoutes[appId]) || []).filter((r) => r.enabled).length;
+  }
+
+  function getLiveOrbitalCount() {
+    return getUserAppPool().filter((id) => getActiveRouteCount(id) > 0).length;
+  }
+
+  function syncAgentSelection() {
+    const pending = getUnconnectedApps();
+    state.agentSelectedApps = (state.agentSelectedApps || []).filter((id) => pending.includes(id));
+  }
+
+  function setAppConnected(appId, connected, opts = {}) {
+    const c = connectorById(appId);
+    if (!c) return;
+    c.connected = Boolean(connected);
+    if (appId === 'gmail') {
+      const gc = connectorById('gcal');
+      if (gc) gc.connected = Boolean(connected);
+    } else if (appId === 'cursor') {
+      const ln = connectorById('linear');
+      if (ln) ln.connected = Boolean(connected);
+    }
+
+    (state.appRoutes[appId] || []).forEach((rt) => { rt.enabled = Boolean(connected); });
+    state.playbooks.forEach((pb) => {
+      if (pb.apps[0] === appId) pb.enabled = Boolean(connected);
+    });
+
+    if (connected) {
+      if (state.pendingUnlockAppId === appId) state.pendingUnlockAppId = null;
+      if (appId === 'gmail') {
+        const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
+        if (gmAsset && gmAsset.nudge) {
+          activateGmailNudgeForAsset(gmAsset, { silentBanner: Boolean(opts.silentBanner), skipRender: true });
+        }
+      }
+      syncAgentSelection();
+    } else {
+      state.agentStepLog = [];
+      state.agentRunState = 'idle';
+      state.justConnectedApps = (state.justConnectedApps || []).filter((x) => x !== appId);
+      syncAgentSelection();
+      if (getUserAppPool().includes(appId) && !state.agentSelectedApps.includes(appId)) {
+        state.agentSelectedApps.push(appId);
+      }
+    }
+  }
+
   function finishLabel(f) {
     if (!f || f === 'none') return t('finishNone');
     return { silver: t('finishSilver'), sky: t('finishSky'), starlight: t('finishStarlight'), midnight: t('finishMidnight') }[f] || f;
@@ -307,7 +373,7 @@
     });
   }
 
-  function activateGmailNudgeForAsset(asset) {
+  function activateGmailNudgeForAsset(asset, opts = {}) {
     const pb = state.playbooks.find((p) => p.id === 'pb-gmail');
     if (pb) {
       pb.enabled = true;
@@ -319,6 +385,7 @@
     if (gm) gm.connected = true;
     if (gc) gc.connected = true;
     (state.appRoutes?.gmail || []).forEach((rt) => { rt.enabled = true; });
+    syncAgentSelection();
 
     asset.nudge = null;
     asset.deliveries = [
@@ -359,18 +426,20 @@
     appendAuditLog(
       asset,
       state.currentAccountId,
-      '响应事后轻推，一键启用「嘴上一说，邮箱与日历兜底」配方 → 已在 Gmail 草稿箱与 Google Calendar 生成草稿',
-      'Enabled Gmail Draft & Calendar Playbook from contextual nudge → created drafts'
+      '连接 Gmail & Google Calendar 并启用草稿工作流 → 已在 Drafts 生成报价草稿并预占周二日程',
+      'Connected Gmail & Calendar → created quote draft & held Tuesday slot'
     );
 
-    renderAll();
-    showAmbientBanner({
-      kicker: state.lang === 'zh' ? 'Rutta R1 · 配方已生效' : 'Rutta R1 · Playbook Active',
-      title: state.lang === 'zh' ? 'Gmail 草稿与周二日程已备好' : 'Gmail Draft & Tuesday Calendar Hold Ready',
-      desc: state.lang === 'zh' ? '已按你 45 秒口头原话在 Gmail 草稿箱拟好报价邮件（绝不自动发送），下次口头承诺将自动无感完成。' : 'Drafted in Gmail using your exact verbal quote (never auto-sends).',
-      primaryLabel: state.lang === 'zh' ? '去 Gmail 查看 ↗' : 'Open Gmail ↗',
-      onPrimary: () => showToast(state.lang === 'zh' ? '已唤起本地 Gmail 草稿箱：To sarah@acme-design.io' : 'Opened Gmail Drafts')
-    });
+    if (!opts.skipRender) renderAll();
+    if (!opts.silentBanner) {
+      showAmbientBanner({
+        kicker: state.lang === 'zh' ? 'Rutta R1 · 工作流已生效' : 'Rutta R1 · Workflow Active',
+        title: state.lang === 'zh' ? 'Gmail 草稿与周二日程已备好' : 'Gmail Draft & Tuesday Calendar Hold Ready',
+        desc: state.lang === 'zh' ? '已按你 45 秒口头原话在 Gmail 草稿箱拟好报价邮件（绝不自动发送），下次口头承诺将自动无感完成。' : 'Drafted in Gmail using your exact verbal quote (never auto-sends).',
+        primaryLabel: state.lang === 'zh' ? '去 Gmail 查看 ↗' : 'Open Gmail ↗',
+        onPrimary: () => showToast(state.lang === 'zh' ? '已唤起本地 Gmail 草稿箱：To sarah@acme-design.io' : 'Opened Gmail Drafts')
+      });
+    }
   }
 
   function switchAccount(accountId, preferredTab = null) {
@@ -389,9 +458,10 @@
     } else if (!m?.isAdmin && ['overview', 'members', 'devices', 'governance'].includes(state.activeTab)) {
       state.activeTab = 'hub';
     }
-    if (accountId !== 'leo' && state.selectedHubApp === 'apple') {
+    if (!getUserAppPool().includes(state.selectedHubApp)) {
       state.selectedHubApp = 'claude';
     }
+    syncAgentSelection();
 
     const vis = visibleAssetsForCurrentUser();
     if (!vis.some((a) => a.id === state.selectedAssetId)) {
@@ -574,11 +644,13 @@
       ? (state.lang === 'zh' ? r1StateMeta(dev.state).shortZh : r1StateMeta(dev.state).shortEn)
       : (me.visibility === 'self' ? selfVisShort(me) : (state.lang === 'zh' ? '声纹' : 'Voice'));
 
-    // V18 Spacious 4-Item Personal Nav: Live Flow Hub (Default), Connect & Rules, 24h Timeline, My R1
-    const pendingAppsCount = state.connectors.filter((c) => !c.connected && ['gmail', 'notion', 'claude', 'hubspot', 'slack', 'apple'].includes(c.id)).length;
+    // V22 Single-Source-of-Truth Sidebar Counts (strictly derived from getUserAppPool() — zero mismatch or '10' jump!)
+    const appPool = getUserAppPool();
+    const pendingAppsCount = getUnconnectedApps().length;
+    const liveHubCount = getLiveOrbitalCount();
     const workItems = [
-      { id: 'hub', icon: ICONS.spark, label: t('navHub'), count: `${activePlaybooks}/${state.playbooks.length}`, unread: nudgeCount > 0 },
-      { id: 'apps', icon: ICONS.playbooks, label: t('navApps'), count: pendingAppsCount ? (state.lang === 'zh' ? `${pendingAppsCount} 待连` : `${pendingAppsCount} new`) : `${state.connectors.filter((c) => c.connected).length}`, unread: pendingAppsCount > 0 },
+      { id: 'hub', icon: ICONS.spark, label: t('navHub'), count: `${liveHubCount}/${appPool.length}`, unread: pendingAppsCount > 0 },
+      { id: 'apps', icon: ICONS.playbooks, label: t('navApps'), count: pendingAppsCount > 0 ? (state.lang === 'zh' ? `${pendingAppsCount} 待连` : `${pendingAppsCount} new`) : `${appPool.length}/${appPool.length}`, unread: pendingAppsCount > 0 },
       { id: 'assets', icon: ICONS.assets, label: t('navAssets'), count: visAssets.length },
       { id: 'my-r1', icon: ICONS.r1, label: t('navMyR1'), count: r1StatusShort }
     ];
@@ -721,87 +793,45 @@
    * ===================================================================== */
   function getOrbitalNodeConfig() {
     const isLeo = state.currentAccountId === 'leo';
-    const pbClaude = state.playbooks.find((p) => p.id === 'pb-claude');
-    const pbGmail = state.playbooks.find((p) => p.id === 'pb-gmail');
-    const pbNotion = state.playbooks.find((p) => p.id === 'pb-notion-team');
-    const pbHubspot = state.playbooks.find((p) => p.id === 'pb-hubspot');
-    const pbApple = state.playbooks.find((p) => p.id === 'pb-apple-solo');
-    const pbDev = state.playbooks.find((p) => p.id === 'pb-dev-mcp');
-
     const gmailAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
-    const gmailLive = Boolean(pbGmail?.enabled && (!gmailAsset || !gmailAsset.nudge));
+    const makeNode = (id, name, x, y, liveZh, liveEn, assetId, playbookId, isPrivate = false) => {
+      const conn = connectorById(id);
+      const isConn = Boolean(conn?.connected);
+      const activeCnt = getActiveRouteCount(id);
+      const isGmailNudgePending = id === 'gmail' && (!isConn || Boolean(gmailAsset?.nudge));
+      let mode = 'pending';
+      let statusZh = '未连接 · 点此授权';
+      let statusEn = 'Not connected';
+      if (!isConn) {
+        mode = 'pending';
+        statusZh = id === 'gmail' && gmailAsset?.nudge ? '未连接 · 命中报价' : '未连接 · 点此授权';
+        statusEn = id === 'gmail' && gmailAsset?.nudge ? 'Pending · 1 quote match' : 'Not connected';
+      } else if (activeCnt === 0) {
+        mode = 'pending';
+        statusZh = '已连接 · 工作流已暂停';
+        statusEn = 'Connected · Paused';
+      } else if (isGmailNudgePending) {
+        mode = 'pending';
+        statusZh = '即将分发 · 命中报价';
+        statusEn = 'Pending · 1 quote match';
+      } else {
+        mode = isPrivate ? 'private' : 'active';
+        statusZh = liveZh;
+        statusEn = liveEn;
+      }
+      return { id, name, x, y, isConn, activeCnt, mode, statusZh, statusEn, assetId, playbookId };
+    };
 
     // Exact grand circular arc centered at (116, 182), radius R=316 inside viewBox 660x364
     return [
-      {
-        id: 'claude',
-        name: 'Claude',
-        x: 400, y: 46,
-        mode: pbClaude?.enabled ? 'active' : 'pending',
-        statusZh: pbClaude?.enabled ? '14:32 记忆已注入' : '待开启同步',
-        statusEn: pbClaude?.enabled ? '14:32 Memory live' : 'Ready to sync',
-        assetId: 'asset-claude-pos',
-        playbookId: 'pb-claude'
-      },
-      {
-        id: 'gmail',
-        name: state.lang === 'zh' ? 'Gmail & 日历' : 'Gmail & Cal',
-        x: 422, y: 100,
-        mode: gmailLive ? 'active' : 'pending',
-        statusZh: gmailLive ? '草稿与日程已就绪' : '即将分发 · 命中报价',
-        statusEn: gmailLive ? 'Draft & hold ready' : 'Pending · 1 quote match',
-        assetId: 'asset-gmail-nudge',
-        playbookId: 'pb-gmail'
-      },
-      {
-        id: 'notion',
-        name: 'Notion',
-        x: 432, y: 155,
-        mode: pbNotion?.enabled ? 'active' : 'pending',
-        statusZh: pbNotion?.enabled ? '已同步排期与待办' : '待开启同步',
-        statusEn: pbNotion?.enabled ? 'Roadmap & tasks live' : 'Paused',
-        assetId: 'asset-notion-shift',
-        playbookId: 'pb-notion-team'
-      },
-      {
-        id: 'hubspot',
-        name: 'HubSpot',
-        x: 432, y: 210,
-        mode: pbHubspot?.enabled ? 'active' : 'pending',
-        statusZh: pbHubspot?.enabled ? '15:08 桌边真话回写' : '待开启同步',
-        statusEn: pbHubspot?.enabled ? '15:08 Post-Zoom note' : 'Paused',
-        assetId: 'asset-hubspot-debrief',
-        playbookId: 'pb-hubspot'
-      },
-      {
-        id: 'slack',
-        name: 'Slack',
-        x: 422, y: 264,
-        mode: pbNotion?.enabled ? 'active' : 'pending',
-        statusZh: pbNotion?.enabled ? '远程队友已播报' : '待开启同步',
-        statusEn: pbNotion?.enabled ? 'Remote team synced' : 'Paused',
-        assetId: 'asset-notion-shift',
-        playbookId: 'pb-notion-team'
-      },
-      isLeo ? {
-        id: 'apple',
-        name: 'Apple Notes',
-        x: 400, y: 318,
-        mode: pbApple?.enabled ? 'private' : 'pending',
-        statusZh: '本机私密 · 0ms 直连',
-        statusEn: 'Private · 0ms local',
-        assetId: 'asset-private-solo',
-        playbookId: 'pb-apple-solo'
-      } : {
-        id: 'cursor',
-        name: 'Cursor / MCP',
-        x: 400, y: 318,
-        mode: pbDev?.enabled ? 'active' : 'pending',
-        statusZh: 'Local MCP 上下文就绪',
-        statusEn: 'Local MCP ready',
-        assetId: 'asset-acoustics',
-        playbookId: 'pb-dev-mcp'
-      }
+      makeNode('claude', 'Claude', 400, 46, '14:32 记忆已注入', '14:32 Memory live', 'asset-claude-pos', 'pb-claude'),
+      makeNode('gmail', state.lang === 'zh' ? 'Gmail & 日历' : 'Gmail & Cal', 422, 100, '草稿与日程已就绪', 'Draft & hold ready', 'asset-gmail-nudge', 'pb-gmail'),
+      makeNode('notion', 'Notion', 432, 155, '已同步排期与待办', 'Roadmap & tasks live', 'asset-notion-shift', 'pb-notion-team'),
+      makeNode('hubspot', 'HubSpot', 432, 210, '15:08 桌边真话回写', '15:08 Post-Zoom note', 'asset-hubspot-debrief', 'pb-hubspot'),
+      makeNode('slack', 'Slack', 422, 264, '远程队友已播报', 'Remote team synced', 'asset-notion-shift', 'pb-notion-team'),
+      isLeo
+        ? makeNode('apple', 'Apple Notes', 400, 318, '本机私密 · 0ms 直连', 'Private · 0ms local', 'asset-private-solo', 'pb-apple-solo', true)
+        : makeNode('cursor', 'Cursor / MCP', 400, 318, 'Local MCP 上下文就绪', 'Local MCP ready', 'asset-acoustics', 'pb-dev-mcp')
     ];
   }
 
@@ -951,7 +981,8 @@
     const focusDelivery = focusAsset?.deliveries?.find((d) => d.appId === focusNode.id) || focusAsset?.deliveries?.[0] || null;
     const isFocusGmailNudge = focusNode.id === 'gmail' && focusAsset?.nudge;
     const focusRoutes = (state.appRoutes && state.appRoutes[focusNode.id]) || [];
-    const activeRouteCount = focusRoutes.filter((r) => r.enabled).length;
+    const isFocusConnected = Boolean(focusNode.isConn);
+    const activeRouteCount = focusNode.activeCnt;
 
     const coreX = 155;
     const coreY = 182;
@@ -1057,6 +1088,53 @@
           </div>
         </div>
       `;
+    } else if (!isFocusConnected) {
+      const fConn = connectorById(focusNode.id);
+      inspectorBody = `
+        <div class="oi-head">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            ${renderToolMark(focusNode.id)}
+            <div style="min-width:0;">
+              <strong style="display:block;font-size:13px;color:#FFFFFF;">${esc(focusNode.name)}</strong>
+              <small style="font-size:10.5px;color:#FCD34D;">${state.lang === 'zh' ? '未连接 · 已暂停向外分发' : 'Not connected · Sync paused'}</small>
+            </div>
+          </div>
+          ${oiModeToggleHTML}
+        </div>
+        <div class="oi-payload-box">
+          <div class="oi-dest-title">${state.lang === 'zh' ? `授权连接后可解锁 ${focusRoutes.length} 项真实工作流：` : `Connect to unlock ${focusRoutes.length} workflows:`}</div>
+          ${focusRoutes.map((rt) => `<div class="oi-line" style="border-left-color:#F59E0B;"><strong>${esc(rt.feature || pick(rt.name))}</strong> · ${esc(pick(rt.capability || rt.samplePreview))}</div>`).join('')}
+          <div style="font-size:11px;color:rgba(255,255,255,0.65);line-height:1.48;display:flex;align-items:center;gap:5px;">
+            ${ICONS.shield}<span>${esc(fConn?.trustBrief || '最小权限安全授权')}</span>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:7px;margin-top:auto;">
+          <button type="button" class="oi-btn-glow oi-btn-amber" id="btn-hub-connect-focus" data-connect-app="${focusNode.id}">${state.lang === 'zh' ? `立即连接 ${focusNode.name}` : `Connect ${focusNode.name}`}</button>
+          <div style="display:flex;gap:7px;">
+            <button type="button" class="oi-btn-ghost" style="flex:1;" data-live-demo="${focusNode.id}:">${state.lang === 'zh' ? '看真实界面演示' : 'Live Demo'}</button>
+            <button type="button" class="oi-btn-ghost" style="flex:1;" data-go-apps="manual" data-cw-app="${focusNode.id}">${state.lang === 'zh' ? '去 App 页管理 →' : 'Manage →'}</button>
+          </div>
+        </div>
+      `;
+    } else if (activeRouteCount === 0) {
+      inspectorBody = `
+        <div class="oi-head">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            ${renderToolMark(focusNode.id)}
+            <div style="min-width:0;">
+              <strong style="display:block;font-size:13px;color:#FFFFFF;">${esc(focusNode.name)}</strong>
+              <small style="font-size:10.5px;color:#FCD34D;">${state.lang === 'zh' ? '已连接 · 下方工作流已全部暂停' : 'Connected · All workflows paused'}</small>
+            </div>
+          </div>
+          ${oiModeToggleHTML}
+        </div>
+        <div class="oi-payload-box">
+          <div class="oi-line" style="border-left-color:#94A3B8;">${state.lang === 'zh' ? `${focusNode.name} 已保持授权连接，但所有内置工作流均处于关闭状态，当前不会自动写入新内容。` : 'Connected, but all built-in workflows are paused.'}</div>
+        </div>
+        <div style="display:flex;gap:7px;margin-top:auto;">
+          <button type="button" class="oi-btn-glow" style="flex:1;" data-oi-mode="routes">${state.lang === 'zh' ? '开启内置工作流 →' : 'Enable Workflows →'}</button>
+        </div>
+      `;
     } else if (focusDelivery) {
       inspectorBody = `
         <div class="oi-head">
@@ -1148,15 +1226,15 @@
                 </div>
 
                 ${nodes.map((nd) => {
-                  const rCount = ((state.appRoutes && state.appRoutes[nd.id]) || []).filter((r) => r.enabled).length;
+                  const badgeTxt = !nd.isConn ? '· 未连接' : nd.activeCnt === 0 ? '· 已暂停' : `· ${nd.activeCnt}项`;
                   return `
                     <button type="button"
                       class="orbital-node ${nd.id === focusNode.id ? 'is-selected' : ''} ${nd.mode === 'pending' ? 'is-pending' : ''}"
                       style="left:${(nd.x / 660 * 100).toFixed(2)}%;top:${(nd.y / 364 * 100).toFixed(2)}%;"
                       data-hub-node="${nd.id}">
-                      ${renderToolMark(nd.id, true)}
+                      ${renderToolMark(nd.id, 'sm')}
                       <span class="on-text">
-                        <strong>${esc(nd.name)} <span style="font-family:var(--mono);font-size:9.5px;font-weight:500;opacity:0.65;">· ${rCount}条</span></strong>
+                        <strong>${esc(nd.name)} <span style="font-family:var(--mono);font-size:9.5px;font-weight:500;opacity:0.68;">${badgeTxt}</span></strong>
                         <small class="${nd.mode === 'pending' ? 'is-pending' : nd.mode === 'active' ? 'is-live' : ''}">${esc(state.lang === 'zh' ? nd.statusZh : nd.statusEn)}</small>
                       </span>
                     </button>
@@ -1249,15 +1327,26 @@
 
     wireHardwareCapsule(root);
 
-    const goApps = (way = 'agent', appId = null) => {
-      state.appsConnectWay = way;
+    const goApps = (way = null, appId = null) => {
+      const targetWay = way || (getUnconnectedApps().length > 0 ? 'agent' : 'manual');
+      state.appsConnectWay = targetWay;
       if (appId) state.manualExpandedApp = appId;
       state.activeTab = 'apps';
       renderAll();
     };
-    $('#btn-go-connect-apps', root)?.addEventListener('click', () => goApps('agent'));
-    $('#btn-stage-add-app', root)?.addEventListener('click', () => goApps('agent'));
+    $('#btn-go-connect-apps', root)?.addEventListener('click', () => goApps());
+    $('#btn-stage-add-app', root)?.addEventListener('click', () => goApps());
     $$('[data-go-apps]', root).forEach((b) => b.addEventListener('click', () => goApps(b.dataset.goApps, b.dataset.cwApp || null)));
+
+    $('#btn-hub-connect-focus', root)?.addEventListener('click', (e) => {
+      const aid = e.currentTarget.dataset.connectApp;
+      if (!aid) return;
+      setAppConnected(aid, true, { silentBanner: true });
+      state.liveFlowPulse = true;
+      renderAll();
+      showToast(`已连接 ${connectorById(aid)?.name || aid}，光弧与内置工作流已同步开启`);
+      setTimeout(() => { state.liveFlowPulse = false; if (state.activeTab === 'hub') renderView(); }, 2000);
+    });
 
     $$('[data-oi-mode]', root).forEach((b) => b.addEventListener('click', () => {
       state.hubInspectorMode = b.dataset.oiMode;
@@ -1269,8 +1358,8 @@
       const rt = (state.appRoutes[appId] || []).find((r) => r.id === rtId);
       if (!rt) return;
       rt.enabled = !rt.enabled;
-      renderView();
-      showToast(`已${rt.enabled ? '开启' : '暂停'}「${pick(rt.name)}」`);
+      renderAll();
+      showToast(`已${rt.enabled ? '开启' : '暂停'}「${rt.feature || pick(rt.name)}」`);
     }));
 
     $$('[data-route-target]', root).forEach((sel) => sel.addEventListener('change', () => {
@@ -1310,7 +1399,7 @@
       state.appsConnectWay = 'manual';
       state.activeTab = 'apps';
       renderAll();
-      showToast(`先在「我的 App 与工作流」连上 ${d.appName}，连好后该规则自动生效`);
+      showToast(`先在「App 与工作流」连接 ${d.appName}，连好后即可启用此规则`);
     });
     $$('[data-live-demo]', root).forEach((b) => b.addEventListener('click', () => {
       const [aid, rtId] = b.dataset.liveDemo.split(':');
@@ -1325,18 +1414,18 @@
         enabled: true,
         op: d.op,
         opCls: d.opCls,
+        feature: d.appId === 'notion' ? 'Database · VoC' : pick(d.name),
+        scopeTag: d.target.replace(/\s*\(DB\)|\s*\(Page\)/g, ''),
         name: d.name,
+        capability: { zh: d.previewTitle, en: d.previewTitle },
         trigger: d.trigger,
         target: d.target,
         targetOpts: d.targetOpts,
         fields: d.fields,
         samplePreview: { zh: d.previewTitle, en: d.previewTitle }
       });
-      const conn = connectorById(d.appId);
-      if (conn) conn.connected = true;
-      if (d.appId === 'gmail') {
-        const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
-        if (gmAsset && gmAsset.nudge) activateGmailNudgeForAsset(gmAsset);
+      if (!connectorById(d.appId)?.connected) {
+        setAppConnected(d.appId, true, { silentBanner: true });
       }
       state.selectedHubApp = d.appId;
       state.hubInspectorMode = 'routes';
@@ -1346,8 +1435,8 @@
       renderAll();
       showAmbientBanner({
         kicker: 'Rutta R1 · 新规则已生效',
-        title: `已帮你开启「${pick(d.name)}」`,
-        desc: `以后聊到相关内容，R1 会 24h 自动整理好送进 ${d.appName}（${d.target}），无需再来操作。`,
+        title: `已开启「${pick(d.name)}」`,
+        desc: `以后聊到相关内容，R1 会 24h 自动整理好写入 ${d.appName}（${d.target}），无需再来操作。`,
         primaryLabel: '好的',
         onPrimary: () => {}
       });
@@ -1400,79 +1489,127 @@
   }
 
   /* =====================================================================
-   * VIEW 2 (DEDICATED SPACIOUS PAGE!): 连接与配方 — ALL 3 WAYS TO CONNECT + PLAYBOOKS
+   * VIEW 2 (DEDICATED SPACIOUS PAGE!): App 与工作流 — SINGLE SOURCE OF TRUTH (v22)
    * ===================================================================== */
   function renderAppsView(root) {
     const way = state.appsConnectWay || 'manual';
-    const isLeo = state.currentAccountId === 'leo';
-    const mainAppPool = isLeo ? ['claude', 'gmail', 'notion', 'hubspot', 'slack', 'apple'] : ['claude', 'gmail', 'notion', 'hubspot', 'slack', 'cursor'];
-    const connectedCount = mainAppPool.filter((id) => connectorById(id)?.connected).length;
+    const mainAppPool = getUserAppPool();
+    const unconnectedIds = getUnconnectedApps();
+    const connectedIds = getConnectedApps();
+    const connectedCount = connectedIds.length;
+    syncAgentSelection();
+    const selectedPending = state.agentSelectedApps;
+
+    const appLabel = (id) => (id === 'gmail' ? 'Gmail & Google Calendar' : (connectorById(id)?.name || id));
 
     let stageHTML = '';
     if (way === 'agent') {
-      stageHTML = `
-        <section class="way-stage-card" id="way-stage-agent">
-          <div class="way-stage-head">
-            <div>
-              <h3>勾选常用 App，由 Rutta Agent 批量连接并同步表结构</h3>
-              <p>本机软件自动注入 Local MCP / IPC；云端 App 依次拉起官方 OAuth 授权，不接触账号密码。</p>
-            </div>
-            <span class="tag tag-teal">已选 ${state.agentSelectedApps.length} 个</span>
-          </div>
-
-          <div class="agent-tile-grid">
-            ${mainAppPool.map((aid) => {
-              const c = connectorById(aid);
-              const picked = state.agentSelectedApps.includes(aid);
-              const tip = c.authChannel === 'local-mcp' ? '本机 MCP · 自动配置' : c.authChannel === 'local-ipc' ? 'macOS IPC · 零云端' : (c.connected ? '已授权 · 可刷新表结构' : 'OAuth 最小权限');
-              return `
-                <button type="button" class="agent-tile ${picked ? 'is-selected' : ''}" data-apps-agent-pick="${aid}">
-                  ${renderToolMark(aid)}
-                  <div style="min-width:0;flex:1;">
-                    <strong>${esc(aid === 'gmail' ? 'Gmail & Calendar' : c.name)}</strong>
-                    <small>${esc(tip)}</small>
-                  </div>
-                  <span class="agent-tile-check">${picked ? ICONS.check : ICONS.plus}</span>
-                </button>
-              `;
-            }).join('')}
-          </div>
-
-          ${state.agentStepLog.length ? `
-            <div class="cw-stepper" id="apps-agent-stepper">
-              ${state.agentStepLog.map((st) => `
-                <div class="cw-step-row">
-                  <span class="cw-step-dot ${st.done ? '' : 'is-run'}">${st.done ? ICONS.check : '…'}</span>
-                  <span>${esc(st.text)}</span>
+      if (unconnectedIds.length === 0) {
+        stageHTML = `
+          <section class="way-stage-card" id="way-stage-agent">
+            <div class="agent-all-done">
+              <div class="agent-all-done-id">
+                <span class="agent-done-icon">${ICONS.check}</span>
+                <div>
+                  <strong style="display:block;font-size:13.5px;color:#14532D;">全部 ${mainAppPool.length} 个常用 App 已连接就绪</strong>
+                  <span style="font-size:12px;color:#166534;">下方所有内置工作流已解锁，可直接调节开关；若在下方断开某个 App，它会实时回到此处待连。</span>
                 </div>
+              </div>
+              <span class="tag tag-green">${connectedCount} / ${mainAppPool.length} 已连接</span>
+            </div>
+            ${state.agentStepLog.length ? `
+              <div class="cw-stepper" id="apps-agent-stepper">
+                ${state.agentStepLog.map((st) => `
+                  <div class="cw-step-row">
+                    <span class="cw-step-dot ${st.done ? '' : 'is-run'}">${st.done ? ICONS.check : '…'}</span>
+                    <span>${esc(st.text)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+            <div class="agent-ready-strip" style="border-top:none;padding-top:0;">
+              <span class="agent-ready-label">已连接 (${connectedIds.length})</span>
+              ${connectedIds.map((aid) => `
+                <span class="agent-ready-pill">${renderToolMark(aid, 'sm')}<span>${esc(aid === 'gmail' ? 'Gmail & Calendar' : connectorById(aid).name)}</span></span>
               `).join('')}
             </div>
-          ` : ''}
+          </section>
+        `;
+      } else {
+        stageHTML = `
+          <section class="way-stage-card" id="way-stage-agent">
+            <div class="way-stage-head">
+              <div>
+                <h3>勾选尚未连接的 App，由 Rutta Agent 批量连接并同步表结构</h3>
+                <p>下方仅列出当前未连接的 App；本机软件自动注入 Local MCP / IPC，云端 App 依次拉起最小权限 OAuth。</p>
+              </div>
+              <span class="tag tag-amber">待连接 ${unconnectedIds.length} 个 · 已勾选 ${selectedPending.length} 个</span>
+            </div>
 
-          <div class="agent-action-bar">
-            <label style="display:flex;align-items:center;gap:9px;font-size:12px;color:var(--label-2);cursor:pointer;">
-              <button type="button" class="switch" id="sw-apps-rpa" role="switch" aria-checked="${state.agentAllowRpa}"></button>
-              <span>允许无开放 API 的封闭软件启用辅助点击配置（类 Computer Use，不读取密码）</span>
-            </label>
-            <div style="display:flex;align-items:center;gap:8px;">
-              ${state.agentRunState === 'done' ? `<button type="button" class="btn btn-tinted" id="btn-apps-back-hub">返回分发中枢 →</button>` : ''}
-              <button type="button" class="btn btn-primary" id="btn-apps-run-agent" ${state.agentRunState === 'running' ? 'disabled' : ''}>
-                ${ICONS.bolt}<span>${state.agentRunState === 'running' ? '正在连接并读取表结构…' : `批量连接选中的 ${state.agentSelectedApps.length} 个 App`}</span>
+            <div class="agent-tile-grid" id="agent-pending-grid">
+              ${unconnectedIds.map((aid) => {
+                const c = connectorById(aid);
+                const picked = selectedPending.includes(aid);
+                const tip = c.authChannel === 'local-mcp' ? '本机 MCP · 未连接' : c.authChannel === 'local-ipc' ? 'macOS IPC · 未连接' : 'OAuth 最小权限 · 未连接';
+                return `
+                  <button type="button" class="agent-tile ${picked ? 'is-selected' : ''}" data-apps-agent-pick="${aid}">
+                    ${renderToolMark(aid)}
+                    <div style="min-width:0;flex:1;">
+                      <strong>${esc(aid === 'gmail' ? 'Gmail & Calendar' : c.name)}</strong>
+                      <small>${esc(tip)}</small>
+                    </div>
+                    <span class="agent-tile-check">${picked ? ICONS.check : ICONS.plus}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            ${state.agentStepLog.length ? `
+              <div class="cw-stepper" id="apps-agent-stepper">
+                ${state.agentStepLog.map((st) => `
+                  <div class="cw-step-row">
+                    <span class="cw-step-dot ${st.done ? '' : 'is-run'}">${st.done ? ICONS.check : '…'}</span>
+                    <span>${esc(st.text)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+
+            <div class="agent-action-bar">
+              <label style="display:flex;align-items:center;gap:9px;font-size:12px;color:var(--label-2);cursor:pointer;">
+                <button type="button" class="switch" id="sw-apps-rpa" role="switch" aria-checked="${state.agentAllowRpa}"></button>
+                <span>允许无开放 API 的封闭软件启用辅助点击配置（类 Computer Use，不读取密码）</span>
+              </label>
+              <button type="button" class="btn btn-primary" id="btn-apps-run-agent" ${state.agentRunState === 'running' || selectedPending.length === 0 ? 'disabled' : ''}>
+                ${ICONS.bolt}<span>${state.agentRunState === 'running' ? '正在连接并读取表结构…' : selectedPending.length > 1 ? `批量连接选中的 ${selectedPending.length} 个待连 App` : selectedPending.length === 1 ? `一键连接 ${esc(selectedPending[0] === 'gmail' ? 'Gmail & Calendar' : connectorById(selectedPending[0]).name)}` : '请先勾选待连 App'}</span>
               </button>
             </div>
-          </div>
-        </section>
-      `;
+
+            ${connectedIds.length ? `
+              <div class="agent-ready-strip">
+                <span class="agent-ready-label">已连接 (${connectedIds.length}) · 请在下方管理工作流</span>
+                ${connectedIds.map((aid) => `
+                  <span class="agent-ready-pill">${renderToolMark(aid, 'sm')}<span>${esc(aid === 'gmail' ? 'Gmail & Calendar' : connectorById(aid).name)}</span></span>
+                `).join('')}
+              </div>
+            ` : ''}
+          </section>
+        `;
+      }
     } else if (way === 'prompt') {
       const hostName = state.promptHost === 'openclaw' ? 'OpenClaw' : state.promptHost === 'cursor' ? 'Cursor' : 'Claude';
-      const promptText = `请帮我接入本机 Rutta Bar R1 语音数据源（一次性配对凭证：rutta_pair_9f2a8c，5 分钟内有效；仅同步结构化摘要，原始录音保留在本地 Mac）。${state.promptIncludeRoutes ? '\n\n请同时配置以下 2 条默认分发：\n1. 团队分工行动项 → Notion「Database · Tasks」\n2. 口头邮件承诺 → Gmail「Drafts」（严禁自动发送）' : ''}`;
+      const pendingNames = unconnectedIds.map((id) => (id === 'gmail' ? 'Gmail Drafts & Calendar' : connectorById(id).name));
+      const pendingClause = pendingNames.length
+        ? `\n\n请同时帮我授权并开启以下尚未连接的工具：\n${pendingNames.map((n, idx) => `${idx + 1}. ${n}`).join('\n')}`
+        : '\n\n当前所有常用工作流均已连接，同步最新表结构与上下文即可。';
+      const promptText = `请帮我接入本机 Rutta Bar R1 语音数据源（一次性配对凭证：rutta_pair_9f2a8c，5 分钟内有效；仅同步结构化摘要，原始录音保留在本地 Mac）。${state.promptIncludeRoutes ? pendingClause : ''}`;
 
       stageHTML = `
         <section class="way-stage-card" id="way-stage-prompt">
           <div class="way-stage-head">
             <div>
               <h3>复制配对指令发给 ${esc(hostName)}，自动反向握手</h3>
-              <p>类似 OpenClaw 配对机制：无需手动配置端口，由你的 AI 客户端自动完成接入与规则初始化。</p>
+              <p>类似 OpenClaw 配对机制：无需手动配置端口，由你的 AI 客户端自动完成接入与待连工具授权。</p>
             </div>
             <div class="apple-seg">
               <button type="button" class="apple-seg-btn ${state.promptHost === 'claude' ? 'is-active' : ''}" data-apps-host="claude">Claude</button>
@@ -1491,12 +1628,12 @@
 
           <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--label-2);cursor:pointer;">
             <input type="checkbox" id="chk-apps-prompt-routes" ${state.promptIncludeRoutes ? 'checked' : ''}>
-            <span>附带初始化 Notion Database · Tasks 与 Gmail Drafts 工作流</span>
+            <span>${pendingNames.length ? `附带自动连接当前未连的 ${pendingNames.length} 个工具（${esc(pendingNames.join('、'))}）` : '同步最新工作流表结构与本机 MCP 上下文'}</span>
           </label>
 
           <div class="cw-radar-bar ${state.promptHandshakeState === 'paired' ? 'is-paired' : ''}" id="apps-radar-bar">
             <div>
-              <strong>${state.promptHandshakeState === 'paired' ? `已收到 ${hostName} 反向握手，连接就绪` : state.promptHandshakeState === 'handshaking' ? `正在核对 ${hostName} 配对凭证…` : `正在监听 ${hostName} 反向连接…`}</strong>
+              <strong>${state.promptHandshakeState === 'paired' ? `已收到 ${hostName} 反向握手，下方工作流已同步就绪` : state.promptHandshakeState === 'handshaking' ? `正在核对 ${hostName} 配对凭证…` : `正在监听 ${hostName} 反向连接…`}</strong>
               <div style="font-size:11.5px;color:var(--label-3);margin-top:2px;">
                 ${state.promptHandshakeState === 'paired' ? '现在可在 AI 客户端内直接免前情调用 R1 语境' : '发送后自动完成授权，无需人工干预'}
               </div>
@@ -1517,10 +1654,11 @@
           const routes = (state.appRoutes && state.appRoutes[aid]) || [];
           const isConn = Boolean(c.connected);
           const highlightPending = state.pendingUnlockAppId === aid && !isConn;
-          const displayName = aid === 'gmail' ? 'Gmail & Google Calendar' : c.name;
+          const justConnected = (state.justConnectedApps || []).includes(aid) && isConn;
+          const displayName = appLabel(aid);
           const scopeTooltip = `允许：${(c.allowedScopes || []).join('；')} | 禁止：${(c.deniedScopes || []).join('；')}`;
           return `
-            <article class="app-studio-card ${isConn ? '' : 'is-unconnected'} ${highlightPending ? 'is-highlighted' : ''}" data-app-card="${aid}">
+            <article class="app-studio-card ${isConn ? '' : 'is-unconnected'} ${highlightPending ? 'is-highlighted' : ''} ${justConnected ? 'is-just-connected' : ''}" data-app-card="${aid}">
               <div class="asc-header">
                 <div class="asc-id">
                   ${renderToolMark(aid, 'lg')}
@@ -1592,8 +1730,11 @@
             <button type="button" class="way-card ${way === 'agent' ? 'is-active' : ''}" data-pick-way="agent">
               <span class="way-icon-box">${ICONS.bolt}</span>
               <div class="way-card-body">
-                <div class="way-card-title"><span>Rutta 连接 Agent</span>${way === 'agent' ? '<i class="way-dot-active"></i>' : ''}</div>
-                <div class="way-card-sub">批量自动连接本机 MCP 与云端 OAuth</div>
+                <div class="way-card-title">
+                  <span>Rutta 连接 Agent</span>
+                  <span class="way-count-pill ${unconnectedIds.length === 0 ? 'is-done' : ''}">${unconnectedIds.length > 0 ? `${unconnectedIds.length} 待连` : '全部已连'}</span>
+                </div>
+                <div class="way-card-sub">${unconnectedIds.length > 0 ? '批量连接尚未授权的本机与云端 App' : '全部常用 App 已连接就绪'}</div>
               </div>
             </button>
 
@@ -1609,7 +1750,7 @@
               <span class="way-icon-box">${ICONS.sliders}</span>
               <div class="way-card-body">
                 <div class="way-card-title"><span>逐个 App 授权与管理</span>${way === 'manual' ? '<i class="way-dot-active"></i>' : ''}</div>
-                <div class="way-card-sub">按应用独立授权并管理内置工作流</div>
+                <div class="way-card-sub">在下方按应用独立授权、断开与调节工作流</div>
               </div>
             </button>
           </section>
@@ -1628,7 +1769,7 @@
       renderView();
     }));
 
-    // Way 1 handlers
+    // Way 1 handlers (Strictly operates on currently unconnected apps only!)
     $$('[data-apps-agent-pick]', root).forEach((b) => b.addEventListener('click', () => {
       const id = b.dataset.appsAgentPick;
       if (state.agentSelectedApps.includes(id)) state.agentSelectedApps = state.agentSelectedApps.filter((x) => x !== id);
@@ -1636,96 +1777,90 @@
       renderView();
     }));
     $('#sw-apps-rpa', root)?.addEventListener('click', () => { state.agentAllowRpa = !state.agentAllowRpa; renderView(); });
-    $('#btn-apps-back-hub', root)?.addEventListener('click', () => { state.activeTab = 'hub'; renderAll(); });
     $('#btn-apps-run-agent', root)?.addEventListener('click', () => {
-      if (!state.agentSelectedApps.length) { showToast('请先勾选至少 1 个常用 App'); return; }
+      syncAgentSelection();
+      const targets = [...state.agentSelectedApps];
+      if (!targets.length) { showToast('请先勾选至少 1 个待连 App'); return; }
+      const targetLabels = targets.map((id) => (id === 'gmail' ? 'Gmail & Calendar' : connectorById(id)?.name || id));
       state.agentRunState = 'running';
-      state.agentStepLog = [{ done: false, text: '1/4 · 正在为你的本机软件（Claude / Apple 备忘录等）自动完成连接…' }];
+      state.agentStepLog = [{ done: false, text: `1/3 · 正在为 ${targetLabels.join('、')} 发起最小权限连接…` }];
       renderView();
       setTimeout(() => {
         state.agentStepLog = [
-          { done: true, text: '1/4 · 本机软件已秒连就绪，响应延迟 12 ms' },
-          { done: false, text: '2/4 · 正在确认云端最小权限授权（Gmail 仅开启草稿箱，绝不代发）…' }
+          { done: true, text: `1/3 · ${targetLabels.join('、')} 最小权限握手通过（零越权）` },
+          { done: false, text: '2/3 · 正在读取真实表结构与可用工作流目标…' }
         ];
         if (state.activeTab === 'apps') renderView();
       }, 420);
       setTimeout(() => {
-        state.agentStepLog = [
-          { done: true, text: '1/4 · 本机软件已秒连就绪，响应延迟 12 ms' },
-          { done: true, text: '2/4 · 云端安全授权已完成，零越权' },
-          { done: false, text: '3/4 · 正在读取你 Notion 里的常用表、HubSpot 商机与 Slack 频道…' }
-        ];
-        if (state.activeTab === 'apps') renderView();
-      }, 880);
-      setTimeout(() => {
-        state.agentSelectedApps.forEach((aid) => {
-          const c = connectorById(aid);
-          if (c) c.connected = true;
-          (state.appRoutes[aid] || []).forEach((rt) => { rt.enabled = true; });
-          if (aid === 'gmail') {
-            const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
-            if (gmAsset && gmAsset.nudge) activateGmailNudgeForAsset(gmAsset);
-          }
-        });
-        state.pendingUnlockAppId = null;
+        targets.forEach((aid) => setAppConnected(aid, true, { silentBanner: true }));
+        state.justConnectedApps = [...targets];
         state.agentRunState = 'done';
         state.agentStepLog = [
-          { done: true, text: '1/4 · 本机软件已秒连就绪，响应延迟 12 ms' },
-          { done: true, text: '2/4 · 云端安全授权已完成，零越权' },
-          { done: true, text: '3/4 · 已认出你的 Notion 待办库/排期表/用户原声库，可直接按结构写入' },
-          { done: true, text: `4/4 · 全部 ${state.agentSelectedApps.length} 个常用工具已点亮，现在就可以回到日常工作流！` }
+          { done: true, text: `1/3 · ${targetLabels.join('、')} 最小权限握手通过（零越权）` },
+          { done: true, text: '2/3 · 已自动适配目标工作流字段与写权限边界' },
+          { done: true, text: `3/3 · 已连接 ${targetLabels.join('、')}，下方对应工作流已全部解锁` }
         ];
         renderAll();
-      }, 1350);
+        showToast(`已连接 ${targetLabels.join('、')}，下方对应工作流已解锁`);
+        setTimeout(() => {
+          state.justConnectedApps = [];
+          if (state.activeTab === 'apps') renderView();
+        }, 3200);
+      }, 950);
     });
 
-    // Way 2 handlers
+    // Way 2 handlers (Synced with single source of truth!)
     $$('[data-apps-host]', root).forEach((b) => b.addEventListener('click', () => { state.promptHost = b.dataset.appsHost; renderView(); }));
     $('#chk-apps-prompt-routes', root)?.addEventListener('change', (e) => { state.promptIncludeRoutes = e.target.checked; renderView(); });
     $('#btn-apps-copy-prompt', root)?.addEventListener('click', () => {
       const txt = $('#apps-prompt-text', root)?.textContent || '';
       navigator.clipboard?.writeText(txt).catch(() => {});
-      showToast('已复制这句话，直接发给你的 AI 就行');
+      showToast('已复制配对指令，直接粘贴发送给你的 AI 即可');
     });
     $('#btn-apps-sim-pair', root)?.addEventListener('click', () => {
       state.promptHandshakeState = 'handshaking';
       renderView();
       setTimeout(() => {
         state.promptHandshakeState = 'paired';
-        const c = connectorById('claude');
-        if (c) c.connected = true;
-        if (state.promptIncludeRoutes) {
-          const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
-          if (gmAsset && gmAsset.nudge) activateGmailNudgeForAsset(gmAsset);
-        }
+        const hostId = state.promptHost === 'cursor' && getUserAppPool().includes('cursor') ? 'cursor' : 'claude';
+        const toConnect = state.promptIncludeRoutes ? [...new Set([hostId, ...getUnconnectedApps()])] : [hostId];
+        const newlyConnected = toConnect.filter((id) => !connectorById(id)?.connected);
+        toConnect.forEach((id) => setAppConnected(id, true, { silentBanner: true }));
+        state.justConnectedApps = [...newlyConnected];
         renderAll();
+        showToast(newlyConnected.length ? `反向握手成功，已同步解锁 ${newlyConnected.length} 个待连工具` : '反向握手成功，本机上下文已刷新');
+        setTimeout(() => {
+          state.justConnectedApps = [];
+          if (state.activeTab === 'apps') renderView();
+        }, 3200);
       }, 520);
     });
 
-    // Individual App Step 1 Auth -> Step 2 Unlock
+    // Individual App Step 1 Auth -> Step 2 Unlock (Single Source of Truth!)
     $$('[data-manual-auth]', root).forEach((b) => b.addEventListener('click', () => {
       const id = b.dataset.manualAuth;
       const c = connectorById(id);
       if (!c) return;
-      if (id === 'gmail' && !c.connected) {
-        state.pendingUnlockAppId = null;
-        const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
-        if (gmAsset && gmAsset.nudge) { activateGmailNudgeForAsset(gmAsset); return; }
+      const nextState = !c.connected;
+      setAppConnected(id, nextState, { silentBanner: true });
+      if (nextState) {
+        state.justConnectedApps = [id];
+        setTimeout(() => {
+          state.justConnectedApps = (state.justConnectedApps || []).filter((x) => x !== id);
+          if (state.activeTab === 'apps') renderView();
+        }, 2600);
       }
-      c.connected = !c.connected;
-      state.pendingUnlockAppId = null;
-      (state.appRoutes[id] || []).forEach((rt) => { rt.enabled = c.connected; });
-      state.playbooks.forEach((pb) => { if (pb.apps[0] === id) pb.enabled = c.connected; });
       renderAll();
-      showToast(c.connected ? `${c.name} 已连接，内置工作流已全部解锁！` : `已断开 ${c.name} 授权，对应工作流已锁定`);
+      showToast(nextState ? `${appLabel(id)} 已连接，内置工作流已解锁` : `已断开 ${appLabel(id)}，工作流已锁定并移回待连列表`);
     }));
     $$('[data-apps-toggle-rt]', root).forEach((sw) => sw.addEventListener('click', () => {
       const [aid, rtId] = sw.dataset.appsToggleRt.split(':');
       const rt = (state.appRoutes[aid] || []).find((r) => r.id === rtId);
       if (!rt) return;
       rt.enabled = !rt.enabled;
-      renderView();
-      showToast(`已${rt.enabled ? '开启' : '暂停'}「${pick(rt.name)}」`);
+      renderAll();
+      showToast(`已${rt.enabled ? '开启' : '暂停'}「${rt.feature || pick(rt.name)}」`);
     }));
     $$('[data-wf-demo]', root).forEach((b) => b.addEventListener('click', () => {
       const [aid, rtId] = b.dataset.wfDemo.split(':');
@@ -2006,8 +2141,8 @@
                   <span class="tl24-anchor-dot ${cls}" style="left:${pct}%;"></span>
                   <button type="button" class="tl24-node ${cls} ${asset?.id === a.id ? 'is-selected' : ''}" style="left:${pct}%;top:${rowTop}px;" data-select-asset="${a.id}">
                     <span style="font-family:var(--mono);font-size:10px;opacity:0.86;">${esc(pick(a.when))}</span>
-                    <span>${a.visibility === 'private' ? '🔒' : ''}${esc(shortTxt)}</span>
-                    ${uniqueApps[0] ? renderToolMark(uniqueApps[0], true) : ''}
+                    <span style="display:inline-flex;align-items:center;gap:3px;">${a.visibility === 'private' ? ICONS.lock : ''}${esc(shortTxt)}</span>
+                    ${uniqueApps[0] ? renderToolMark(uniqueApps[0], 'sm') : ''}
                   </button>
                 `;
               }).join('')}
@@ -2021,7 +2156,7 @@
               ${activePool.map((a) => `
                 <button type="button" class="tl24-chip ${asset?.id === a.id ? 'is-selected' : ''}" data-select-asset="${a.id}">
                   <span style="font-family:var(--mono);font-size:10.5px;color:#67DFE9;">${esc(pick(a.when))}</span>
-                  <span>${a.visibility === 'private' ? '🔒 ' : ''}${esc(pick(a.shortTitle))}</span>
+                  <span style="display:inline-flex;align-items:center;gap:4px;">${a.visibility === 'private' ? ICONS.lock : ''}${esc(pick(a.shortTitle))}</span>
                 </button>
               `).join('')}
             </div>
@@ -3484,15 +3619,14 @@
 
     $('#btn-pbp-connect-unlock')?.addEventListener('click', () => {
       modal.hidden = true;
-      if (appId === 'gmail') {
-        const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
-        if (gmAsset && gmAsset.nudge) { activateGmailNudgeForAsset(gmAsset); return; }
-      }
-      if (conn) conn.connected = true;
-      (state.appRoutes[appId] || []).forEach((r) => { r.enabled = true; });
-      state.pendingUnlockAppId = null;
+      setAppConnected(appId, true, { silentBanner: true });
+      state.justConnectedApps = [appId];
       renderAll();
       showToast(`已连接 ${displayName}，内置工作流已解锁`);
+      setTimeout(() => {
+        state.justConnectedApps = (state.justConnectedApps || []).filter((x) => x !== appId);
+        if (state.activeTab === 'apps') renderView();
+      }, 2800);
     });
 
     modal.hidden = false;
@@ -3535,7 +3669,7 @@
         <div class="cw-sub-card">
           <strong style="font-size:12.5px;color:var(--ink);">2. Webhook 回调订阅（n8n / Zapier / 自建服务）</strong>
           <input type="text" id="inp-sub-webhook" value="${esc(sub.webhookUrl)}" style="height:31px;padding:0 10px;border-radius:8px;border:0.5px solid var(--sep-strong);font-family:var(--mono);font-size:11px;background:#FFFFFF;">
-          <button type="button" class="btn btn-tinted btn-sm" style="align-self:flex-start;" id="btn-cw-test-webhook">⚡ 发送测试回调</button>
+          <button type="button" class="btn btn-tinted btn-sm" style="align-self:flex-start;" id="btn-cw-test-webhook">${ICONS.bolt}<span>发送测试回调</span></button>
         </div>
       </div>
       <div>
@@ -3758,9 +3892,14 @@
   /* =====================================================================
    * MASTER RENDER & LIVE dB METER LOOP
    * ===================================================================== */
+  let lastRenderedTab = null;
+
   function renderView() {
     const root = $('#view-container');
     if (!root) return;
+    const sameTab = lastRenderedTab === state.activeTab;
+    const prevScroll = sameTab ? ($('.scroll-y', root)?.scrollTop || 0) : 0;
+
     if (state.activeTab === 'hub') renderHubView(root);
     else if (state.activeTab === 'apps') renderAppsView(root);
     else if (state.activeTab === 'assets') renderAssetsView(root);
@@ -3770,6 +3909,12 @@
     else if (state.activeTab === 'devices' && isAdmin()) renderDevicesView(root);
     else if (state.activeTab === 'governance' && isAdmin()) renderGovernanceView(root);
     else { state.activeTab = 'hub'; renderHubView(root); }
+
+    lastRenderedTab = state.activeTab;
+    if (sameTab && prevScroll > 0) {
+      const sc = $('.scroll-y', root);
+      if (sc) sc.scrollTop = prevScroll;
+    }
   }
 
   function renderAll() { syncChrome(); renderView(); }
