@@ -12,15 +12,20 @@
     if (roleParam === 'admin') {
       state.currentAccountId = 'maya';
       state.activeTab = 'overview';
+      state.onboardingOpen = false;
     } else if (roleParam === 'chloe') {
       state.currentAccountId = 'chloe';
       state.activeTab = 'hub';
       state.selectedAssetId = 'asset-notion-shift';
       state.timelineDay = 'week';
+      state.onboardingOpen = false;
     } else if (roleParam === 'maya' || roleParam === 'leo') {
       state.currentAccountId = roleParam;
       state.activeTab = 'hub';
       state.selectedAssetId = 'asset-claude-pos';
+    }
+    if (params.get('skip') === '1' || params.get('onboarding') === '0') {
+      state.onboardingOpen = false;
     }
   } catch (_) {}
 
@@ -1174,89 +1179,54 @@
     }
 
     const draft = state.compiledRuleDraft;
+    const assistOpen = Boolean(state.assistExpanded || draft);
+    const voiceDone = state.obVoiceState === 'done';
+    const connectedAppCount = getConnectedApps().length;
+    const poolCount = getUserAppPool().length;
+    const demoDone = Boolean(state.guideDemoWatched);
+    const showGuideStrip = !state.guideStripDismissed && !(voiceDone && connectedAppCount >= 1 && demoDone);
 
-    // BREATHABLE V18 TAB 1: ONLY 2 ICONIC BLOCKS (Orbital Arc Hero + Warm Conversational Assistant!)
-    root.innerHTML = `
-      <header class="pane-bar">
-        <div class="pb-title">
-          <span>${esc(t('navHub'))}</span>
-          <span class="pb-meta">${state.lang === 'zh' ? 'R1 24h 静默记录，自动流向你每天在用的 App' : 'R1 listens quietly 24h & flows into your daily apps'}</span>
+    const guideStripHTML = showGuideStrip ? `
+      <section class="guide-strip" id="new-user-guide-strip">
+        <div class="gs-left">
+          <span class="gs-kicker">${ICONS.spark}<span>新手 3 步上手</span></span>
+          <div class="gs-steps">
+            <button type="button" class="gs-step-chip ${voiceDone ? 'is-done' : ''}" id="gs-step-voice">
+              <i>${voiceDone ? '✓' : '1'}</i>
+              <span>${voiceDone ? '已绑定本机声纹' : '3 秒录本机声纹'}</span>
+            </button>
+            <button type="button" class="gs-step-chip ${connectedAppCount >= 1 ? 'is-done' : ''}" id="gs-step-apps">
+              <i>${connectedAppCount >= 1 ? '✓' : '2'}</i>
+              <span>${connectedAppCount >= 1 ? `已连 ${connectedAppCount} 个常用 App` : '连接常用 App'}</span>
+            </button>
+            <button type="button" class="gs-step-chip ${demoDone ? 'is-done' : ''}" id="gs-step-demo">
+              <i>${demoDone ? '✓' : '3'}</i>
+              <span>${demoDone ? '已观看真实写入演示' : '看一次真实写入演示'}</span>
+            </button>
+          </div>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <button type="button" class="btn btn-primary btn-sm" id="btn-go-connect-apps">${ICONS.plus}<span>${state.lang === 'zh' ? '连接 / 管理 App' : 'Connect Apps'}</span></button>
-          ${renderHardwareCapsuleHTML()}
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" class="btn btn-ghost btn-sm" id="gs-open-wizard">重看开箱引导</button>
+          <button type="button" class="btn-icon" id="gs-dismiss" title="收起新手引导" aria-label="收起">${ICONS.close}</button>
         </div>
-      </header>
+      </section>
+    ` : '';
 
-      <div class="scroll-y">
-        <div class="page-wrap" style="gap:18px;">
-          <!-- BLOCK 1: BREATHABLE 3D R1 ORBITAL ARC STAGE -->
-          <section class="orbital-hero">
-            <div class="orbital-stage-col">
-              <div class="os-topbar">
-                <div class="os-live-badge">
-                  <span class="led-dot ${isMuted ? 'is-muted' : 'is-ready'}"></span>
-                  <span>${isMuted ? (state.lang === 'zh' ? 'R1 已物理静音' : 'R1 Muted') : (state.lang === 'zh' ? '24h 静默分发中' : '24h Live Flow')}</span>
-                  <code>${state.lang === 'zh' ? `今日过滤 ${state.filteredNoiseToday} 段杂音` : `${state.filteredNoiseToday} noise dropped`}</code>
-                </div>
-                <div style="display:flex;align-items:center;gap:8px;">
-                  <button type="button" class="os-btn-pulse" id="btn-fire-pulse">${ICONS.bolt}<span>${state.lang === 'zh' ? '模拟分发' : 'Pulse'}</span></button>
-                  <button type="button" class="os-btn-connect" id="btn-stage-add-app">${ICONS.plus}<span>${state.lang === 'zh' ? '连接 App' : 'Add App'}</span></button>
-                </div>
-              </div>
-
-              <div class="orbital-canvas">
-                <svg class="orbital-svg" viewBox="0 0 660 364" preserveAspectRatio="none" aria-hidden="true">
-                  <circle cx="${coreX}" cy="${coreY}" r="74" fill="none" stroke="rgba(103,223,233,0.16)" stroke-width="1"/>
-                  <circle cx="${coreX}" cy="${coreY}" r="118" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="1" stroke-dasharray="3 5"/>
-                  <circle cx="${coreX}" cy="${coreY}" r="168" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
-                  <path d="M 374 14 A 316 316 0 0 1 374 350" fill="none" stroke="rgba(103,223,233,0.24)" stroke-width="1.2" stroke-dasharray="2 4"/>
-                  <path d="M 356 32 A 296 296 0 0 1 356 332" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
-                  ${svgBeams}
-                </svg>
-
-                <div class="orbital-r1-core">
-                  <div class="r1-core-halo ${isMuted ? 'is-muted' : ''}">
-                    <img src="${r1Img}" alt="Rutta Bar R1 Core">
-                  </div>
-                  <div class="r1-core-meta">
-                    <strong>${dev ? `${finishLabel(dev.finish)} R1` : 'Rutta R1'}</strong>
-                    <small>${isMuted ? 'MUTED' : '24H 在线'}</small>
-                  </div>
-                </div>
-
-                ${nodes.map((nd) => {
-                  const badgeTxt = !nd.isConn ? '· 未连接' : nd.activeCnt === 0 ? '· 已暂停' : `· ${nd.activeCnt}项`;
-                  return `
-                    <button type="button"
-                      class="orbital-node ${nd.id === focusNode.id ? 'is-selected' : ''} ${nd.mode === 'pending' ? 'is-pending' : ''}"
-                      style="left:${(nd.x / 660 * 100).toFixed(2)}%;top:${(nd.y / 364 * 100).toFixed(2)}%;"
-                      data-hub-node="${nd.id}">
-                      ${renderToolMark(nd.id, 'sm')}
-                      <span class="on-text">
-                        <strong>${esc(nd.name)} <span style="font-family:var(--mono);font-size:9.5px;font-weight:500;opacity:0.68;">${badgeTxt}</span></strong>
-                        <small class="${nd.mode === 'pending' ? 'is-pending' : nd.mode === 'active' ? 'is-live' : ''}">${esc(state.lang === 'zh' ? nd.statusZh : nd.statusEn)}</small>
-                      </span>
-                    </button>
-                  `;
-                }).join('')}
-              </div>
-            </div>
-
-            <aside class="orbital-inspector">${inspectorBody}</aside>
-          </section>
-
-          <!-- BLOCK 2: LUMINOUS, ZERO-JARGON CONVERSATIONAL DISTRIBUTION ASSISTANT -->
+    const assistBlockHTML = assistOpen ? `
+          <!-- EXPANDED CONVERSATIONAL DISTRIBUTION ASSISTANT -->
           <section class="assist-hub" id="nl-compiler-section">
             <div class="assist-head">
               <div class="assist-title-group">
                 <div class="assist-orb">${ICONS.spark}</div>
                 <div>
-                  <h2>${state.lang === 'zh' ? '告诉 R1 你想怎么分发' : 'Tell R1 Where to Send Things'}</h2>
-                  <p>${state.lang === 'zh' ? '像交代助理一样说一句，确认试跑卡片后 24 小时自动静默执行。' : 'Describe your rule in plain words — preview the card, confirm once, and let it run silently.'}</p>
+                  <h2>${state.lang === 'zh' ? '自定义分发规则' : 'Tell R1 Where to Send Things'}</h2>
+                  <p>${state.lang === 'zh' ? '除了内置工作流外，也可以像交代助理一样说一句，确认试跑卡片后 24h 自动执行。' : 'Describe a custom rule in plain words — preview the card, confirm once, and let it run silently.'}</p>
                 </div>
               </div>
-              <button type="button" class="btn btn-ghost btn-sm" data-go-apps="prompt">${state.lang === 'zh' ? '通过 Claude / OpenClaw 配对 →' : 'Pair via Claude / OpenClaw →'}</button>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <button type="button" class="btn btn-ghost btn-sm" data-go-apps="prompt">${state.lang === 'zh' ? '通过 Claude / OpenClaw 配对 →' : 'Pair via Claude / OpenClaw →'}</button>
+                <button type="button" class="btn btn-default btn-sm" id="btn-collapse-assist">收起 ▴</button>
+              </div>
             </div>
 
             <div class="assist-input-bar">
@@ -1321,6 +1291,94 @@
               </div>
             ` : ''}
           </section>
+    ` : `
+          <!-- COLLAPSED PROGRESSIVE-DISCLOSURE CUSTOM RULE BAR (FIRST-TIME CLARITY!) -->
+          <section class="assist-collapsed-bar" id="nl-compiler-collapsed">
+            <div class="assist-title-group">
+              <div class="assist-orb" style="width:30px;height:30px;border-radius:9px;">${ICONS.spark}</div>
+              <div>
+                <strong style="display:block;font-size:13.5px;color:var(--ink);">${state.lang === 'zh' ? '想按你的特殊习惯自定义分发？' : 'Need a Custom Distribution Rule?'}</strong>
+                <span style="font-size:11.5px;color:var(--label-3);">${state.lang === 'zh' ? '内置工作流已覆盖日常 90% 场景；如需补充特殊去向，点右侧用自然语言一句话配好。' : 'Built-in workflows cover 90% of daily work. Expand to define a custom rule in plain words.'}</span>
+              </div>
+            </div>
+            <button type="button" class="btn btn-default btn-sm" id="btn-expand-assist">${state.lang === 'zh' ? '自定义分发规则 ▾' : 'Custom Rule ▾'}</button>
+          </section>
+    `;
+
+    // BREATHABLE V25 TAB 1: Optional New-User Checklist + Orbital Arc + Collapsed Custom Rule Bar
+    root.innerHTML = `
+      <header class="pane-bar">
+        <div class="pb-title">
+          <span>${esc(t('navHub'))}</span>
+          <span class="pb-meta">${state.lang === 'zh' ? '看 R1 正把你的话送去哪 · 平时无需打开这里' : 'See where R1 routes your voice · Runs quietly in background'}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-go-connect-apps">${ICONS.plus}<span>${state.lang === 'zh' ? '连接 / 管理 App' : 'Connect Apps'}</span></button>
+          ${renderHardwareCapsuleHTML()}
+        </div>
+      </header>
+
+      <div class="scroll-y">
+        <div class="page-wrap" style="gap:14px;">
+          ${guideStripHTML}
+
+          <!-- BLOCK 1: BREATHABLE 3D R1 ORBITAL ARC STAGE -->
+          <section class="orbital-hero">
+            <div class="orbital-stage-col">
+              <div class="os-topbar">
+                <div class="os-live-badge">
+                  <span class="led-dot ${isMuted ? 'is-muted' : 'is-ready'}"></span>
+                  <span>${isMuted ? (state.lang === 'zh' ? 'R1 已物理静音' : 'R1 Muted') : (state.lang === 'zh' ? '24h 静默分发中' : '24h Live Flow')}</span>
+                  <code>${state.lang === 'zh' ? `今日过滤 ${state.filteredNoiseToday} 段杂音` : `${state.filteredNoiseToday} noise dropped`}</code>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <button type="button" class="os-btn-pulse" id="btn-fire-pulse">${ICONS.bolt}<span>${state.lang === 'zh' ? '模拟分发' : 'Pulse'}</span></button>
+                  <button type="button" class="os-btn-connect" id="btn-stage-add-app">${ICONS.plus}<span>${state.lang === 'zh' ? '连接 App' : 'Add App'}</span></button>
+                </div>
+              </div>
+
+              <div class="orbital-canvas">
+                <svg class="orbital-svg" viewBox="0 0 660 364" preserveAspectRatio="none" aria-hidden="true">
+                  <circle cx="${coreX}" cy="${coreY}" r="74" fill="none" stroke="rgba(103,223,233,0.16)" stroke-width="1"/>
+                  <circle cx="${coreX}" cy="${coreY}" r="118" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="1" stroke-dasharray="3 5"/>
+                  <circle cx="${coreX}" cy="${coreY}" r="168" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+                  <path d="M 374 14 A 316 316 0 0 1 374 350" fill="none" stroke="rgba(103,223,233,0.24)" stroke-width="1.2" stroke-dasharray="2 4"/>
+                  <path d="M 356 32 A 296 296 0 0 1 356 332" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+                  ${svgBeams}
+                </svg>
+
+                <div class="orbital-r1-core">
+                  <div class="r1-core-halo ${isMuted ? 'is-muted' : ''}">
+                    <img src="${r1Img}" alt="Rutta Bar R1 Core">
+                  </div>
+                  <div class="r1-core-meta">
+                    <strong>${dev ? `${finishLabel(dev.finish)} R1` : 'Rutta R1'}</strong>
+                    <small>${isMuted ? 'MUTED' : '24H 在线'}</small>
+                  </div>
+                </div>
+
+                ${nodes.map((nd) => {
+                  const badgeTxt = !nd.isConn ? '· 未连接' : nd.activeCnt === 0 ? '· 已暂停' : `· ${nd.activeCnt}项`;
+                  return `
+                    <button type="button"
+                      class="orbital-node ${nd.id === focusNode.id ? 'is-selected' : ''} ${nd.mode === 'pending' ? 'is-pending' : ''}"
+                      style="left:${(nd.x / 660 * 100).toFixed(2)}%;top:${(nd.y / 364 * 100).toFixed(2)}%;"
+                      data-hub-node="${nd.id}">
+                      ${renderToolMark(nd.id, 'sm')}
+                      <span class="on-text">
+                        <strong>${esc(nd.name)} <span style="font-family:var(--mono);font-size:9.5px;font-weight:500;opacity:0.68;">${badgeTxt}</span></strong>
+                        <small class="${nd.mode === 'pending' ? 'is-pending' : nd.mode === 'active' ? 'is-live' : ''}">${esc(state.lang === 'zh' ? nd.statusZh : nd.statusEn)}</small>
+                      </span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <aside class="orbital-inspector">${inspectorBody}</aside>
+          </section>
+
+          ${assistBlockHTML}
         </div>
       </div>
     `;
@@ -1371,8 +1429,47 @@
     }));
 
     $('#btn-oi-focus-compiler', root)?.addEventListener('click', () => {
-      const inp = $('#nl-rule-input', root);
-      if (inp) { inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); inp.focus(); }
+      state.assistExpanded = true;
+      renderView();
+      setTimeout(() => {
+        const inp = $('#nl-rule-input');
+        if (inp) { inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); inp.focus(); }
+      }, 40);
+    });
+
+    $('#btn-expand-assist', root)?.addEventListener('click', () => {
+      state.assistExpanded = true;
+      renderView();
+      setTimeout(() => { $('#nl-rule-input')?.focus(); }, 30);
+    });
+    $('#btn-collapse-assist', root)?.addEventListener('click', () => {
+      state.assistExpanded = false;
+      state.compiledRuleDraft = null;
+      renderView();
+    });
+
+    // New-user 3-step guide strip actions
+    $('#gs-step-voice', root)?.addEventListener('click', () => {
+      state.onboardingStep = 1;
+      state.onboardingOpen = true;
+      renderOnboarding();
+    });
+    $('#gs-step-apps', root)?.addEventListener('click', () => {
+      state.activeTab = 'apps';
+      state.appsFilter = getUnconnectedApps().length > 0 ? 'all' : 'all';
+      renderAll();
+    });
+    $('#gs-step-demo', root)?.addEventListener('click', () => {
+      openWorkflowLivePreview('notion', 'rt-notion-roadmap');
+    });
+    $('#gs-open-wizard', root)?.addEventListener('click', () => {
+      state.onboardingStep = 1;
+      state.onboardingOpen = true;
+      renderOnboarding();
+    });
+    $('#gs-dismiss', root)?.addEventListener('click', () => {
+      state.guideStripDismissed = true;
+      renderView();
     });
 
     const triggerCompile = (text) => {
@@ -1623,7 +1720,7 @@
       <header class="pane-bar">
         <div class="pb-title">
           <span>${esc(t('navApps'))}</span>
-          <span class="pb-meta">${state.lang === 'zh' ? `已连接 ${connectedCount} / ${mainAppPool.length} 个工具 · 点击工作流「演示」查看真实界面效果` : `${connectedCount}/${mainAppPool.length} apps connected · Click Demo on any workflow`}</span>
+          <span class="pb-meta">${state.lang === 'zh' ? `已连 ${connectedCount}/${mainAppPool.length} 个常用工具 · 开启下方开关即自动干活，点「演示」先看效果` : `${connectedCount}/${mainAppPool.length} apps connected · Toggle workflows or click Demo`}</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
           <button type="button" class="btn btn-ghost btn-sm" id="btn-open-dev-subscribe">${ICONS.radio}<span>${state.lang === 'zh' ? '事件流订阅' : 'Webhooks & MCP'}</span></button>
@@ -1991,7 +2088,7 @@
       <header class="pane-bar">
         <div class="pb-title">
           <span>${esc(t('navAssets'))}</span>
-          <span class="pb-meta">${state.lang === 'zh' ? '00:00 — 24:00 连续静默拾音时间轴 · 本机留存原声 · 跨时段自动缝合' : '00:00 — 24:00 Continuous Always-On Timeline · Local Audio · Topic Stitching'}</span>
+          <span class="pb-meta">${state.lang === 'zh' ? '回听全天原声、核对每句话送去了哪个 App · 原声只存在你的 Mac 本机' : 'Replay voice clips & verify where each summary went · Audio stays on Mac'}</span>
         </div>
         ${renderHardwareCapsuleHTML()}
       </header>
@@ -2224,7 +2321,7 @@
       <header class="pane-bar">
         <div class="pb-title">
           <span>${esc(t('navMyR1'))} · ${esc(me.name)}</span>
-          <span class="pb-meta">${dev ? `Rutta Bar R1 · ${finishLabel(dev.finish)} · 24h USB-C · ${dev.firmware}` : (state.lang === 'zh' ? '纯声纹席位 · 本地加密' : 'Voiceprint-only seat')}</span>
+          <span class="pb-meta">${dev ? `检查 ${finishLabel(dev.finish)} R1 指示灯与物理静音 · 控制声纹识别范围与本机留存天数` : (state.lang === 'zh' ? '纯声纹席位 · 控制谁的 R1 可以识别你的声音' : 'Voiceprint-only seat · Manage who can match your voice')}</span>
         </div>
         ${renderHardwareCapsuleHTML()}
       </header>
@@ -3579,6 +3676,7 @@
   function openWorkflowLivePreview(appId, routeId = null) {
     const modal = $('#playbook-preview-modal');
     if (!modal) return;
+    state.guideDemoWatched = true;
     const conn = connectorById(appId);
     const routes = (state.appRoutes && state.appRoutes[appId]) || [];
     const route = (routeId && routes.find((r) => r.id === routeId)) || routes[0] || null;
@@ -3677,6 +3775,8 @@
         route.enabled = true;
         renderAll();
         showToast(`已开启「${route.feature || pick(route.name)}」`);
+      } else if (state.activeTab === 'hub') {
+        renderView();
       }
       modal.hidden = true;
     });
@@ -3694,6 +3794,406 @@
     });
 
     modal.hidden = false;
+  }
+
+  /* =====================================================================
+   * V25: FIRST-PLUG 3-STEP NEW USER ONBOARDING WIZARD (#onboarding-overlay)
+   * ===================================================================== */
+  let obVoiceTimer = null;
+
+  function closeOnboarding(mode = 'finish') {
+    if (obVoiceTimer) { clearTimeout(obVoiceTimer); obVoiceTimer = null; }
+    state.onboardingOpen = false;
+    state.obConnecting = false;
+    const overlay = $('#onboarding-overlay');
+    if (overlay) overlay.hidden = true;
+
+    if (mode === 'skip') {
+      const pool = getUserAppPool();
+      const showcaseOn = pool.filter((id) => id !== 'gmail');
+      pool.forEach((id) => setAppConnected(id, showcaseOn.includes(id), { silentBanner: true }));
+      state.selectedHubApp = 'claude';
+      state.activeTab = 'hub';
+      renderAll();
+      return;
+    }
+
+    const connected = getConnectedApps();
+    if (connected.length > 0 && !connected.includes(state.selectedHubApp)) {
+      state.selectedHubApp = connected[0];
+    }
+    state.activeTab = 'hub';
+    renderAll();
+    showToast(state.lang === 'zh'
+      ? '开箱完成！平时合上窗口正常办公即可，R1 会在后台 24h 静默整理同步'
+      : 'All set! Close this window and work normally — R1 runs quietly 24/7');
+  }
+
+  function renderOnboarding() {
+    const overlay = $('#onboarding-overlay');
+    if (!overlay) return;
+    if (!state.onboardingOpen) {
+      overlay.hidden = true;
+      return;
+    }
+    overlay.hidden = false;
+
+    const me = signedInMember();
+    const dev = myDevice();
+    const step = state.onboardingStep || 1;
+    const pool = getUserAppPool();
+
+    // Keep obSelectedApps valid for current account pool (Leo uses apple; Maya/Chloe use cursor)
+    if (!Array.isArray(state.obSelectedApps)) state.obSelectedApps = ['claude', 'notion', 'gmail'];
+    state.obSelectedApps = state.obSelectedApps
+      .map((id) => (id === 'apple' && !pool.includes('apple') ? 'cursor' : id === 'cursor' && !pool.includes('cursor') ? 'apple' : id))
+      .filter((id, idx, arr) => pool.includes(id) && arr.indexOf(id) === idx);
+
+    const stepPill = $('#ob-step-pill');
+    if (stepPill) stepPill.textContent = `第 ${step} / 3 步`;
+
+    const stepper = $('#ob-stepper');
+    if (stepper) {
+      const stepsMeta = [
+        { n: 1, label: '录 3 秒声纹', done: step > 1 || state.obVoiceState === 'done' },
+        { n: 2, label: '勾出常用 App', done: step > 2 },
+        { n: 3, label: '试说一句看效果', done: Boolean(state.obDemoPlayed) }
+      ];
+      stepper.innerHTML = stepsMeta.map((s) => `
+        <button type="button" class="ob-step-node ${step === s.n ? 'is-active' : s.done ? 'is-done' : ''}" data-ob-jump="${s.n}">
+          <i>${s.done && step !== s.n ? '✓' : s.n}</i>
+          <span>${esc(s.label)}</span>
+        </button>
+      `).join('');
+      $$('[data-ob-jump]', stepper).forEach((b) => b.addEventListener('click', () => {
+        const targetStep = Number(b.dataset.obJump);
+        if (targetStep && targetStep !== state.onboardingStep && !state.obConnecting) {
+          state.onboardingStep = targetStep;
+          renderOnboarding();
+        }
+      }));
+    }
+
+    const body = $('#ob-body');
+    const footer = $('#ob-footer');
+
+    if (step === 1) {
+      const vState = state.obVoiceState || 'idle';
+      const waveHeights = [7, 13, 19, 11, 24, 17, 10, 22, 16, 26, 14, 21, 12, 25, 18, 13, 22, 15, 9, 18, 13, 8];
+      const waveDelays = [0, 0.08, 0.16, 0.04, 0.24, 0.12, 0.28, 0.06, 0.20, 0.30, 0.10, 0.22, 0.05, 0.18, 0.26, 0.14, 0.09, 0.21, 0.11, 0.25, 0.07, 0.15];
+
+      body.innerHTML = `
+        <div class="ob-head">
+          <h2 id="ob-heading">欢迎插上 Rutta Bar R1 · 30 秒完成首次开箱</h2>
+          <p>先花 3 秒让 R1 记住你的声音。以后办公室旁人闲聊和键盘声都会自动过滤，只接住你自己的工作对话。</p>
+        </div>
+
+        <div class="ob-s1-grid">
+          <div class="ob-hw-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:620;color:#7EF2FC;">
+                <span class="led-dot is-ready"></span>
+                <span>${dev ? `已连接 ${finishLabel(dev.finish)} R1` : '已接入团队会议室 R1'}</span>
+              </span>
+              <span style="font-family:var(--mono);font-size:10px;color:rgba(255,255,255,0.58);">USB-C · 24H</span>
+            </div>
+            <div class="ob-hw-visual">
+              <img src="${heroFinishPhoto(dev?.finish || 'midnight')}" alt="Rutta Bar R1">
+            </div>
+            <div class="ob-hw-facts">
+              <div class="ob-hw-fact">${ICONS.shield}<span>原声 100% 留存本机 Mac，绝不上传云端</span></div>
+              <div class="ob-hw-fact">${ICONS.check}<span>旁人与键盘声自动忽略，只听你的声纹</span></div>
+              <div class="ob-hw-fact">${ICONS.lock}<span>拨动机身侧面橙标滑键，硬件级物理断电</span></div>
+            </div>
+          </div>
+
+          <div class="ob-voice-card ${vState === 'sampling' ? 'is-sampling' : vState === 'done' ? 'is-done' : ''}">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <strong style="font-size:14px;color:var(--ink);">自然朗读下面这句话（约 3 秒）</strong>
+              <span class="tag ${vState === 'done' ? 'tag-green' : vState === 'sampling' ? 'tag-teal' : 'tag-neutral'}" style="height:22px;font-size:11px;">
+                ${vState === 'done' ? '✓ 已记住你的声纹' : vState === 'sampling' ? '正在采集声纹…' : '待录入'}
+              </span>
+            </div>
+
+            <div class="ob-quote-box">
+              “你好 Rutta，我是 ${esc(me.name)}。平时讨论时帮我记下重点并同步到常用 App，随时可以一键静音。”
+            </div>
+
+            <div class="ob-wave" aria-hidden="true">
+              ${waveHeights.map((h, i) => `<span style="${vState === 'done' ? `height:${h}px;` : vState === 'sampling' ? `animation-delay:${waveDelays[i]}s;` : ''}"></span>`).join('')}
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;flex-wrap:wrap;">
+              <button type="button" class="btn ${vState === 'done' ? 'btn-default' : 'btn-primary'}" id="btn-ob-voice-sample" ${vState === 'sampling' ? 'disabled' : ''}>
+                ${vState === 'sampling' ? '正在采集 3 秒声纹…' : vState === 'done' ? '重新校准声纹' : '点击试录 3 秒声纹'}
+              </button>
+              <span style="font-size:11.5px;color:${vState === 'done' ? '#15803D' : 'var(--label-3)'};font-weight:${vState === 'done' ? '600' : '400'};">
+                ${vState === 'done' ? '声纹特征已加密存在你的 Mac 本地' : '不存云端，仅用于区分你与旁人声音'}
+              </span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      footer.innerHTML = `
+        <span style="font-size:11.5px;color:var(--label-3);">随时可在侧边栏「我的 R1 与声纹」里重新校准或关闭</span>
+        <button type="button" class="btn btn-primary" id="btn-ob-next-1">
+          ${vState === 'done' ? '下一步：勾出常用 App →' : '稍后再录，先选常用 App →'}
+        </button>
+      `;
+
+      $('#btn-ob-voice-sample', body)?.addEventListener('click', () => {
+        if (obVoiceTimer) clearTimeout(obVoiceTimer);
+        state.obVoiceState = 'sampling';
+        renderOnboarding();
+        obVoiceTimer = setTimeout(() => {
+          state.obVoiceState = 'done';
+          playSwitchClick(false);
+          renderOnboarding();
+          if (state.activeTab === 'hub') renderView();
+        }, 1050);
+      });
+
+      $('#btn-ob-next-1', footer)?.addEventListener('click', () => {
+        state.onboardingStep = 2;
+        renderOnboarding();
+      });
+      return;
+    }
+
+    if (step === 2) {
+      const appCopy = {
+        claude: { name: 'Claude', desc: '聊完项目自动同步背景，回 Claude 直接续聊不重复交代' },
+        gmail: { name: 'Gmail & Google Calendar', desc: '口头答应发邮件或约时间，自动备好草稿与预占日程' },
+        notion: { name: 'Notion', desc: '讨论定下的任务、改期与决策，自动写入原排期表和待办' },
+        hubspot: { name: 'HubSpot CRM', desc: '挂断客户电话后的真实复盘，自动记入商机备注与下一步' },
+        slack: { name: 'Slack', desc: '办公室口头定下的变动，顺手同步给远程同事不遗漏' },
+        apple: { name: 'Apple Notes & Reminders', desc: '工位随口自言自语，0 云端直接存进本机备忘录与提醒' },
+        cursor: { name: 'Cursor & Linear', desc: '技术评审定下的参数与任务状态，直接回写研发流' }
+      };
+      const picked = state.obSelectedApps;
+
+      body.innerHTML = `
+        <div class="ob-head">
+          <h2 id="ob-heading">勾出你每天干活在用的 App</h2>
+          <p>不需要手动配任何复杂规则。选好之后，R1 会自动打开它们最常用的内置工作流，并只申请最小安全权限。</p>
+        </div>
+
+        <div class="ob-app-grid">
+          ${pool.map((aid) => {
+            const info = appCopy[aid] || { name: connectorById(aid)?.name || aid, desc: '自动同步工作重点' };
+            const on = picked.includes(aid);
+            return `
+              <button type="button" class="ob-app-tile ${on ? 'is-selected' : ''}" data-ob-app="${aid}" ${state.obConnecting ? 'disabled' : ''}>
+                ${renderToolMark(aid, 'lg')}
+                <div style="min-width:0;flex:1;">
+                  <strong>${esc(info.name)}</strong>
+                  <small>${esc(info.desc)}</small>
+                </div>
+                <span class="ob-check-circle">${ICONS.check}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      footer.innerHTML = `
+        <button type="button" class="btn btn-default" id="btn-ob-prev-2" ${state.obConnecting ? 'disabled' : ''}>← 上一步</button>
+        <span style="font-size:11.5px;color:var(--label-3);margin-right:auto;">已勾选 <strong style="color:var(--ink);">${picked.length}</strong> 个工具 · 连好后随时可单独开关</span>
+        <button type="button" class="btn btn-primary" id="btn-ob-connect-next" ${state.obConnecting || picked.length === 0 ? 'disabled' : ''}>
+          ${state.obConnecting ? '正在安全连接并开启工作流…' : `连接选中的 ${picked.length} 个 App 并下一步 →`}
+        </button>
+      `;
+
+      $$('[data-ob-app]', body).forEach((btn) => btn.addEventListener('click', () => {
+        const aid = btn.dataset.obApp;
+        if (state.obSelectedApps.includes(aid)) {
+          state.obSelectedApps = state.obSelectedApps.filter((x) => x !== aid);
+        } else {
+          state.obSelectedApps.push(aid);
+        }
+        renderOnboarding();
+      }));
+
+      $('#btn-ob-prev-2', footer)?.addEventListener('click', () => {
+        state.onboardingStep = 1;
+        renderOnboarding();
+      });
+
+      $('#btn-ob-connect-next', footer)?.addEventListener('click', () => {
+        state.obConnecting = true;
+        renderOnboarding();
+        setTimeout(() => {
+          const chosen = [...state.obSelectedApps];
+          pool.forEach((id) => setAppConnected(id, chosen.includes(id), { silentBanner: true }));
+          state.obDemoKind = chosen.includes('notion') ? 'notion' : chosen.includes('gmail') ? 'gmail' : 'claude';
+          state.obDemoPlayed = false;
+          state.obConnecting = false;
+          state.onboardingStep = 3;
+          renderAll();
+          renderOnboarding();
+        }, 520);
+      });
+      return;
+    }
+
+    // Step 3: Live Try-It Result Stage
+    const demos = {
+      notion: {
+        appId: 'notion',
+        appName: 'Notion',
+        routeId: 'rt-notion-roadmap',
+        pillLabel: 'Notion · 口头改期',
+        scene: '模拟场景 · 办公室白板前随口改期',
+        spoken: '“等硬件小批压测结果吧，R1 Firmware Launch 上线从 12 月 3 号顺延到 12 月 10 号，直接改原排期表就行。”',
+        destTitle: 'Q4 Roadmap · 已原地更新原项目行',
+        rows: [
+          { k: '匹配原行', v: 'R1 Firmware Launch（0 重复新建）' },
+          { k: '上线日期', v: '12 月 3 日 → 12 月 10 日' },
+          { k: '状态标签', v: 'Rescheduled · 已附原声出处' }
+        ],
+        safety: '绝不新建重复待办，也不会触碰未授权的个人页面'
+      },
+      gmail: {
+        appId: 'gmail',
+        appName: 'Gmail & 日历',
+        routeId: 'rt-gmail-draft',
+        pillLabel: 'Gmail · 报价草稿',
+        scene: '模拟场景 · 工位旁口头答应发报价',
+        spoken: '“行，今晚我把 10 台 R1 早鸟报价（$79/台 + 首 3 月 $7.20/人）发邮件给 Acme 的 Sarah，顺手约下周二下午三点。”',
+        destTitle: 'Gmail 草稿箱 + Google Calendar 预占',
+        rows: [
+          { k: '草稿收件人', v: 'Sarah Chen <sarah@acme-design.io>' },
+          { k: '准确报价', v: '10× R1 ($79/台) + 首 3 月 $7.20/人' },
+          { k: '日历预占', v: '下周二 15:00 – 15:30（待你确认）' }
+        ],
+        safety: '仅停留在草稿箱等你亲自核对点击发送，绝不代发邮件'
+      },
+      claude: {
+        appId: 'claude',
+        appName: 'Claude',
+        routeId: 'rt-claude-project',
+        pillLabel: 'Claude · 项目续聊',
+        scene: '模拟场景 · 上午灵感 + 下午桌边对齐',
+        spoken: '“我觉得 R1 后台不该做成重型会议软件，应该是 24h 静默语音数据源，聊完直接同步进我的 Claude，回去接着深化。”',
+        destTitle: 'Projects · R1 Product Core 知识库',
+        rows: [
+          { k: '跨时段缝合', v: '已合并 10:15 灵感与 14:20 对齐结论' },
+          { k: '回 Claude 直接问', v: '“按刚才和 Maya 聊的定位，输出首屏结构”' },
+          { k: '隐私边界', v: '仅写入你授权的项目，不读其他私聊' }
+        ],
+        safety: '原始录音保留在你的本机 Mac，绝不用于训练任何 AI 模型'
+      }
+    };
+    const kind = demos[state.obDemoKind] ? state.obDemoKind : 'notion';
+    const demo = demos[kind];
+    const played = Boolean(state.obDemoPlayed);
+
+    body.innerHTML = `
+      <div class="ob-head">
+        <h2 id="ob-heading">最后一步 · 试说一句话，亲眼看 R1 怎么帮你干活</h2>
+        <p>已为你连好选中的 ${getConnectedApps().length} 个 App。挑一个日常场景点「试说这句话」，立刻看到真实写入效果。</p>
+      </div>
+
+      <div class="ob-try-tabs">
+        ${Object.entries(demos).map(([k, d]) => `
+          <button type="button" class="ob-try-pill ${k === kind ? 'is-active' : ''}" data-ob-demo="${k}">
+            ${renderToolMark(d.appId, 'sm')}
+            <span>${esc(d.pillLabel)}</span>
+          </button>
+        `).join('')}
+      </div>
+
+      <div class="ob-try-stage">
+        <div class="ob-hw-card" style="padding:15px;gap:11px;">
+          <span style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:620;color:#7EF2FC;">
+            <span class="led-dot is-ready"></span>
+            <span>${esc(demo.scene)}</span>
+          </span>
+          <div style="padding:11px 13px;border-radius:10px;background:rgba(255,255,255,0.07);box-shadow:inset 0 0 0 0.5px rgba(255,255,255,0.12);font-size:12.5px;line-height:1.62;color:rgba(255,255,255,0.92);">
+            ${esc(demo.spoken)}
+          </div>
+          <button type="button" class="oi-btn-glow" id="btn-ob-run-demo" style="margin-top:auto;">
+            ${played ? '↻ 再试说一次' : '▶ 试说这句话，看 R1 怎么处理'}
+          </button>
+        </div>
+
+        <div style="display:grid;place-items:center;color:${played ? 'var(--teal)' : '#CBD5E1'};" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9.5 4.5L13 8l-3.5 3.5"/></svg>
+        </div>
+
+        <div class="ob-try-result ${played ? 'is-live' : ''}" id="ob-try-result-box">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+              ${renderToolMark(demo.appId, 'md')}
+              <strong style="font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(demo.destTitle)}</strong>
+            </div>
+            <span class="tag ${played ? 'tag-green' : 'tag-neutral'}" style="height:21px;font-size:10.5px;flex-shrink:0;">
+              ${played ? '✓ 已自动写入' : '等待触发'}
+            </span>
+          </div>
+
+          ${played ? `
+            <div style="display:flex;flex-direction:column;gap:7px;">
+              ${demo.rows.map((r) => `
+                <div style="display:flex;align-items:baseline;gap:8px;padding:7px 10px;border-radius:8px;background:#F6F8FA;font-size:12px;">
+                  <span style="color:var(--label-3);width:76px;flex-shrink:0;">${esc(r.k)}</span>
+                  <strong style="color:var(--ink);font-weight:600;">${esc(r.v)}</strong>
+                </div>
+              `).join('')}
+            </div>
+            <div style="margin-top:auto;font-size:11px;color:#15803D;display:flex;align-items:center;gap:5px;">
+              ${ICONS.shield}<span>${esc(demo.safety)}</span>
+            </div>
+          ` : `
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:18px 12px;border-radius:10px;border:1px dashed rgba(15,23,42,0.12);background:#FFFFFF;">
+              <strong style="font-size:12.5px;color:var(--ink);">点左侧「试说这句话」看真实落库结果</strong>
+              <span style="font-size:11.5px;color:var(--label-3);line-height:1.5;">R1 会自动听懂上下文、提取关键信息，直接更新进 ${esc(demo.appName)}，不需要你手动建任务或写纪要。</span>
+            </div>
+          `}
+        </div>
+      </div>
+
+      <div class="ob-reassure-strip">
+        ${ICONS.shield}
+        <span><strong>平时不用打开这个后台：</strong>设置好之后，合上窗口照常在你的 App 里办公即可，R1 会在 Mac 后台 24h 静默同步。</span>
+      </div>
+    `;
+
+    footer.innerHTML = `
+      <button type="button" class="btn btn-default" id="btn-ob-prev-3">← 调整选中的 App</button>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button type="button" class="btn btn-default" id="btn-ob-open-full-demo">看完整 App 界面演示</button>
+        <button type="button" class="btn btn-primary" id="btn-ob-finish">完成上手，进入控制台 →</button>
+      </div>
+    `;
+
+    $$('[data-ob-demo]', body).forEach((b) => b.addEventListener('click', () => {
+      state.obDemoKind = b.dataset.obDemo;
+      state.obDemoPlayed = false;
+      renderOnboarding();
+    }));
+
+    $('#btn-ob-run-demo', body)?.addEventListener('click', () => {
+      playSwitchClick(false);
+      state.obDemoPlayed = true;
+      state.guideDemoWatched = true;
+      renderOnboarding();
+    });
+
+    $('#btn-ob-prev-3', footer)?.addEventListener('click', () => {
+      state.onboardingStep = 2;
+      renderOnboarding();
+    });
+
+    $('#btn-ob-open-full-demo', footer)?.addEventListener('click', () => {
+      closeOnboarding('finish');
+      openWorkflowLivePreview(demo.appId, demo.routeId);
+    });
+
+    $('#btn-ob-finish', footer)?.addEventListener('click', () => {
+      closeOnboarding('finish');
+    });
   }
 
   /* =====================================================================
@@ -3983,6 +4483,9 @@
     $('#director-drawer').hidden = true;
     $('#hw-quick-popover').hidden = true;
     $('#menubar-popover').hidden = true;
+    state.onboardingOpen = false;
+    const obOverlay = $('#onboarding-overlay');
+    if (obOverlay) obOverlay.hidden = true;
     stopPlayback();
 
     if (shotId === 'shotHubArc') {
@@ -3999,6 +4502,7 @@
       state.activeTab = 'hub';
       state.selectedHubApp = 'notion';
       state.hubInspectorMode = 'routes';
+      state.assistExpanded = true;
       state.ruleCompilerInput = '以后我和同事聊到的客户吐槽，不要进待办，直接记进 Notion「用户原声库」并标出紧急度';
       state.compiledRuleDraft = compileNaturalRule(state.ruleCompilerInput);
     } else if (shotId === 'shotHubNudge') {
@@ -4145,8 +4649,20 @@
       if (dev) setDevicePhysicalState(dev, dev.state === 'muted' ? 'online' : 'muted');
     });
 
+    // V25 First-Plug Onboarding Skip & Replay
+    $('#ob-skip-btn')?.addEventListener('click', () => closeOnboarding('skip'));
+    $('#btn-replay-onboarding')?.addEventListener('click', () => {
+      state.onboardingStep = 1;
+      state.obConnecting = false;
+      state.onboardingOpen = true;
+      renderOnboarding();
+    });
+
     // V20 Live App Effect Preview Modal & Replay + Developer Subscribe Modal close
-    $('#pbp-close')?.addEventListener('click', () => { $('#playbook-preview-modal').hidden = true; });
+    $('#pbp-close')?.addEventListener('click', () => {
+      $('#playbook-preview-modal').hidden = true;
+      if (state.activeTab === 'hub') renderView();
+    });
     $('#pbp-replay')?.addEventListener('click', () => {
       if (lastPreviewArgs) openWorkflowLivePreview(lastPreviewArgs.appId, lastPreviewArgs.routeId);
     });
@@ -4185,9 +4701,11 @@
     $('#dd-reset')?.addEventListener('click', () => {
       stopPlayback();
       state = window.createInitialRuttaState();
+      state.onboardingOpen = false;
       $('#director-drawer').hidden = true;
       $('#floating-card').hidden = true;
       renderAll();
+      renderOnboarding();
       showToast(state.lang === 'zh' ? '已重置体验数据' : 'Demo reset');
     });
 
@@ -4268,6 +4786,7 @@
       if (e.key === 'd' || e.key === 'D') $('#director-drawer').hidden = !$('#director-drawer').hidden;
       else if (e.key === 'h' || e.key === 'H') { state.cleanShot = !state.cleanShot; syncChrome(); }
       else if (e.key === 'Escape') {
+        if (state.onboardingOpen) closeOnboarding('skip');
         $('#director-drawer').hidden = true;
         $('#playbook-preview-modal').hidden = true;
         $('#prompt-pair-modal').hidden = true;
@@ -4284,5 +4803,6 @@
 
   initListeners();
   renderAll();
+  renderOnboarding();
   setInterval(tickMeters, 340);
 })();

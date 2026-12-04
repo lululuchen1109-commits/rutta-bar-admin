@@ -3430,3 +3430,388 @@ body:not(.has-menubar) .desk-canvas.is-zoomed { padding-top: 0; }
   border: 0.75px solid #D1D5DB; font-size: 11px; color: #9CA3AF;
   display: flex; align-items: center; justify-content: space-between;
 }
+
+/* =========================================================================
+ * V25: FIRST-PLUG 3-STEP NEW USER ONBOARDING + COLLAPSIBLE GUIDE STRIP
+ * ========================================================================= */
+.ob-overlay {
+  background: rgba(8, 16, 30, 0.44);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  z-index: 90;
+}
+.ob-dialog {
+  width: 860px;
+  max-width: 94vw;
+  max-height: 88vh;
+  border-radius: 20px;
+  background: #FFFFFF;
+  box-shadow: 0 28px 70px rgba(7, 18, 38, 0.32), 0 0 0 0.75px rgba(15, 23, 42, 0.12);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ob-topbar {
+  padding: 13px 18px;
+  border-bottom: 0.5px solid rgba(15, 23, 42, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #FAFBFD;
+}
+.ob-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+.ob-step-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--teal-surface);
+  color: var(--teal-hover);
+  font-size: 10.5px;
+  font-weight: 620;
+}
+.ob-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ob-step-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 540;
+  color: var(--label-3);
+  transition: all 0.14s;
+}
+.ob-step-node i {
+  width: 17px; height: 17px; border-radius: 50%;
+  display: grid; place-items: center; font-style: normal;
+  font-size: 10px; font-weight: 700;
+  background: #ECEFF3; color: var(--label-2);
+}
+.ob-step-node.is-active {
+  background: #FFFFFF;
+  color: var(--ink);
+  font-weight: 640;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08), inset 0 0 0 0.5px rgba(15, 23, 42, 0.10);
+}
+.ob-step-node.is-active i { background: var(--ink); color: #FFFFFF; }
+.ob-step-node.is-done { color: #15803D; }
+.ob-step-node.is-done i { background: #16A34A; color: #FFFFFF; }
+
+.ob-body {
+  padding: 22px 24px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.ob-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ob-head h2 {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+.ob-head p {
+  font-size: 13px;
+  color: var(--label-2);
+  line-height: 1.55;
+}
+
+/* Step 1: Hardware + 3-Second Voice Calibration */
+.ob-s1-grid {
+  display: grid;
+  grid-template-columns: 0.94fr 1.06fr;
+  gap: 16px;
+  align-items: stretch;
+}
+.ob-hw-card {
+  border-radius: 15px;
+  background:
+    radial-gradient(75% 75% at 50% 25%, rgba(47, 149, 160, 0.24) 0%, transparent 72%),
+    linear-gradient(155deg, #091529 0%, #102442 100%);
+  padding: 16px;
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 10px 26px rgba(7, 18, 38, 0.20);
+}
+.ob-hw-visual {
+  height: 126px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.10);
+  display: grid;
+  place-items: center;
+  padding: 12px;
+}
+.ob-hw-visual img {
+  max-height: 86px;
+  max-width: 88%;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.45));
+}
+.ob-hw-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.80);
+}
+.ob-hw-fact {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ob-hw-fact svg { color: #67DFE9; flex-shrink: 0; }
+
+.ob-voice-card {
+  border-radius: 15px;
+  background: #FAFBFD;
+  box-shadow: inset 0 0 0 0.75px rgba(15, 23, 42, 0.09);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ob-voice-card.is-done {
+  background: #F3FBF7;
+  box-shadow: inset 0 0 0 1px rgba(22, 163, 74, 0.34);
+}
+.ob-quote-box {
+  padding: 12px 14px;
+  border-radius: 11px;
+  background: #FFFFFF;
+  box-shadow: inset 0 0 0 0.75px rgba(15, 23, 42, 0.08);
+  font-size: 13.5px;
+  line-height: 1.62;
+  color: var(--ink);
+  font-weight: 540;
+}
+.ob-wave {
+  height: 36px;
+  border-radius: 9px;
+  background: #FFFFFF;
+  box-shadow: inset 0 0 0 0.5px rgba(15, 23, 42, 0.08);
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 3.5px;
+}
+.ob-wave span {
+  flex: 1;
+  height: 5px;
+  border-radius: 2px;
+  background: #CBD5E1;
+  transition: height 0.14s, background 0.18s;
+}
+.ob-voice-card.is-sampling .ob-wave span {
+  background: linear-gradient(180deg, #38BDF8, #2F95A0);
+  animation: ld-wave-bounce 0.85s ease-in-out infinite;
+}
+.ob-voice-card.is-done .ob-wave span {
+  background: #22C55E;
+}
+
+/* Step 2: Pick Daily Apps Grid */
+.ob-app-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+}
+.ob-app-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 13px;
+  background: #FFFFFF;
+  box-shadow: inset 0 0 0 0.85px rgba(15, 23, 42, 0.10);
+  text-align: left;
+  transition: all 0.14s;
+}
+.ob-app-tile:hover {
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06), inset 0 0 0 1px rgba(47, 149, 160, 0.5);
+}
+.ob-app-tile.is-selected {
+  background: #F2FAFB;
+  box-shadow: inset 0 0 0 1.5px var(--teal);
+}
+.ob-app-tile strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.ob-app-tile small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--label-2);
+  margin-top: 2px;
+  line-height: 1.42;
+}
+.ob-check-circle {
+  width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+  display: grid; place-items: center;
+  background: #F4F5F7; color: transparent;
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.14);
+}
+.ob-app-tile.is-selected .ob-check-circle {
+  background: var(--teal); color: #FFFFFF; box-shadow: none;
+}
+
+/* Step 3: Live Try-It Result Stage */
+.ob-try-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ob-try-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px 0 7px;
+  border-radius: 999px;
+  background: #F4F6F8;
+  box-shadow: inset 0 0 0 0.75px rgba(15, 23, 42, 0.09);
+  font-size: 12px;
+  font-weight: 560;
+  color: var(--label-2);
+  transition: all 0.14s;
+}
+.ob-try-pill.is-active {
+  background: var(--ink);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
+}
+.ob-try-stage {
+  display: grid;
+  grid-template-columns: 0.92fr 30px 1.08fr;
+  align-items: stretch;
+}
+.ob-try-result {
+  border-radius: 14px;
+  background: #FAFBFD;
+  box-shadow: inset 0 0 0 0.85px rgba(15, 23, 42, 0.10);
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ob-try-result.is-live {
+  background: #FFFFFF;
+  box-shadow: 0 8px 24px rgba(47, 149, 160, 0.12), inset 0 0 0 1.2px rgba(47, 149, 160, 0.45);
+}
+.ob-reassure-strip {
+  padding: 10px 14px;
+  border-radius: 11px;
+  background: #F4FBF7;
+  box-shadow: inset 0 0 0 0.75px rgba(22, 163, 74, 0.24);
+  font-size: 12px;
+  color: #166534;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ob-footer {
+  padding: 13px 20px;
+  border-top: 0.5px solid rgba(15, 23, 42, 0.08);
+  background: #FAFBFD;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* Collapsible New-User 3-Step Checklist Strip Inside Tab 1 */
+.guide-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 9px 14px;
+  border-radius: 13px;
+  background: #FFFFFF;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04), inset 0 0 0 0.75px rgba(47, 149, 160, 0.26);
+}
+.gs-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.gs-kicker {
+  font-size: 12px;
+  font-weight: 660;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.gs-steps {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.gs-step-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5.5px;
+  height: 27px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #F4F6F8;
+  color: var(--label-2);
+  font-size: 11.5px;
+  font-weight: 560;
+  transition: all 0.14s;
+}
+.gs-step-chip:hover {
+  background: var(--teal-surface);
+  color: var(--teal-hover);
+}
+.gs-step-chip.is-done {
+  background: #ECFDF5;
+  color: #15803D;
+}
+.gs-step-chip i {
+  width: 15px; height: 15px; border-radius: 50%; font-style: normal;
+  display: grid; place-items: center; font-size: 9.5px; font-weight: 700;
+  background: rgba(15, 23, 42, 0.08); color: var(--label-2);
+}
+.gs-step-chip.is-done i {
+  background: #16A34A; color: #FFFFFF;
+}
+
+/* Collapsed Progressive-Disclosure Bar on Tab 1 (Prevents First-Time Overwhelm!) */
+.assist-collapsed-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04), inset 0 0 0 0.75px rgba(15, 23, 42, 0.08);
+}

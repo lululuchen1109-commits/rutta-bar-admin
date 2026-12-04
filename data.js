@@ -152,6 +152,18 @@ window.createInitialRuttaState = function () {
     connectingAppId: null,
     timelineDay: 'today', // 'today' | 'week'
 
+    // V25: First-Plug 3-Step New User Onboarding + Collapsible Guide Strip + Progressive Rule Composer
+    onboardingOpen: true,
+    onboardingStep: 1, // 1: Voiceprint | 2: Pick Daily Apps | 3: Live Try-It Result
+    obVoiceState: 'idle', // 'idle' | 'sampling' | 'done'
+    obSelectedApps: ['claude', 'notion', 'gmail', 'apple'],
+    obConnecting: false,
+    obDemoKind: 'notion', // 'notion' | 'gmail' | 'claude'
+    obDemoPlayed: false,
+    guideStripDismissed: false,
+    guideDemoWatched: false,
+    assistExpanded: false, // Progressive disclosure: collapsed by default on Tab 1 so new users aren't overwhelmed!
+
     // V23: Unified Single-Surface App & Workflow Studio state (zero duplicate top/bottom app lists!)
     appsFilter: 'all', // 'all' | 'connected' | 'unconnected'
     pendingUnlockAppId: null,
