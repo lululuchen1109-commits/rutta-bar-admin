@@ -26,6 +26,7 @@ window.RUTTA_I18N = {
     grpWork: '个人',
     navHub: '同步中心',
     navApps: 'App 与同步',
+    navSubscribe: '开放订阅',
     navAssets: '讨论回顾',
     navMyR1: '我的 R1 与隐私',
     grpAdmin: '团队管理',
@@ -88,10 +89,11 @@ window.RUTTA_I18N = {
     mbpPullbackBtn: 'Make last 5m private',
 
     grpWork: 'Voice & Flow',
-    navHub: 'Live Flow Hub',
-    navApps: 'Connect & Rules',
-    navAssets: '24h Voice Timeline',
-    navMyR1: 'My R1 & Voice',
+    navHub: 'Sync Hub',
+    navApps: 'Apps & Sync',
+    navSubscribe: 'Open Subscriptions',
+    navAssets: 'Recap',
+    navMyR1: 'My R1 & Privacy',
     grpAdmin: 'Team Governance',
     navOverview: 'Pipeline Overview',
     navMembers: 'Voiceprint Roster',
@@ -171,7 +173,16 @@ window.createInitialRuttaState = function () {
         obSelectedApps: ['claude', 'gmail', 'notion', 'apple'],
         guideStripDismissed: false,
         guideDemoWatched: false,
-        agentSelectedApps: ['gmail']
+        agentSelectedApps: ['gmail'],
+        subscriptions: {
+          enabled: true,
+          mcpUri: 'mcp://localhost:41730/rutta-r1/stream',
+          webhookUrl: 'https://hooks.northstar.co/rutta-r1/leo-events',
+          scope: 'mine',
+          includeLocalAudioPath: false,
+          events: ['voice.segment.captured', 'voice.topic.stitched', 'voice.decision.updated', 'voice.commitment.detected'],
+          lastTestResult: null
+        }
       },
       maya: {
         personalConnected: { claude: true, gmail: true, apple: true, cursor: false },
@@ -185,7 +196,16 @@ window.createInitialRuttaState = function () {
         obSelectedApps: ['claude', 'gmail', 'notion', 'hubspot', 'slack', 'apple'],
         guideStripDismissed: false,
         guideDemoWatched: true,
-        agentSelectedApps: ['cursor']
+        agentSelectedApps: ['cursor'],
+        subscriptions: {
+          enabled: true,
+          mcpUri: 'mcp://localhost:41730/rutta-r1/stream',
+          webhookUrl: 'https://hooks.northstar.co/rutta-r1/team-ops',
+          scope: 'team',
+          includeLocalAudioPath: false,
+          events: ['voice.segment.captured', 'voice.topic.stitched', 'voice.decision.updated'],
+          lastTestResult: null
+        }
       },
       chloe: {
         personalConnected: { claude: true, gmail: true, apple: false, cursor: false },
@@ -199,7 +219,16 @@ window.createInitialRuttaState = function () {
         obSelectedApps: ['claude', 'gmail', 'notion', 'slack'],
         guideStripDismissed: false,
         guideDemoWatched: true,
-        agentSelectedApps: ['cursor']
+        agentSelectedApps: ['cursor'],
+        subscriptions: {
+          enabled: true,
+          mcpUri: 'mcp://localhost:41730/rutta-r1/stream',
+          webhookUrl: 'https://hooks.northstar.co/rutta-r1/growth-feed',
+          scope: 'team',
+          includeLocalAudioPath: false,
+          events: ['voice.decision.updated', 'voice.commitment.detected'],
+          lastTestResult: null
+        }
       }
     },
 
@@ -232,8 +261,10 @@ window.createInitialRuttaState = function () {
     ruleCompilerInput: '',
     compiledRuleDraft: null,
     subscriptions: {
+      enabled: true,
       mcpUri: 'mcp://localhost:41730/rutta-r1/stream',
-      webhookUrl: 'https://hooks.northstar.co/rutta-r1/voice-events',
+      webhookUrl: 'https://hooks.northstar.co/rutta-r1/leo-events',
+      scope: 'mine',
       includeLocalAudioPath: false,
       events: ['voice.segment.captured', 'voice.topic.stitched', 'voice.decision.updated', 'voice.commitment.detected'],
       lastTestResult: null

@@ -24,6 +24,11 @@
       state.activeTab = 'hub';
       state.selectedAssetId = 'asset-claude-pos';
     }
+    const tabParam = params.get('tab');
+    if (['hub', 'apps', 'subscribe', 'assets', 'my-r1'].includes(tabParam)) {
+      state.activeTab = tabParam;
+      state.onboardingOpen = false;
+    }
     if (params.get('skip') === '1' || params.get('onboarding') === '0') {
       state.onboardingOpen = false;
     }
@@ -172,7 +177,16 @@
         obSelectedApps: ['claude', 'gmail', 'notion', 'slack'],
         guideStripDismissed: false,
         guideDemoWatched: true,
-        agentSelectedApps: []
+        agentSelectedApps: [],
+        subscriptions: {
+          enabled: true,
+          mcpUri: 'mcp://localhost:41730/rutta-r1/stream',
+          webhookUrl: `https://hooks.northstar.co/rutta-r1/${uid}-events`,
+          scope: myDevice() ? 'mine' : 'team',
+          includeLocalAudioPath: false,
+          events: ['voice.segment.captured', 'voice.topic.stitched', 'voice.decision.updated'],
+          lastTestResult: null
+        }
       };
     }
     return state.userProfiles[uid];
@@ -226,6 +240,16 @@
     state.guideStripDismissed = Boolean(p.guideStripDismissed);
     state.guideDemoWatched = Boolean(p.guideDemoWatched);
     state.agentSelectedApps = [...(p.agentSelectedApps || [])];
+    const pSub = p.subscriptions || {};
+    state.subscriptions = {
+      enabled: pSub.enabled !== false,
+      mcpUri: pSub.mcpUri || 'mcp://localhost:41730/rutta-r1/stream',
+      webhookUrl: pSub.webhookUrl || 'https://hooks.northstar.co/rutta-r1/events',
+      scope: myDevice() ? (pSub.scope || 'mine') : 'team',
+      includeLocalAudioPath: Boolean(pSub.includeLocalAudioPath && myDevice() && state.localAudioCache !== 'text-only'),
+      events: [...(pSub.events || ['voice.segment.captured', 'voice.topic.stitched', 'voice.decision.updated', 'voice.commitment.detected'])],
+      lastTestResult: pSub.lastTestResult || null
+    };
     syncConnectorsAndRoutesForActiveUser();
     syncAgentSelection();
   }
@@ -242,6 +266,12 @@
     p.guideStripDismissed = state.guideStripDismissed;
     p.guideDemoWatched = state.guideDemoWatched;
     p.agentSelectedApps = [...(state.agentSelectedApps || [])];
+    if (state.subscriptions) {
+      p.subscriptions = {
+        ...state.subscriptions,
+        events: [...(state.subscriptions.events || [])]
+      };
+    }
   }
 
   function getUserAppPool() {
@@ -804,9 +834,11 @@
     const appPool = getUserAppPool();
     const pendingAppsCount = getConnectablePendingApps().length;
     const liveHubCount = getLiveOrbitalCount();
+    const subLive = Boolean(state.subscriptions?.enabled);
     const workItems = [
       { id: 'hub', icon: ICONS.spark, label: t('navHub'), count: `${liveHubCount}/${appPool.length}`, unread: pendingAppsCount > 0 },
       { id: 'apps', icon: ICONS.playbooks, label: t('navApps'), count: pendingAppsCount > 0 ? (state.lang === 'zh' ? `${pendingAppsCount} 待连` : `${pendingAppsCount} new`) : `${getConnectedApps().length}/${appPool.length}`, unread: pendingAppsCount > 0 },
+      { id: 'subscribe', icon: ICONS.radio, label: t('navSubscribe'), count: subLive ? (state.lang === 'zh' ? '运行中' : 'Live') : (state.lang === 'zh' ? '已暂停' : 'Off') },
       { id: 'assets', icon: ICONS.assets, label: t('navAssets'), count: visAssets.length },
       { id: 'my-r1', icon: ICONS.r1, label: t('navMyR1'), count: r1StatusShort }
     ];
@@ -1844,15 +1876,15 @@
     const discoverTileHTML = filter === 'all' ? `
       <article class="app-discover-card" id="card-discover-more">
         <div style="display:flex;align-items:center;gap:10px;">
-          <span class="assist-orb" style="width:34px;height:34px;border-radius:10px;">${ICONS.spark}</span>
+          <span class="assist-orb" style="width:34px;height:34px;border-radius:10px;">${ICONS.radio}</span>
           <div>
-            <strong style="display:block;font-size:14px;color:var(--ink);">接入更多工具</strong>
-            <span style="font-size:11.5px;color:var(--label-3);">想连飞书、钉钉、Zapier 或内部系统？优先让 AI 自动配好，也支持手动接入</span>
+            <strong style="display:block;font-size:14px;color:var(--ink);">接入自定义 AI Agent 或内部系统？</strong>
+            <span style="font-size:11.5px;color:var(--label-3);">以上为开箱即用的成品同步；如需订阅原始讨论流（MCP / Webhook），请前往「开放订阅」</span>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:10px;margin-top:4px;">
-          <button type="button" class="btn btn-primary btn-sm" id="btn-card-open-pair">${ICONS.spark}<span>让 AI 自动帮你接入 →</span></button>
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-card-open-subscribe">手动配置 Webhook / MCP</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-card-open-subscribe">${ICONS.radio}<span>前往开放订阅 →</span></button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-card-open-pair">让 AI 自动配对</button>
         </div>
       </article>
     ` : '';
@@ -2033,6 +2065,227 @@
     $$('[data-wf-demo]', root).forEach((b) => b.addEventListener('click', () => {
       const [aid, rtId] = b.dataset.wfDemo.split(':');
       openWorkflowLivePreview(aid, rtId);
+    }));
+  }
+
+  /* =====================================================================
+   * VIEW 2.5 (TOP-LEVEL!): 开放订阅 — OPEN DATA & AGENT SUBSCRIPTIONS (v31)
+   * Clearly separated from built-in finished Apps: exposes live raw context
+   * stream to AI Agents (Local MCP) & external workflows (Webhook).
+   * ===================================================================== */
+  function renderSubscribeView(root) {
+    const me = signedInMember();
+    const dev = myDevice();
+    const sub = state.subscriptions;
+    const isEnabled = Boolean(sub.enabled);
+    const audioPathBlockedByHw = !dev;
+    const audioPathBlockedByTextOnly = Boolean(dev && state.localAudioCache === 'text-only');
+    const audioPathCanToggle = !audioPathBlockedByHw && !audioPathBlockedByTextOnly && isEnabled;
+
+    const eventCatalog = [
+      { id: 'voice.segment.captured', title: '新讨论片段', desc: '每次讨论整理出新的结构化片段时触发', code: 'segment.captured' },
+      { id: 'voice.topic.stitched', title: '自动合并上下文', desc: '上下午聊到同一话题合并为完整上下文时触发', code: 'topic.merged' },
+      { id: 'voice.decision.updated', title: '拍板与改期结论', desc: '讨论中敲定方案、分工或调整排期时触发', code: 'decision.updated' },
+      { id: 'voice.commitment.detected', title: '口头承诺与跟进', desc: '口头答应发邮件、发资料或约下周时间时触发', code: 'commitment.detected' }
+    ];
+
+    const audioPathControlHTML = audioPathBlockedByHw
+      ? `<span class="lock-pill" title="需管理员配发个人 R1 后才能在本机生成音频文件">${ICONS.lock} 需配发个人 R1</span>`
+      : audioPathBlockedByTextOnly
+        ? `<span class="lock-pill" title="你在「我的 R1 与隐私」中设为仅留文字，未保存音频">${ICONS.lock} 仅留文字模式</span>`
+        : `<button type="button" class="switch" style="transform:scale(0.84);" id="sw-sub-audio-path" role="switch" aria-checked="${Boolean(sub.includeLocalAudioPath)}" ${isEnabled ? '' : 'disabled'}></button>`;
+
+    root.innerHTML = `
+      <header class="pane-bar">
+        <div class="pb-title">
+          <span>${esc(t('navSubscribe'))}</span>
+          <span class="pb-meta">${state.lang === 'zh' ? '将 R1 整理的讨论上下文实时开放给 AI Agent、n8n、Zapier 或内部系统 · 与成品 App 独立运行' : 'Expose live discussion context to AI Agents (MCP) & external webhooks · Independent of built-in apps'}</span>
+        </div>
+        ${renderHardwareCapsuleHTML()}
+      </header>
+
+      <div class="scroll-y">
+        <div class="page-wrap" style="gap:14px;">
+          <!-- TOP LIVE STATUS & QUICK AI AUTO-PAIR BAR -->
+          <section class="sub-hero-bar">
+            <div class="sub-hero-left">
+              <div class="sub-hero-icon">${ICONS.radio}</div>
+              <div style="min-width:0;">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <strong style="font-size:14.5px;color:var(--ink);">${isEnabled ? '对外数据订阅运行中' : '对外数据订阅已暂停'}</strong>
+                  <span class="tag ${isEnabled ? 'tag-green' : 'tag-neutral'}">${isEnabled ? `已选 ${sub.events.length} 类事件` : '已关闭'}</span>
+                </div>
+                <div style="font-size:12px;color:var(--label-3);margin-top:2px;">
+                  ${isEnabled
+                    ? '不同于「App 与同步」里的成品集成：这里直接开放原始讨论流与结构化事件，供外部 Agent 或系统自由消费。'
+                    : '总开关已暂停，本机 MCP 与 Webhook 推送均已停止对外输出。'}
+                </div>
+              </div>
+            </div>
+            <div class="sub-hero-right">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-sub-ai-pair">${ICONS.spark}<span>让 AI 自动配对</span></button>
+              <label class="sub-master-toggle">
+                <span>总开关</span>
+                <button type="button" class="switch" style="transform:scale(0.84);" id="sw-sub-master" role="switch" aria-checked="${isEnabled}"></button>
+              </label>
+            </div>
+          </section>
+
+          <!-- MIDDLE 2-COLUMN CHANNELS: LOCAL MCP + WEBHOOK -->
+          <section class="sub-channels-grid ${isEnabled ? '' : 'is-paused'}">
+            <!-- Channel 1: Local MCP -->
+            <article class="sub-channel-card">
+              <div class="sub-ch-head">
+                <div class="sub-ch-title">
+                  <strong>本机 MCP 接口</strong>
+                  <span class="tag tag-teal">零外网 · AI Agent</span>
+                </div>
+                <span style="font-family:var(--mono);font-size:11px;color:${isEnabled ? '#1B7F37' : 'var(--label-3)'};">${isEnabled ? '● 12 ms' : '已暂停'}</span>
+              </div>
+              <p class="sub-ch-desc">供 Claude Desktop、Cursor、OpenClaw 或本地自建 Agent 按需读取实时讨论上下文，全程不经外网。</p>
+              <div class="sub-mcp-pill">
+                <span id="sub-mcp-uri">${esc(sub.mcpUri)}</span>
+                <button type="button" class="oi-btn-ghost" style="height:26px;padding:0 10px;font-size:11px;border-radius:8px;flex-shrink:0;" id="btn-sub-copy-mcp">${ICONS.copy}<span>复制地址</span></button>
+              </div>
+              <div class="sub-ch-foot">
+                <div style="min-width:0;">
+                  <div style="font-weight:560;color:var(--ink);">向本机附带音频文件路径</div>
+                  <div style="font-size:11px;color:var(--label-3);">默认仅输出文字摘要；开启后仅本机进程可读</div>
+                </div>
+                ${audioPathControlHTML}
+              </div>
+            </article>
+
+            <!-- Channel 2: Webhook Push -->
+            <article class="sub-channel-card">
+              <div class="sub-ch-head">
+                <div class="sub-ch-title">
+                  <strong>Webhook 实时推送</strong>
+                  <span class="tag tag-neutral">n8n / Zapier / 自建</span>
+                </div>
+                ${sub.lastTestResult ? `<span class="tag tag-green">✓ 200 OK · 38ms</span>` : `<span style="font-size:11px;color:var(--label-3);">HTTPS POST</span>`}
+              </div>
+              <p class="sub-ch-desc">讨论片段生成或拍板改期时，实时推送给飞书、钉钉、Zapier、n8n 或公司内部业务系统。</p>
+              <div class="sub-webhook-row">
+                <input type="text" class="sub-webhook-input" id="inp-page-webhook" value="${esc(sub.webhookUrl)}" placeholder="https://your-service.com/webhook" ${isEnabled ? '' : 'disabled'}>
+                <button type="button" class="btn btn-default btn-sm" style="height:36px;flex-shrink:0;" id="btn-page-test-webhook" ${isEnabled ? '' : 'disabled'}>${ICONS.bolt}<span>发送测试</span></button>
+              </div>
+              ${sub.lastTestResult ? `<div class="sub-receipt-box" id="sub-webhook-receipt">${esc(sub.lastTestResult)}</div>` : ''}
+              <div class="sub-ch-foot">
+                <span style="display:inline-flex;align-items:center;gap:5px;color:#1B7F37;font-weight:520;">${ICONS.shield}<span>仅推送结构化文字，原始音频绝不上云</span></span>
+                ${sub.lastTestResult ? `<button type="button" class="dc-expand-link" id="btn-clear-receipt">收起回执</button>` : ''}
+              </div>
+            </article>
+          </section>
+
+          <!-- BOTTOM 2-COLUMN: EVENT TYPES + PRIVACY SCOPE -->
+          <section class="sub-bottom-grid ${isEnabled ? '' : 'is-paused'}">
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div class="apple-section-label">
+                <span>选择要开放的内容类型</span>
+                <span style="font-size:11px;color:var(--label-3);">已开启 ${sub.events.length} / ${eventCatalog.length}</span>
+              </div>
+              <div class="setting-group">
+                ${eventCatalog.map((ev) => {
+                  const on = sub.events.includes(ev.id);
+                  return `
+                    <div class="setting-row">
+                      <div class="sr-left">
+                        <div style="min-width:0;">
+                          <div class="sr-title">
+                            <span>${esc(ev.title)}</span>
+                            <span class="sub-event-code">${esc(ev.code)}</span>
+                          </div>
+                          <div class="sr-desc">${esc(ev.desc)}</div>
+                        </div>
+                      </div>
+                      <button type="button" class="switch" style="transform:scale(0.86);" data-page-sub-ev="${ev.id}" role="switch" aria-checked="${on}" ${isEnabled ? '' : 'disabled'}></button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div class="apple-section-label">
+                <span>订阅范围与隐私底线</span>
+                <span class="tag tag-neutral">${ICONS.lock} 按账号隔离</span>
+              </div>
+              <div class="apple-card apple-card-pad" style="display:flex;flex-direction:column;gap:12px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <span style="font-size:12.5px;font-weight:600;color:var(--ink);">可订阅的讨论范围</span>
+                  ${dev ? `
+                    <div class="apple-seg">
+                      <button type="button" class="apple-seg-btn ${sub.scope === 'mine' ? 'is-active' : ''}" data-sub-scope="mine" ${isEnabled ? '' : 'disabled'}>我的讨论 + 独白</button>
+                      <button type="button" class="apple-seg-btn ${sub.scope === 'team' ? 'is-active' : ''}" data-sub-scope="team" ${isEnabled ? '' : 'disabled'}>仅团队共享</button>
+                    </div>
+                  ` : `<span class="tag tag-neutral">仅你参与的团队共享</span>`}
+                </div>
+                <div class="sub-privacy-list">
+                  <div class="sub-privacy-item">${ICONS.shield}<span>物理静音滑键拨下期间，MCP 与 Webhook 均为 0 输出。</span></div>
+                  <div class="sub-privacy-item">${ICONS.shield}<span>在顶部菜单栏点击「近 5 分钟转私密」或设为「仅自己可见」后，立即停止推送到外部 Webhook。</span></div>
+                  <div class="sub-privacy-item">${ICONS.shield}<span>严格按当前登录账号（${esc(me.name)}）权限隔离，其他同事的私密记录永远不会进入你的订阅流。</span></div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    `;
+
+    wireHardwareCapsule(root);
+
+    $('#btn-sub-ai-pair', root)?.addEventListener('click', () => openPromptPairModal());
+    $('#sw-sub-master', root)?.addEventListener('click', () => {
+      sub.enabled = !sub.enabled;
+      saveStateToProfile();
+      renderAll();
+      showToast(sub.enabled ? '已开启对外数据订阅（本机 MCP 与 Webhook 已恢复）' : '已暂停对外数据订阅');
+    });
+    $('#btn-sub-copy-mcp', root)?.addEventListener('click', () => {
+      navigator.clipboard?.writeText(sub.mcpUri).catch(() => {});
+      showToast('已复制本机 MCP 接口地址');
+    });
+    $('#sw-sub-audio-path', root)?.addEventListener('click', () => {
+      if (!audioPathCanToggle) return;
+      sub.includeLocalAudioPath = !sub.includeLocalAudioPath;
+      saveStateToProfile();
+      renderView();
+      showToast(sub.includeLocalAudioPath ? '已允许向本机 MCP 附带本地音频路径（绝不上云）' : '已切换为仅输出文字摘要');
+    });
+    $('#inp-page-webhook', root)?.addEventListener('input', (e) => {
+      sub.webhookUrl = e.target.value;
+      saveStateToProfile();
+    });
+    $('#btn-clear-receipt', root)?.addEventListener('click', () => {
+      sub.lastTestResult = null;
+      saveStateToProfile();
+      renderView();
+    });
+    $('#btn-page-test-webhook', root)?.addEventListener('click', () => {
+      if (!isEnabled) return;
+      const evKey = sub.events[0] || 'voice.segment.captured';
+      const srcDev = dev ? `Rutta Bar R1 (${finishLabel(dev.finish)})` : 'Shared Team R1 (Voice-Only)';
+      const includePath = Boolean(sub.includeLocalAudioPath && audioPathCanToggle);
+      sub.lastTestResult = `HTTP 200 OK · 38ms → POST ${sub.webhookUrl}\n{\n  "event": "${evKey}",\n  "account": "${me.name}",\n  "scope": "${sub.scope}",\n  "source": "${srcDev}",\n  "raw_audio_cloud_upload": false,\n  "local_audio_ref": ${includePath ? `"/Users/${me.id}/Library/Rutta/2026-12-07_1420.m4a"` : 'null'},\n  "summary": "R1 后台保持轻量，聊完自动整理重点并开放订阅"\n}`;
+      saveStateToProfile();
+      renderView();
+      showToast('测试推送已发送（200 OK · 38ms）');
+    });
+    $$('[data-page-sub-ev]', root).forEach((sw) => sw.addEventListener('click', () => {
+      if (!isEnabled) return;
+      const id = sw.dataset.pageSubEv;
+      if (sub.events.includes(id)) sub.events = sub.events.filter((x) => x !== id);
+      else sub.events.push(id);
+      saveStateToProfile();
+      renderView();
+    }));
+    $$('[data-sub-scope]', root).forEach((b) => b.addEventListener('click', () => {
+      if (!isEnabled || !dev) return;
+      sub.scope = b.dataset.subScope;
+      saveStateToProfile();
+      renderView();
+      showToast(sub.scope === 'mine' ? '订阅范围已设为「我的讨论 + 个人独白」' : '订阅范围已设为「仅团队共享讨论」');
     }));
   }
 
@@ -4687,8 +4940,8 @@
    * V18: DEVELOPER EVENT SUBSCRIPTION SHEET (#connect-wizard-modal)
    * ===================================================================== */
   function openConnectWizard() {
-    $('#connect-wizard-modal').hidden = false;
-    renderConnectWizard();
+    state.activeTab = 'subscribe';
+    renderAll();
   }
 
   function renderConnectWizard() {
@@ -4957,6 +5210,7 @@
 
     if (state.activeTab === 'hub') renderHubView(root);
     else if (state.activeTab === 'apps') renderAppsView(root);
+    else if (state.activeTab === 'subscribe') renderSubscribeView(root);
     else if (state.activeTab === 'assets') renderAssetsView(root);
     else if (state.activeTab === 'my-r1') renderMyR1View(root);
     else if (state.activeTab === 'overview' && isAdmin()) renderOverviewView(root);
