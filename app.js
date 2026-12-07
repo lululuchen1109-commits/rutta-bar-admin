@@ -161,6 +161,41 @@
     return appId === 'apple' && !myDevice();
   }
 
+  function cloneSubscriptionState(src, uid, hasDev) {
+    const s = src || {};
+    const mcpClients = (s.mcpClients || [
+      { id: 'mcp-claude', appId: 'claude', name: 'Claude Desktop', transport: 'Local MCP · stdio', status: 'connected', latencyMs: 12, callsToday: 2, lastCall: '待命监听本机讨论上下文', configPath: '~/Library/Application Support/Claude/claude_desktop_config.json', enabled: true }
+    ]).map((c) => ({ ...c }));
+    const endpoints = (s.endpoints || [
+      { id: `wh-${uid}-default`, name: '团队飞书通知群', provider: '飞书', url: `https://open.feishu.cn/open-apis/bot/v2/hook/${uid}`, secret: `whsec_rutta_${uid}8f2a9c4e7b1d`, enabled: true, status: 200, latencyMs: 48, successRate: '100%', lastDelivered: '刚刚', events: ['voice.decision.updated', 'voice.topic.stitched'] }
+    ]).map((ep) => ({ ...ep, events: [...(ep.events || [])] }));
+    const deliveryLogs = (s.deliveryLogs || []).map((lg) => ({
+      ...lg,
+      payload: lg.payload ? JSON.parse(JSON.stringify(lg.payload)) : {}
+    }));
+    const validChIds = [...endpoints.map((e) => e.id), ...mcpClients.map((m) => m.id)];
+    const selectedChannelId = validChIds.includes(s.selectedChannelId) ? s.selectedChannelId : (validChIds[0] || null);
+    const selectedLogId = deliveryLogs.some((l) => l.id === s.selectedLogId) ? s.selectedLogId : (deliveryLogs[0]?.id || null);
+    return {
+      enabled: s.enabled !== false,
+      mcpUri: s.mcpUri || 'mcp://localhost:41730/rutta-r1/stream',
+      scope: hasDev ? (s.scope || 'mine') : 'team',
+      includeLocalAudioPath: Boolean(s.includeLocalAudioPath && hasDev && state.localAudioCache !== 'text-only'),
+      activeSubTab: ['channels', 'logs', 'privacy'].includes(s.activeSubTab) ? s.activeSubTab : 'channels',
+      selectedChannelId,
+      selectedLogId,
+      logFilter: ['all', 'ok', 'blocked'].includes(s.logFilter) ? s.logFilter : 'all',
+      mcpClients,
+      endpoints,
+      deliveryLogs,
+      revealedSecrets: { ...(s.revealedSecrets || {}) },
+      creatingWebhook: Boolean(s.creatingWebhook),
+      newWhDraft: s.newWhDraft
+        ? { ...s.newWhDraft, events: [...(s.newWhDraft.events || [])] }
+        : { provider: '飞书', name: '', url: '', events: ['voice.decision.updated', 'voice.topic.stitched'] }
+    };
+  }
+
   function currentProfile() {
     if (!state.userProfiles) state.userProfiles = {};
     const uid = state.currentAccountId || 'leo';
@@ -178,15 +213,7 @@
         guideStripDismissed: false,
         guideDemoWatched: true,
         agentSelectedApps: [],
-        subscriptions: {
-          enabled: true,
-          mcpUri: 'mcp://localhost:41730/rutta-r1/stream',
-          webhookUrl: `https://hooks.northstar.co/rutta-r1/${uid}-events`,
-          scope: myDevice() ? 'mine' : 'team',
-          includeLocalAudioPath: false,
-          events: ['voice.segment.captured', 'voice.topic.stitched', 'voice.decision.updated'],
-          lastTestResult: null
-        }
+        subscriptions: cloneSubscriptionState(null, uid, Boolean(myDevice()))
       };
     }
     return state.userProfiles[uid];
@@ -240,16 +267,8 @@
     state.guideStripDismissed = Boolean(p.guideStripDismissed);
     state.guideDemoWatched = Boolean(p.guideDemoWatched);
     state.agentSelectedApps = [...(p.agentSelectedApps || [])];
-    const pSub = p.subscriptions || {};
-    state.subscriptions = {
-      enabled: pSub.enabled !== false,
-      mcpUri: pSub.mcpUri || 'mcp://localhost:41730/rutta-r1/stream',
-      webhookUrl: pSub.webhookUrl || 'https://hooks.northstar.co/rutta-r1/events',
-      scope: myDevice() ? (pSub.scope || 'mine') : 'team',
-      includeLocalAudioPath: Boolean(pSub.includeLocalAudioPath && myDevice() && state.localAudioCache !== 'text-only'),
-      events: [...(pSub.events || ['voice.segment.captured', 'voice.topic.stitched', 'voice.decision.updated', 'voice.commitment.detected'])],
-      lastTestResult: pSub.lastTestResult || null
-    };
+    const uid = state.currentAccountId || 'leo';
+    state.subscriptions = cloneSubscriptionState(p.subscriptions, uid, Boolean(myDevice()));
     syncConnectorsAndRoutesForActiveUser();
     syncAgentSelection();
   }
@@ -267,10 +286,7 @@
     p.guideDemoWatched = state.guideDemoWatched;
     p.agentSelectedApps = [...(state.agentSelectedApps || [])];
     if (state.subscriptions) {
-      p.subscriptions = {
-        ...state.subscriptions,
-        events: [...(state.subscriptions.events || [])]
-      };
+      p.subscriptions = cloneSubscriptionState(state.subscriptions, state.currentAccountId || 'leo', Boolean(myDevice()));
     }
   }
 
@@ -835,10 +851,13 @@
     const pendingAppsCount = getConnectablePendingApps().length;
     const liveHubCount = getLiveOrbitalCount();
     const subLive = Boolean(state.subscriptions?.enabled);
+    const subActiveCnt = subLive
+      ? ((state.subscriptions?.mcpClients || []).filter((c) => c.enabled).length + (state.subscriptions?.endpoints || []).filter((e) => e.enabled).length)
+      : 0;
     const workItems = [
       { id: 'hub', icon: ICONS.spark, label: t('navHub'), count: `${liveHubCount}/${appPool.length}`, unread: pendingAppsCount > 0 },
       { id: 'apps', icon: ICONS.playbooks, label: t('navApps'), count: pendingAppsCount > 0 ? (state.lang === 'zh' ? `${pendingAppsCount} 待连` : `${pendingAppsCount} new`) : `${getConnectedApps().length}/${appPool.length}`, unread: pendingAppsCount > 0 },
-      { id: 'subscribe', icon: ICONS.radio, label: t('navSubscribe'), count: subLive ? (state.lang === 'zh' ? '运行中' : 'Live') : (state.lang === 'zh' ? '已暂停' : 'Off') },
+      { id: 'subscribe', icon: ICONS.radio, label: t('navSubscribe'), count: subLive && subActiveCnt > 0 ? (state.lang === 'zh' ? `${subActiveCnt} 通道` : `${subActiveCnt} live`) : (state.lang === 'zh' ? '已暂停' : 'Off') },
       { id: 'assets', icon: ICONS.assets, label: t('navAssets'), count: visAssets.length },
       { id: 'my-r1', icon: ICONS.r1, label: t('navMyR1'), count: r1StatusShort }
     ];
@@ -2042,9 +2061,9 @@
   }
 
   /* =====================================================================
-   * VIEW 2.5 (TOP-LEVEL!): 开放订阅 — OPEN DATA & AGENT SUBSCRIPTIONS (v31)
-   * Clearly separated from built-in finished Apps: exposes live raw context
-   * stream to AI Agents (Local MCP) & external workflows (Webhook).
+   * VIEW 2.5 (TOP-LEVEL): 开放订阅 — HIGH-FIDELITY PRODUCTION CONSOLE (v33)
+   * Stripe Webhooks × Linear × macOS Studio:
+   * Dark Telemetry Hero · Master-Detail Channels · Live Delivery Log · Guardrails
    * ===================================================================== */
   function renderSubscribeView(root) {
     const me = signedInMember();
@@ -2056,11 +2075,43 @@
     const audioPathCanToggle = !audioPathBlockedByHw && !audioPathBlockedByTextOnly && isEnabled;
 
     const eventCatalog = [
-      { id: 'voice.segment.captured', title: '新讨论片段', desc: '每次讨论整理出新的结构化片段时触发', code: 'segment.captured' },
-      { id: 'voice.topic.stitched', title: '自动合并上下文', desc: '上下午聊到同一话题合并为完整上下文时触发', code: 'topic.merged' },
-      { id: 'voice.decision.updated', title: '拍板与改期结论', desc: '讨论中敲定方案、分工或调整排期时触发', code: 'decision.updated' },
-      { id: 'voice.commitment.detected', title: '口头承诺与跟进', desc: '口头答应发邮件、发资料或约下周时间时触发', code: 'commitment.detected' }
+      { id: 'voice.segment.captured', title: '新讨论片段', code: 'segment.captured', desc: '每次讨论整理出新片段时触发' },
+      { id: 'voice.topic.stitched', title: '自动合并上下文', code: 'topic.merged', desc: '同话题跨时段自动合并时触发' },
+      { id: 'voice.decision.updated', title: '拍板与改期结论', code: 'decision.updated', desc: '讨论敲定方案或调整排期时触发' },
+      { id: 'voice.commitment.detected', title: '口头承诺与跟进', code: 'commitment.detected', desc: '口头答应发邮件或约时间时触发' }
     ];
+
+    const providerPresets = [
+      { id: '飞书', label: '飞书', cls: 'is-feishu', short: '飞书', sampleName: '飞书产品群 · 讨论播报', sampleUrl: 'https://open.feishu.cn/open-apis/bot/v2/hook/new-channel' },
+      { id: '钉钉', label: '钉钉', cls: 'is-dingtalk', short: '钉钉', sampleName: '钉钉研发群 · 决策通知', sampleUrl: 'https://oapi.dingtalk.com/robot/send?access_token=rutta' },
+      { id: 'n8n', label: 'n8n', cls: 'is-n8n', short: 'n8n', sampleName: 'n8n 自动化 · 摘要归档', sampleUrl: 'https://n8n.northstar.co/webhook/rutta-flow' },
+      { id: 'Zapier', label: 'Zapier', cls: 'is-zapier', short: 'Zap', sampleName: 'Zapier · 客户跟进流', sampleUrl: 'https://hooks.zapier.com/hooks/catch/189402/rutta-new/' },
+      { id: '自定义', label: '自定义', cls: 'is-custom', short: 'Hook', sampleName: '内部业务系统回调', sampleUrl: 'https://api.northstar.co/v1/hooks/rutta' }
+    ];
+
+    const providerMeta = (p) => providerPresets.find((x) => x.id === p) || providerPresets[4];
+    const maskSecret = (sec, revealed) => {
+      const s = String(sec || 'whsec_rutta_demo0000');
+      if (revealed) return s;
+      return `${s.slice(0, 12)}••••••••${s.slice(-4)}`;
+    };
+
+    const mcpClients = sub.mcpClients || [];
+    const endpoints = sub.endpoints || [];
+    const logs = sub.deliveryLogs || [];
+    const activeMcpCount = isEnabled ? mcpClients.filter((c) => c.enabled).length : 0;
+    const activeWhCount = isEnabled ? endpoints.filter((e) => e.enabled).length : 0;
+    const okLogCount = logs.filter((l) => l.status === 'ok').length;
+    const blockedLogCount = logs.filter((l) => l.status === 'blocked').length;
+    const totalChannels = mcpClients.length + endpoints.length;
+
+    // Ensure valid channel selection
+    const allChannelIds = [...endpoints.map((e) => e.id), ...mcpClients.map((c) => c.id)];
+    if (!allChannelIds.includes(sub.selectedChannelId)) {
+      sub.selectedChannelId = allChannelIds[0] || null;
+    }
+    const selectedWh = endpoints.find((e) => e.id === sub.selectedChannelId) || null;
+    const selectedMcp = mcpClients.find((c) => c.id === sub.selectedChannelId) || null;
 
     const audioPathControlHTML = audioPathBlockedByHw
       ? `<span class="lock-pill" title="需管理员配发个人 R1 后才能在本机生成音频文件">${ICONS.lock} 需配发个人 R1</span>`
@@ -2068,156 +2119,751 @@
         ? `<span class="lock-pill" title="你在「我的 R1 与隐私」中设为仅留文字，未保存音频">${ICONS.lock} 仅留文字模式</span>`
         : `<button type="button" class="switch" style="transform:scale(0.84);" id="sw-sub-audio-path" role="switch" aria-checked="${Boolean(sub.includeLocalAudioPath)}" ${isEnabled ? '' : 'disabled'}></button>`;
 
+    const buildMcpConfigJson = (mc) => {
+      const includeAudio = Boolean(sub.includeLocalAudioPath && !audioPathBlockedByHw && !audioPathBlockedByTextOnly);
+      if (mc.appId === 'cursor') {
+        return JSON.stringify({
+          mcpServers: {
+            'rutta-r1': {
+              url: sub.mcpUri,
+              transport: 'sse',
+              scope: dev ? sub.scope : 'team',
+              includeLocalAudioPath: includeAudio
+            }
+          }
+        }, null, 2);
+      }
+      return JSON.stringify({
+        mcpServers: {
+          'rutta-r1': {
+            command: '/Applications/Rutta.app/Contents/MacOS/rutta-mcp',
+            args: ['--stdio', '--scope', dev ? sub.scope : 'team', ...(includeAudio ? ['--include-audio-path'] : [])]
+          }
+        }
+      }, null, 2);
+    };
+
+    const hmacVerifySnippet = `import crypto from 'node:crypto';
+
+export function verifyRuttaWebhook(rawBody, headers, secret) {
+  const ts = headers['x-rutta-timestamp'];
+  const sig = headers['x-rutta-signature'] || '';
+  const expected = 'sha256=' + crypto
+    .createHmac('sha256', secret)
+    .update(\`\${ts}.\${rawBody}\`)
+    .digest('hex');
+  return crypto.timingSafeEqual(
+    Buffer.from(sig),
+    Buffer.from(expected)
+  );
+}`;
+
+    /* ---------- SUB-TAB 1: 订阅通道 (Master-Detail Split) ---------- */
+    let rightInspectorHTML = '';
+    if (sub.creatingWebhook) {
+      const draft = sub.newWhDraft || { provider: '飞书', name: '', url: '', events: ['voice.decision.updated', 'voice.topic.stitched'] };
+      const pm = providerMeta(draft.provider);
+      rightInspectorHTML = `
+        <section class="sub-new-wh-form" id="sub-new-wh-card">
+          <div class="sub-insp-head" style="padding-bottom:10px;">
+            <div>
+              <strong style="font-size:14px;color:var(--ink);">新建 Webhook 实时端点</strong>
+              <div style="font-size:11.5px;color:var(--label-3);margin-top:2px;">配置接收地址后将自动生成 HMAC-SHA256 签名密钥，原始录音绝不上云</div>
+            </div>
+            <button type="button" class="sub-ghost-pill" id="btn-cancel-new-wh">取消</button>
+          </div>
+
+          <div>
+            <div class="sub-field-label"><span>选择目标平台预设</span></div>
+            <div class="sub-event-pills">
+              ${providerPresets.map((p) => `
+                <button type="button" class="sub-ev-pill ${draft.provider === p.id ? 'is-on' : ''}" data-new-wh-provider="${p.id}">${esc(p.label)}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div>
+            <div class="sub-field-label"><span>端点名称</span></div>
+            <input type="text" class="sub-webhook-input is-sans" id="inp-new-wh-name" value="${esc(draft.name)}" placeholder="${esc(pm.sampleName)}">
+          </div>
+
+          <div>
+            <div class="sub-field-label"><span>接收地址（HTTPS POST）</span></div>
+            <input type="text" class="sub-webhook-input" id="inp-new-wh-url" value="${esc(draft.url)}" placeholder="${esc(pm.sampleUrl)}">
+          </div>
+
+          <div>
+            <div class="sub-field-label">
+              <span>勾选要推送的事件</span>
+              <span style="font-weight:500;color:var(--label-3);">已选 ${(draft.events || []).length} / ${eventCatalog.length}</span>
+            </div>
+            <div class="sub-event-pills">
+              ${eventCatalog.map((ev) => {
+                const on = (draft.events || []).includes(ev.id);
+                return `<button type="button" class="sub-ev-pill ${on ? 'is-on' : ''}" data-new-wh-ev="${ev.id}">${on ? ICONS.check : ''}<span>${esc(ev.title)}</span></button>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="sub-insp-foot">
+            <span style="display:inline-flex;align-items:center;gap:5px;color:#1B7F37;font-weight:520;">${ICONS.shield}<span>自动启用本机隐私拦截</span></span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button type="button" class="btn btn-default btn-sm" id="btn-cancel-new-wh-2">取消</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-confirm-new-wh">${ICONS.plus}<span>创建并启用</span></button>
+            </div>
+          </div>
+        </section>
+      `;
+    } else if (selectedWh) {
+      const pm = providerMeta(selectedWh.provider);
+      const isRev = Boolean(sub.revealedSecrets?.[selectedWh.id]);
+      const epActive = isEnabled && selectedWh.enabled;
+      const epLogs = logs.filter((l) => l.channelId === selectedWh.id).slice(0, 3);
+      rightInspectorHTML = `
+        <section class="sub-inspector-card" id="sub-inspector-panel">
+          <div class="sub-insp-head">
+            <div class="sub-item-main">
+              <span class="sub-provider-badge ${pm.cls}">${esc(pm.short)}</span>
+              <div style="min-width:0;">
+                <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                  <strong style="font-size:14.5px;color:var(--ink);">${esc(selectedWh.name)}</strong>
+                  <span class="sub-status-code ${epActive ? '' : 'is-off'}">${epActive ? `${selectedWh.status || 200} OK · ${selectedWh.latencyMs || 42}ms` : '已暂停'}</span>
+                </div>
+                <div style="font-size:11.5px;color:var(--label-3);margin-top:2px;">
+                  HTTPS POST · 7 日成功率 ${esc(selectedWh.successRate || '100%')} · 最近投递 ${esc(selectedWh.lastDelivered || '刚刚')}
+                </div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" style="flex-shrink:0;" id="btn-insp-test-wh" ${epActive ? '' : 'disabled'}>${ICONS.bolt}<span>发送测试</span></button>
+          </div>
+
+          <div>
+            <div class="sub-field-label">
+              <span>接收地址（Endpoint URL）</span>
+              <span style="font-family:var(--mono);font-size:10.5px;font-weight:500;color:var(--label-3);">POST · JSON</span>
+            </div>
+            <input type="text" class="sub-webhook-input" id="inp-insp-wh-url" value="${esc(selectedWh.url)}" ${isEnabled ? '' : 'disabled'}>
+          </div>
+
+          <div>
+            <div class="sub-field-label">
+              <span>签名密钥（Signing Secret）</span>
+              <span style="font-family:var(--mono);font-size:10.5px;font-weight:500;color:var(--label-3);">HMAC-SHA256</span>
+            </div>
+            <div class="sub-secret-box">
+              <span class="sub-secret-text" id="sub-secret-val">${esc(maskSecret(selectedWh.secret, isRev))}</span>
+              <div class="sub-secret-acts">
+                <button type="button" class="sub-ghost-pill" id="btn-toggle-secret">${isRev ? '隐藏' : '显示'}</button>
+                <button type="button" class="sub-ghost-pill" id="btn-copy-secret">${ICONS.copy}<span>复制</span></button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="sub-field-label">
+              <span>已订阅事件</span>
+              <span style="font-weight:500;color:var(--label-3);">已选 ${selectedWh.events.length} / ${eventCatalog.length}</span>
+            </div>
+            <div class="sub-event-pills">
+              ${eventCatalog.map((ev) => {
+                const on = selectedWh.events.includes(ev.id);
+                return `
+                  <button type="button" class="sub-ev-pill ${on ? 'is-on' : ''}" data-wh-ev="${ev.id}" title="${esc(ev.desc)}" ${isEnabled ? '' : 'disabled'}>
+                    ${on ? ICONS.check : ''}<span>${esc(ev.title)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div>
+            <div class="sub-field-label">
+              <span>最近推送记录</span>
+              <button type="button" class="dc-expand-link" id="btn-jump-all-logs">查看全部日志 →</button>
+            </div>
+            <div class="sub-mini-logs">
+              ${epLogs.length ? epLogs.map((lg) => `
+                <button type="button" class="sub-mini-log-row" data-jump-log="${lg.id}">
+                  <span style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+                    <span class="sub-status-code ${lg.status === 'blocked' ? 'is-blocked' : ''}">${lg.status === 'blocked' ? '私密拦截' : `${lg.httpCode} OK`}</span>
+                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(lg.summary)}</span>
+                  </span>
+                  <span style="font-family:var(--mono);font-size:10.5px;color:var(--label-3);flex-shrink:0;">${esc(lg.time)}</span>
+                </button>
+              `).join('') : `<div style="font-size:12px;color:var(--label-3);padding:10px 12px;border-radius:10px;background:#F7F8FA;">暂无投递记录，点击右上角「发送测试」立即验证连通性。</div>`}
+            </div>
+          </div>
+
+          <div class="sub-insp-foot">
+            <span style="display:inline-flex;align-items:center;gap:5px;color:#1B7F37;font-weight:520;">${ICONS.shield}<span>仅推结构化文字，原始音频绝不上云</span></span>
+            <button type="button" class="sub-danger-btn" id="btn-insp-del-wh">删除端点</button>
+          </div>
+        </section>
+      `;
+    } else if (selectedMcp) {
+      const mcActive = isEnabled && selectedMcp.enabled;
+      const cfgJson = buildMcpConfigJson(selectedMcp);
+      const mcLogs = logs.filter((l) => l.channelId === selectedMcp.id).slice(0, 2);
+      rightInspectorHTML = `
+        <section class="sub-inspector-card" id="sub-inspector-panel">
+          <div class="sub-insp-head">
+            <div class="sub-item-main">
+              ${renderToolMark(selectedMcp.appId, 'md')}
+              <div style="min-width:0;">
+                <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                  <strong style="font-size:14.5px;color:var(--ink);">${esc(selectedMcp.name)}</strong>
+                  <span class="sub-status-code ${mcActive ? '' : 'is-off'}">${mcActive ? `本机直连 · ${selectedMcp.latencyMs || 12}ms` : '已暂停'}</span>
+                </div>
+                <div style="font-size:11.5px;color:var(--label-3);margin-top:2px;">
+                  ${esc(selectedMcp.transport)} · 零外网 · 今日按需召回 ${selectedMcp.callsToday || 0} 次
+                </div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-default btn-sm" style="flex-shrink:0;" id="btn-insp-mcp-pair">${ICONS.spark}<span>AI 自动配对</span></button>
+          </div>
+
+          <div>
+            <div class="sub-field-label">
+              <span>本机客户端配置（一键写入或手动粘贴）</span>
+              <span style="font-family:var(--mono);font-size:10.5px;font-weight:500;color:#1B7F37;">100% 本地回环</span>
+            </div>
+            <div class="sub-code-block">
+              <div class="sub-code-bar">
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(selectedMcp.configPath)}</span>
+                <button type="button" class="sub-code-copy" id="btn-copy-mcp-json">${ICONS.copy}<span>复制配置</span></button>
+              </div>
+              <pre class="sub-code-pre" id="sub-mcp-json-pre">${esc(cfgJson)}</pre>
+            </div>
+          </div>
+
+          <div class="sub-recessed-row">
+            <div style="min-width:0;">
+              <div style="font-size:12.5px;font-weight:600;color:var(--ink);">向本机附带音频文件路径</div>
+              <div style="font-size:11px;color:var(--label-3);margin-top:2px;">默认仅返回结构化文字摘要；开启后仅本机进程可读，绝不上云</div>
+            </div>
+            ${audioPathControlHTML}
+          </div>
+
+          <div>
+            <div class="sub-field-label"><span>最近本机召回</span></div>
+            <div class="sub-mini-logs">
+              <div class="sub-mini-log-row" style="cursor:default;">
+                <span style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+                  <span class="sub-status-code ${mcActive ? '' : 'is-off'}">${mcActive ? 'LOCAL' : 'OFF'}</span>
+                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(selectedMcp.lastCall)}</span>
+                </span>
+                <span style="font-family:var(--mono);font-size:10.5px;color:var(--label-3);">${selectedMcp.latencyMs || 12}ms</span>
+              </div>
+              ${mcLogs.map((lg) => `
+                <button type="button" class="sub-mini-log-row" data-jump-log="${lg.id}">
+                  <span style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+                    <span class="sub-status-code">MCP 200</span>
+                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(lg.summary)}</span>
+                  </span>
+                  <span style="font-family:var(--mono);font-size:10.5px;color:var(--label-3);">${esc(lg.time)}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </section>
+      `;
+    } else {
+      rightInspectorHTML = `
+        <section class="sub-inspector-card" style="align-items:center;text-align:center;padding:36px 24px;">
+          <strong style="font-size:14px;color:var(--ink);">尚未选择订阅通道</strong>
+          <p style="font-size:12px;color:var(--label-3);margin:0;">从左侧选择本机 MCP 客户端或 Webhook 端点，或新建一条实时推送。</p>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-empty-add-wh">${ICONS.plus}<span>添加 Webhook</span></button>
+        </section>
+      `;
+    }
+
+    const channelsBodyHTML = `
+      <section class="sub-master-split ${isEnabled ? '' : 'is-paused'}">
+        <div class="sub-list-panel">
+          <!-- Group 1: Webhook Endpoints -->
+          <div class="sub-group-card">
+            <div class="sub-group-head">
+              <span>Webhook 实时端点（${endpoints.length}）</span>
+              <small>HTTPS POST · 签名校验</small>
+            </div>
+            ${endpoints.length ? endpoints.map((ep) => {
+              const pm = providerMeta(ep.provider);
+              const sel = !sub.creatingWebhook && sub.selectedChannelId === ep.id;
+              const live = isEnabled && ep.enabled;
+              return `
+                <div class="sub-item-row ${sel ? 'is-selected' : ''}" data-select-ch="${ep.id}" role="button" tabindex="0">
+                  <div class="sub-item-main">
+                    <span class="sub-provider-badge ${pm.cls}">${esc(pm.short)}</span>
+                    <div class="sub-item-text">
+                      <div class="sub-item-title">${esc(ep.name)}</div>
+                      <div class="sub-item-sub">${esc(ep.url)}</div>
+                    </div>
+                  </div>
+                  <div class="sub-item-meta">
+                    <span class="sub-status-code ${live ? '' : 'is-off'}">${live ? `${ep.status || 200} · ${ep.latencyMs || 42}ms` : '已暂停'}</span>
+                    <button type="button" class="switch" style="transform:scale(0.8);" data-toggle-wh-ep="${ep.id}" role="switch" aria-checked="${Boolean(ep.enabled)}" ${isEnabled ? '' : 'disabled'}></button>
+                  </div>
+                </div>
+              `;
+            }).join('') : `
+              <div style="padding:20px 16px;text-align:center;font-size:12px;color:var(--label-3);">
+                暂无 Webhook 端点，<button type="button" class="dc-expand-link" id="btn-inline-add-wh">点击添加一条</button>
+              </div>
+            `}
+          </div>
+
+          <!-- Group 2: Local MCP Clients -->
+          <div class="sub-group-card">
+            <div class="sub-group-head">
+              <span>本机 MCP 客户端（${mcpClients.length}）</span>
+              <small>零外网 · 本机直连</small>
+            </div>
+            ${mcpClients.map((mc) => {
+              const sel = !sub.creatingWebhook && sub.selectedChannelId === mc.id;
+              const live = isEnabled && mc.enabled;
+              return `
+                <div class="sub-item-row ${sel ? 'is-selected' : ''}" data-select-ch="${mc.id}" role="button" tabindex="0">
+                  <div class="sub-item-main">
+                    ${renderToolMark(mc.appId, 'sm')}
+                    <div class="sub-item-text">
+                      <div class="sub-item-title">${esc(mc.name)}</div>
+                      <div class="sub-item-sub">${esc(mc.transport)} · 今日 ${mc.callsToday || 0} 次</div>
+                    </div>
+                  </div>
+                  <div class="sub-item-meta">
+                    <span class="sub-status-code ${live ? '' : 'is-off'}">${live ? `${mc.latencyMs || 12}ms` : '未启用'}</span>
+                    <button type="button" class="switch" style="transform:scale(0.8);" data-toggle-mcp-cl="${mc.id}" role="switch" aria-checked="${Boolean(mc.enabled)}" ${isEnabled ? '' : 'disabled'}></button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+            <div class="sub-mcp-quickbar">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(sub.mcpUri)}</span>
+              <button type="button" class="sub-ghost-pill" id="btn-sub-copy-mcp">${ICONS.copy}<span>复制地址</span></button>
+            </div>
+          </div>
+        </div>
+
+        ${rightInspectorHTML}
+      </section>
+    `;
+
+    /* ---------- SUB-TAB 2: 实时推送日志 (Filterable Table + JSON Payload Inspector) ---------- */
+    const filteredLogs = logs.filter((l) => sub.logFilter === 'all' || l.status === sub.logFilter);
+    if (!filteredLogs.some((l) => l.id === sub.selectedLogId)) {
+      sub.selectedLogId = filteredLogs[0]?.id || null;
+    }
+    const selLog = filteredLogs.find((l) => l.id === sub.selectedLogId) || null;
+    const logsBodyHTML = `
+      <section class="sub-log-split">
+        <div class="sub-group-card">
+          <div class="sub-group-head">
+            <span>投递与拦截记录（${filteredLogs.length}）</span>
+            <div class="sub-filter-pills">
+              <button type="button" class="sub-filter-pill ${sub.logFilter === 'all' ? 'is-active' : ''}" data-log-filter="all">全部</button>
+              <button type="button" class="sub-filter-pill ${sub.logFilter === 'ok' ? 'is-active' : ''}" data-log-filter="ok">成功 (${okLogCount})</button>
+              <button type="button" class="sub-filter-pill ${sub.logFilter === 'blocked' ? 'is-active' : ''}" data-log-filter="blocked">私密拦截 (${blockedLogCount})</button>
+            </div>
+          </div>
+          ${filteredLogs.length ? filteredLogs.map((lg) => {
+            const isSel = selLog && selLog.id === lg.id;
+            const codeCls = lg.status === 'blocked' ? 'is-blocked' : '';
+            const codeTxt = lg.status === 'blocked' ? '私密拦截' : lg.channelType === 'mcp' ? 'MCP 200' : `${lg.httpCode} OK`;
+            return `
+              <button type="button" class="sub-log-row ${isSel ? 'is-selected' : ''}" data-select-log="${lg.id}">
+                <span style="font-family:var(--mono);font-size:11px;color:var(--label-3);white-space:nowrap;">${esc(lg.time)}</span>
+                <span><span class="sub-status-code ${codeCls}">${esc(codeTxt)}</span></span>
+                <span style="min-width:0;">
+                  <div style="font-size:12.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(lg.channelName)}</div>
+                  <div style="font-size:11px;color:var(--label-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;">${esc(lg.summary)}</div>
+                </span>
+                <span style="font-family:var(--mono);font-size:11px;color:var(--label-3);text-align:right;">${lg.latencyMs}ms</span>
+              </button>
+            `;
+          }).join('') : `
+            <div style="padding:28px 16px;text-align:center;font-size:12px;color:var(--label-3);">当前筛选下暂无投递日志</div>
+          `}
+        </div>
+
+        ${selLog ? `
+          <section class="sub-inspector-card">
+            <div class="sub-insp-head">
+              <div style="min-width:0;">
+                <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                  <strong style="font-size:14px;color:var(--ink);">${esc(selLog.channelName)}</strong>
+                  <span class="sub-status-code ${selLog.status === 'blocked' ? 'is-blocked' : ''}">${selLog.status === 'blocked' ? '本机已拦截' : selLog.channelType === 'mcp' ? 'MCP 200' : `${selLog.httpCode} OK`}</span>
+                </div>
+                <div style="font-size:11.5px;color:var(--label-3);margin-top:2px;font-family:var(--mono);">
+                  ${esc(selLog.event)} · ${esc(selLog.time)}
+                </div>
+              </div>
+              <button type="button" class="btn ${selLog.status === 'blocked' ? 'btn-default' : 'btn-primary'} btn-sm" style="flex-shrink:0;" id="btn-redeliver-log" ${selLog.status === 'blocked' || !isEnabled ? 'disabled' : ''}>
+                ${selLog.status === 'blocked' ? `${ICONS.lock}<span>私密不可重推</span>` : `${ICONS.bolt}<span>重新推送</span>`}
+              </button>
+            </div>
+
+            <div class="sub-meta-grid">
+              <div class="sub-meta-cell">
+                <small>投递结果</small>
+                <strong>${selLog.status === 'blocked' ? '0 外发（拦截）' : selLog.channelType === 'mcp' ? '本机已返回' : `HTTP ${selLog.httpCode} OK`}</strong>
+              </div>
+              <div class="sub-meta-cell">
+                <small>响应耗时</small>
+                <strong>${selLog.latencyMs} ms</strong>
+              </div>
+              <div class="sub-meta-cell">
+                <small>安全校验</small>
+                <strong>${selLog.status === 'blocked' ? '隐私防火墙' : selLog.channelType === 'mcp' ? 'Local stdio' : 'HMAC-SHA256'}</strong>
+              </div>
+            </div>
+
+            <div>
+              <div class="sub-field-label">
+                <span>${selLog.status === 'blocked' ? '拦截审计详情（Payload 未外发）' : '实时推送内容（JSON Payload）'}</span>
+                <span style="font-family:var(--mono);font-size:10.5px;font-weight:500;color:var(--label-3);">application/json</span>
+              </div>
+              <div class="sub-code-block">
+                <div class="sub-code-bar">
+                  <span>${esc(selLog.event)}</span>
+                  <button type="button" class="sub-code-copy" id="btn-copy-log-json">${ICONS.copy}<span>复制 JSON</span></button>
+                </div>
+                <pre class="sub-code-pre">${esc(JSON.stringify(selLog.payload || {}, null, 2))}</pre>
+              </div>
+            </div>
+          </section>
+        ` : `<section class="sub-inspector-card" style="padding:32px;text-align:center;font-size:12px;color:var(--label-3);">点击左侧任意记录查看完整 Payload</section>`}
+      </section>
+    `;
+
+    /* ---------- SUB-TAB 3: 隐私与权限边界 (Balanced 2-Card Layout, Zero Floating Headers) ---------- */
+    const privacyBodyHTML = `
+      <section class="sub-master-split">
+        <div class="sub-group-card">
+          <div class="sub-group-head">
+            <span>订阅范围与隐私底线</span>
+            <small>按当前账号 ${esc(me.name)} 严格隔离</small>
+          </div>
+          <div class="sub-privacy-pad">
+            <div class="sub-recessed-row">
+              <div style="min-width:0;">
+                <div style="font-size:12.5px;font-weight:600;color:var(--ink);">可订阅的讨论范围</div>
+                <div style="font-size:11px;color:var(--label-3);margin-top:2px;">控制外部 Webhook 与本机 Agent 可读取哪些讨论上下文</div>
+              </div>
+              ${dev ? `
+                <div class="apple-seg" style="flex-shrink:0;">
+                  <button type="button" class="apple-seg-btn ${sub.scope === 'mine' ? 'is-active' : ''}" data-sub-scope="mine" ${isEnabled ? '' : 'disabled'}>我的讨论 + 独白</button>
+                  <button type="button" class="apple-seg-btn ${sub.scope === 'team' ? 'is-active' : ''}" data-sub-scope="team" ${isEnabled ? '' : 'disabled'}>仅团队共享</button>
+                </div>
+              ` : `<span class="lock-pill" title="未配发个人 R1，仅可订阅你参与的团队共享讨论">${ICONS.lock} 仅团队共享</span>`}
+            </div>
+
+            <div class="sub-recessed-row">
+              <div style="min-width:0;">
+                <div style="font-size:12.5px;font-weight:600;color:var(--ink);">向本机 MCP 附带音频文件路径</div>
+                <div style="font-size:11px;color:var(--label-3);margin-top:2px;">仅对本机 Claude / Cursor 生效，Webhook 永远不含音频</div>
+              </div>
+              ${audioPathControlHTML}
+            </div>
+
+            <div class="sub-privacy-list">
+              <div class="sub-privacy-item">${ICONS.shield}<span>物理静音滑键拨下期间，本机 MCP 与所有 Webhook 均为 0 输出。</span></div>
+              <div class="sub-privacy-item">${ICONS.shield}<span>在顶部菜单栏点击「近 5 分钟转私密」或设为「仅自己可见」后，立即拦截并记录到推送日志。</span></div>
+              <div class="sub-privacy-item">${ICONS.shield}<span>原始音频 100% 留存本人 Mac，外部 Webhook 永远只推送结构化文字摘要。</span></div>
+              <div class="sub-privacy-item">${ICONS.shield}<span>严格按当前登录账号（${esc(me.name)}）权限隔离，其他同事的私密记录绝不会进入你的订阅流。</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sub-group-card">
+          <div class="sub-group-head">
+            <span>Webhook 签名验签指南</span>
+            <small>HMAC-SHA256 防伪造</small>
+          </div>
+          <div class="sub-privacy-pad">
+            <div style="font-size:12px;color:var(--label-2);line-height:1.55;">
+              每次 Webhook 请求均携带 <code style="font-family:var(--mono);font-size:11px;">X-Rutta-Signature</code> 与 <code style="font-family:var(--mono);font-size:11px;">X-Rutta-Timestamp</code> 请求头，使用各端点的 Signing Secret 校验即可防止重放与伪造。
+            </div>
+            <div class="sub-code-block">
+              <div class="sub-code-bar">
+                <span>verify-rutta-webhook.mjs</span>
+                <button type="button" class="sub-code-copy" id="btn-copy-hmac-code">${ICONS.copy}<span>复制代码</span></button>
+              </div>
+              <pre class="sub-code-pre">${esc(hmacVerifySnippet)}</pre>
+            </div>
+            <div class="sub-meta-grid">
+              <div class="sub-meta-cell"><small>签名算法</small><strong>HMAC-SHA256</strong></div>
+              <div class="sub-meta-cell"><small>超时重放窗口</small><strong>300s (5m)</strong></div>
+              <div class="sub-meta-cell"><small>失败自动重试</small><strong>3 次指数退避</strong></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    `;
+
     root.innerHTML = `
       <header class="pane-bar">
         <div class="pb-title">
           <span>${esc(t('navSubscribe'))}</span>
-          <span class="pb-meta">${state.lang === 'zh' ? '将 R1 整理的讨论上下文实时开放给 AI Agent、n8n、Zapier 或内部系统 · 与成品 App 独立运行' : 'Expose live discussion context to AI Agents (MCP) & external webhooks · Independent of built-in apps'}</span>
+          <span class="pb-meta">${state.lang === 'zh' ? '将 R1 整理的讨论上下文实时开放给 AI Agent、飞书、n8n 或内部系统 · 与成品 App 独立运行' : 'Production MCP & Webhook subscription studio · Independent of built-in apps'}</span>
         </div>
         ${renderHardwareCapsuleHTML()}
       </header>
 
       <div class="scroll-y">
         <div class="page-wrap" style="gap:14px;">
-          <!-- TOP LIVE STATUS & QUICK AI AUTO-PAIR BAR -->
-          <section class="sub-hero-bar">
-            <div class="sub-hero-left">
-              <div class="sub-hero-icon">${ICONS.radio}</div>
-              <div style="min-width:0;">
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <strong style="font-size:14.5px;color:var(--ink);">${isEnabled ? '对外数据订阅运行中' : '对外数据订阅已暂停'}</strong>
-                  <span class="tag ${isEnabled ? 'tag-green' : 'tag-neutral'}">${isEnabled ? `已选 ${sub.events.length} 类事件` : '已关闭'}</span>
-                </div>
-                <div style="font-size:12px;color:var(--label-3);margin-top:2px;">
-                  ${isEnabled
-                    ? '不同于「App 与同步」里的成品集成：这里直接开放原始讨论流与结构化事件，供外部 Agent 或系统自由消费。'
-                    : '总开关已暂停，本机 MCP 与 Webhook 推送均已停止对外输出。'}
-                </div>
+          <!-- SPACE BLACK LIVE TELEMETRY HERO -->
+          <section class="sub-pro-hero">
+            <div class="sub-pro-hero-left">
+              <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;">
+                <span class="led-dot ${isEnabled ? 'is-ready' : 'is-off'}"></span>
+                <strong style="font-size:15px;letter-spacing:-0.015em;">${isEnabled ? '开放订阅运行中' : '开放订阅已暂停'}</strong>
+                <span style="font-family:var(--mono);font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.72);">localhost:41730 · 仅传文字，原声留本机</span>
+              </div>
+              <div class="sub-pro-metrics">
+                <span><strong>${activeMcpCount}</strong>个本机 Agent 已连</span>
+                <span><strong>${activeWhCount}</strong>条 Webhook 在线</span>
+                <span><strong>${okLogCount}</strong>次今日投递</span>
+                <span><strong>${blockedLogCount}</strong>次私密拦截</span>
               </div>
             </div>
-            <div class="sub-hero-right">
-              <button type="button" class="btn btn-primary btn-sm" id="btn-sub-ai-pair">${ICONS.spark}<span>让 AI 自动配对</span></button>
-              <label class="sub-master-toggle">
+            <div class="sub-pro-hero-right">
+              <button type="button" class="os-btn-pulse" id="btn-sub-ai-pair">${ICONS.spark}<span>让 AI 自动配对</span></button>
+              <button type="button" class="os-btn-connect" id="btn-sub-add-wh">${ICONS.plus}<span>添加 Webhook</span></button>
+              <label class="sub-hero-master-pill">
                 <span>总开关</span>
-                <button type="button" class="switch" style="transform:scale(0.84);" id="sw-sub-master" role="switch" aria-checked="${isEnabled}"></button>
+                <button type="button" class="switch" style="transform:scale(0.8);" id="sw-sub-master" role="switch" aria-checked="${isEnabled}"></button>
               </label>
             </div>
           </section>
 
-          <!-- MIDDLE 2-COLUMN CHANNELS: LOCAL MCP + WEBHOOK -->
-          <section class="sub-channels-grid ${isEnabled ? '' : 'is-paused'}">
-            <!-- Channel 1: Local MCP -->
-            <article class="sub-channel-card">
-              <div class="sub-ch-head">
-                <div class="sub-ch-title">
-                  <strong>本机 MCP 接口</strong>
-                  <span class="tag tag-teal">零外网 · AI Agent</span>
-                </div>
-                <span style="font-family:var(--mono);font-size:11px;color:${isEnabled ? '#1B7F37' : 'var(--label-3)'};">${isEnabled ? '● 12 ms' : '已暂停'}</span>
-              </div>
-              <p class="sub-ch-desc">供 Claude Desktop、Cursor、OpenClaw 或本地自建 Agent 按需读取实时讨论上下文，全程不经外网。</p>
-              <div class="sub-mcp-pill">
-                <span id="sub-mcp-uri">${esc(sub.mcpUri)}</span>
-                <button type="button" class="oi-btn-ghost" style="height:26px;padding:0 10px;font-size:11px;border-radius:8px;flex-shrink:0;" id="btn-sub-copy-mcp">${ICONS.copy}<span>复制地址</span></button>
-              </div>
-              <div class="sub-ch-foot">
-                <div style="min-width:0;">
-                  <div style="font-weight:560;color:var(--ink);">向本机附带音频文件路径</div>
-                  <div style="font-size:11px;color:var(--label-3);">默认仅输出文字摘要；开启后仅本机进程可读</div>
-                </div>
-                ${audioPathControlHTML}
-              </div>
-            </article>
-
-            <!-- Channel 2: Webhook Push -->
-            <article class="sub-channel-card">
-              <div class="sub-ch-head">
-                <div class="sub-ch-title">
-                  <strong>Webhook 实时推送</strong>
-                  <span class="tag tag-neutral">n8n / Zapier / 自建</span>
-                </div>
-                ${sub.lastTestResult ? `<span class="tag tag-green">✓ 200 OK · 38ms</span>` : `<span style="font-size:11px;color:var(--label-3);">HTTPS POST</span>`}
-              </div>
-              <p class="sub-ch-desc">讨论片段生成或拍板改期时，实时推送给飞书、钉钉、Zapier、n8n 或公司内部业务系统。</p>
-              <div class="sub-webhook-row">
-                <input type="text" class="sub-webhook-input" id="inp-page-webhook" value="${esc(sub.webhookUrl)}" placeholder="https://your-service.com/webhook" ${isEnabled ? '' : 'disabled'}>
-                <button type="button" class="btn btn-default btn-sm" style="height:36px;flex-shrink:0;" id="btn-page-test-webhook" ${isEnabled ? '' : 'disabled'}>${ICONS.bolt}<span>发送测试</span></button>
-              </div>
-              ${sub.lastTestResult ? `<div class="sub-receipt-box" id="sub-webhook-receipt">${esc(sub.lastTestResult)}</div>` : ''}
-              <div class="sub-ch-foot">
-                <span style="display:inline-flex;align-items:center;gap:5px;color:#1B7F37;font-weight:520;">${ICONS.shield}<span>仅推送结构化文字，原始音频绝不上云</span></span>
-                ${sub.lastTestResult ? `<button type="button" class="dc-expand-link" id="btn-clear-receipt">收起回执</button>` : ''}
-              </div>
-            </article>
-          </section>
-
-          <!-- BOTTOM 2-COLUMN: EVENT TYPES + PRIVACY SCOPE -->
-          <section class="sub-bottom-grid ${isEnabled ? '' : 'is-paused'}">
-            <div style="display:flex;flex-direction:column;gap:10px;">
-              <div class="apple-section-label">
-                <span>选择要开放的内容类型</span>
-                <span style="font-size:11px;color:var(--label-3);">已开启 ${sub.events.length} / ${eventCatalog.length}</span>
-              </div>
-              <div class="setting-group">
-                ${eventCatalog.map((ev) => {
-                  const on = sub.events.includes(ev.id);
-                  return `
-                    <div class="setting-row">
-                      <div class="sr-left">
-                        <div style="min-width:0;">
-                          <div class="sr-title">
-                            <span>${esc(ev.title)}</span>
-                            <span class="sub-event-code">${esc(ev.code)}</span>
-                          </div>
-                          <div class="sr-desc">${esc(ev.desc)}</div>
-                        </div>
-                      </div>
-                      <button type="button" class="switch" style="transform:scale(0.86);" data-page-sub-ev="${ev.id}" role="switch" aria-checked="${on}" ${isEnabled ? '' : 'disabled'}></button>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
+          <!-- APPLE SEGMENTED SUB-TAB BAR -->
+          <div class="sub-pro-subbar">
+            <div class="apple-seg" role="tablist">
+              <button type="button" class="apple-seg-btn ${sub.activeSubTab === 'channels' ? 'is-active' : ''}" data-sub-tab="channels">订阅通道 (${totalChannels})</button>
+              <button type="button" class="apple-seg-btn ${sub.activeSubTab === 'logs' ? 'is-active' : ''}" data-sub-tab="logs">实时推送日志 (${logs.length})</button>
+              <button type="button" class="apple-seg-btn ${sub.activeSubTab === 'privacy' ? 'is-active' : ''}" data-sub-tab="privacy">隐私与权限边界</button>
             </div>
+            <button type="button" class="sub-account-chip" id="btn-sub-chip-privacy" title="查看隐私与权限边界">
+              ${ICONS.lock}
+              <strong>${esc(me.name)}</strong>
+              <span>· ${sub.scope === 'mine' && dev ? '我的讨论 + 独白' : '仅团队共享'}</span>
+            </button>
+          </div>
 
-            <div style="display:flex;flex-direction:column;gap:10px;">
-              <div class="apple-section-label">
-                <span>订阅范围与隐私底线</span>
-                <span class="tag tag-neutral">${ICONS.lock} 按账号隔离</span>
-              </div>
-              <div class="apple-card apple-card-pad" style="display:flex;flex-direction:column;gap:12px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                  <span style="font-size:12.5px;font-weight:600;color:var(--ink);">可订阅的讨论范围</span>
-                  ${dev ? `
-                    <div class="apple-seg">
-                      <button type="button" class="apple-seg-btn ${sub.scope === 'mine' ? 'is-active' : ''}" data-sub-scope="mine" ${isEnabled ? '' : 'disabled'}>我的讨论 + 独白</button>
-                      <button type="button" class="apple-seg-btn ${sub.scope === 'team' ? 'is-active' : ''}" data-sub-scope="team" ${isEnabled ? '' : 'disabled'}>仅团队共享</button>
-                    </div>
-                  ` : `<span class="tag tag-neutral">仅你参与的团队共享</span>`}
-                </div>
-                <div class="sub-privacy-list">
-                  <div class="sub-privacy-item">${ICONS.shield}<span>物理静音滑键拨下期间，MCP 与 Webhook 均为 0 输出。</span></div>
-                  <div class="sub-privacy-item">${ICONS.shield}<span>在顶部菜单栏点击「近 5 分钟转私密」或设为「仅自己可见」后，立即停止推送到外部 Webhook。</span></div>
-                  <div class="sub-privacy-item">${ICONS.shield}<span>严格按当前登录账号（${esc(me.name)}）权限隔离，其他同事的私密记录永远不会进入你的订阅流。</span></div>
-                </div>
-              </div>
-            </div>
-          </section>
+          <!-- ACTIVE SUB-TAB BODY -->
+          ${sub.activeSubTab === 'channels' ? channelsBodyHTML : sub.activeSubTab === 'logs' ? logsBodyHTML : privacyBodyHTML}
         </div>
       </div>
     `;
 
     wireHardwareCapsule(root);
 
+    /* ---------- WIRE HERO & NAVIGATION ---------- */
     $('#btn-sub-ai-pair', root)?.addEventListener('click', () => openPromptPairModal());
+    $('#btn-insp-mcp-pair', root)?.addEventListener('click', () => openPromptPairModal());
     $('#sw-sub-master', root)?.addEventListener('click', () => {
       sub.enabled = !sub.enabled;
       saveStateToProfile();
       renderAll();
       showToast(sub.enabled ? '已开启对外数据订阅（本机 MCP 与 Webhook 已恢复）' : '已暂停对外数据订阅');
     });
+
+    const openAddWebhook = () => {
+      sub.activeSubTab = 'channels';
+      sub.creatingWebhook = true;
+      sub.newWhDraft = { provider: '飞书', name: '', url: '', events: ['voice.decision.updated', 'voice.topic.stitched'] };
+      saveStateToProfile();
+      renderView();
+      setTimeout(() => { $('#inp-new-wh-name')?.focus(); }, 30);
+    };
+    $('#btn-sub-add-wh', root)?.addEventListener('click', openAddWebhook);
+    $('#btn-inline-add-wh', root)?.addEventListener('click', openAddWebhook);
+    $('#btn-empty-add-wh', root)?.addEventListener('click', openAddWebhook);
+
+    $$('[data-sub-tab]', root).forEach((b) => b.addEventListener('click', () => {
+      sub.activeSubTab = b.dataset.subTab;
+      sub.creatingWebhook = false;
+      saveStateToProfile();
+      renderView();
+    }));
+    $('#btn-sub-chip-privacy', root)?.addEventListener('click', () => {
+      sub.activeSubTab = 'privacy';
+      sub.creatingWebhook = false;
+      saveStateToProfile();
+      renderView();
+    });
+
+    /* ---------- WIRE CHANNELS LIST & INSPECTOR ---------- */
+    $$('[data-select-ch]', root).forEach((row) => row.addEventListener('click', (e) => {
+      if (e.target.closest('button.switch')) return;
+      sub.creatingWebhook = false;
+      sub.selectedChannelId = row.dataset.selectCh;
+      saveStateToProfile();
+      renderView();
+    }));
+
+    $$('[data-toggle-wh-ep]', root).forEach((sw) => sw.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!isEnabled) return;
+      const ep = endpoints.find((x) => x.id === sw.dataset.toggleWhEp);
+      if (!ep) return;
+      ep.enabled = !ep.enabled;
+      saveStateToProfile();
+      renderAll();
+      showToast(`已${ep.enabled ? '启用' : '暂停'}「${ep.name}」`);
+    }));
+
+    $$('[data-toggle-mcp-cl]', root).forEach((sw) => sw.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!isEnabled) return;
+      const mc = mcpClients.find((x) => x.id === sw.dataset.toggleMcpCl);
+      if (!mc) return;
+      mc.enabled = !mc.enabled;
+      mc.status = mc.enabled ? 'connected' : 'standby';
+      if (mc.enabled && !mc.latencyMs) mc.latencyMs = 13;
+      saveStateToProfile();
+      renderAll();
+      showToast(`已${mc.enabled ? '开启' : '暂停'}本机 MCP 客户端「${mc.name}」`);
+    }));
+
     $('#btn-sub-copy-mcp', root)?.addEventListener('click', () => {
       navigator.clipboard?.writeText(sub.mcpUri).catch(() => {});
       showToast('已复制本机 MCP 接口地址');
+    });
+
+    // Selected Webhook Inspector events
+    $('#inp-insp-wh-url', root)?.addEventListener('input', (e) => {
+      if (!selectedWh) return;
+      selectedWh.url = e.target.value;
+      saveStateToProfile();
+    });
+    $('#btn-toggle-secret', root)?.addEventListener('click', () => {
+      if (!selectedWh) return;
+      if (!sub.revealedSecrets) sub.revealedSecrets = {};
+      sub.revealedSecrets[selectedWh.id] = !sub.revealedSecrets[selectedWh.id];
+      saveStateToProfile();
+      renderView();
+    });
+    $('#btn-copy-secret', root)?.addEventListener('click', () => {
+      if (!selectedWh) return;
+      navigator.clipboard?.writeText(selectedWh.secret).catch(() => {});
+      showToast('已复制 Signing Secret（请妥善保管）');
+    });
+    $$('[data-wh-ev]', root).forEach((btn) => btn.addEventListener('click', () => {
+      if (!selectedWh || !isEnabled) return;
+      const id = btn.dataset.whEv;
+      if (selectedWh.events.includes(id)) selectedWh.events = selectedWh.events.filter((x) => x !== id);
+      else selectedWh.events.push(id);
+      saveStateToProfile();
+      renderView();
+    }));
+    $('#btn-insp-test-wh', root)?.addEventListener('click', () => {
+      if (!selectedWh || !isEnabled || !selectedWh.enabled) return;
+      const evId = selectedWh.events[0] || 'voice.decision.updated';
+      const evCode = (eventCatalog.find((x) => x.id === evId)?.code) || 'decision.updated';
+      const nowStr = `${nextEditTime()}:24`;
+      const includePath = Boolean(sub.includeLocalAudioPath && audioPathCanToggle);
+      const newLog = {
+        id: `dl-test-${Date.now().toString(36)}`,
+        time: nowStr,
+        channelId: selectedWh.id,
+        channelName: selectedWh.name,
+        channelType: 'webhook',
+        event: evCode,
+        status: 'ok',
+        httpCode: 200,
+        latencyMs: 36,
+        summary: `手动测试推送成功 · 已验签 HMAC-SHA256`,
+        payload: {
+          event: evCode,
+          test: true,
+          delivery_id: `evt_test_${Date.now().toString(36).slice(-5)}`,
+          account: me.name,
+          scope: dev ? sub.scope : 'team',
+          source: dev ? `Rutta Bar R1 (${finishLabel(dev.finish)})` : 'Shared Team R1 (Voice-Only)',
+          raw_audio_cloud_upload: false,
+          local_audio_ref: includePath ? `/Users/${me.id}/Library/Rutta/2026-12-07_1420.m4a` : null,
+          summary: 'Rutta Bar R1 测试事件：确认端点连通且签名校验通过'
+        }
+      };
+      sub.deliveryLogs.unshift(newLog);
+      selectedWh.lastDelivered = '刚刚';
+      selectedWh.status = 200;
+      selectedWh.latencyMs = 36;
+      sub.selectedLogId = newLog.id;
+      saveStateToProfile();
+      renderView();
+      showToast(`测试推送已送达「${selectedWh.name}」（200 OK · 36ms）`);
+    });
+    $('#btn-insp-del-wh', root)?.addEventListener('click', () => {
+      if (!selectedWh) return;
+      const removedName = selectedWh.name;
+      sub.endpoints = endpoints.filter((x) => x.id !== selectedWh.id);
+      sub.selectedChannelId = sub.endpoints[0]?.id || mcpClients[0]?.id || null;
+      saveStateToProfile();
+      renderAll();
+      showToast(`已删除端点「${removedName}」`);
+    });
+
+    // Inline Create New Webhook form
+    const cancelNewWh = () => {
+      sub.creatingWebhook = false;
+      saveStateToProfile();
+      renderView();
+    };
+    $('#btn-cancel-new-wh', root)?.addEventListener('click', cancelNewWh);
+    $('#btn-cancel-new-wh-2', root)?.addEventListener('click', cancelNewWh);
+    $$('[data-new-wh-provider]', root).forEach((b) => b.addEventListener('click', () => {
+      sub.newWhDraft.provider = b.dataset.newWhProvider;
+      saveStateToProfile();
+      renderView();
+    }));
+    $('#inp-new-wh-name', root)?.addEventListener('input', (e) => {
+      sub.newWhDraft.name = e.target.value;
+    });
+    $('#inp-new-wh-url', root)?.addEventListener('input', (e) => {
+      sub.newWhDraft.url = e.target.value;
+    });
+    $$('[data-new-wh-ev]', root).forEach((b) => b.addEventListener('click', () => {
+      const id = b.dataset.newWhEv;
+      const evs = sub.newWhDraft.events || [];
+      if (evs.includes(id)) sub.newWhDraft.events = evs.filter((x) => x !== id);
+      else sub.newWhDraft.events = [...evs, id];
+      saveStateToProfile();
+      renderView();
+    }));
+    $('#btn-confirm-new-wh', root)?.addEventListener('click', () => {
+      const d = sub.newWhDraft || {};
+      const pm = providerMeta(d.provider || '飞书');
+      const finalName = (d.name || '').trim() || pm.sampleName;
+      const finalUrl = (d.url || '').trim() || pm.sampleUrl;
+      const randHex = Math.random().toString(16).slice(2, 10) + Date.now().toString(16).slice(-8);
+      const newEp = {
+        id: `wh-${Date.now().toString(36)}`,
+        name: finalName,
+        provider: d.provider || '飞书',
+        url: finalUrl,
+        secret: `whsec_rutta_${randHex}`,
+        enabled: true,
+        status: 200,
+        latencyMs: 44,
+        successRate: '100%',
+        lastDelivered: '待首次触发',
+        events: (d.events && d.events.length) ? [...d.events] : ['voice.decision.updated']
+      };
+      sub.endpoints.push(newEp);
+      sub.creatingWebhook = false;
+      sub.selectedChannelId = newEp.id;
+      saveStateToProfile();
+      renderAll();
+      showToast(`已创建并启用 Webhook「${newEp.name}」`);
+    });
+
+    // MCP Inspector & Privacy Controls
+    $('#btn-copy-mcp-json', root)?.addEventListener('click', () => {
+      if (!selectedMcp) return;
+      navigator.clipboard?.writeText(buildMcpConfigJson(selectedMcp)).catch(() => {});
+      showToast(`已复制 ${selectedMcp.name} 的 MCP 配置 JSON`);
     });
     $('#sw-sub-audio-path', root)?.addEventListener('click', () => {
       if (!audioPathCanToggle) return;
@@ -2226,33 +2872,56 @@
       renderView();
       showToast(sub.includeLocalAudioPath ? '已允许向本机 MCP 附带本地音频路径（绝不上云）' : '已切换为仅输出文字摘要');
     });
-    $('#inp-page-webhook', root)?.addEventListener('input', (e) => {
-      sub.webhookUrl = e.target.value;
-      saveStateToProfile();
-    });
-    $('#btn-clear-receipt', root)?.addEventListener('click', () => {
-      sub.lastTestResult = null;
-      saveStateToProfile();
-      renderView();
-    });
-    $('#btn-page-test-webhook', root)?.addEventListener('click', () => {
-      if (!isEnabled) return;
-      const evKey = sub.events[0] || 'voice.segment.captured';
-      const srcDev = dev ? `Rutta Bar R1 (${finishLabel(dev.finish)})` : 'Shared Team R1 (Voice-Only)';
-      const includePath = Boolean(sub.includeLocalAudioPath && audioPathCanToggle);
-      sub.lastTestResult = `HTTP 200 OK · 38ms → POST ${sub.webhookUrl}\n{\n  "event": "${evKey}",\n  "account": "${me.name}",\n  "scope": "${sub.scope}",\n  "source": "${srcDev}",\n  "raw_audio_cloud_upload": false,\n  "local_audio_ref": ${includePath ? `"/Users/${me.id}/Library/Rutta/2026-12-07_1420.m4a"` : 'null'},\n  "summary": "R1 后台保持轻量，聊完自动整理重点并开放订阅"\n}`;
+
+    // Jump to logs
+    $('#btn-jump-all-logs', root)?.addEventListener('click', () => {
+      sub.activeSubTab = 'logs';
+      sub.logFilter = 'all';
       saveStateToProfile();
       renderView();
-      showToast('测试推送已发送（200 OK · 38ms）');
     });
-    $$('[data-page-sub-ev]', root).forEach((sw) => sw.addEventListener('click', () => {
-      if (!isEnabled) return;
-      const id = sw.dataset.pageSubEv;
-      if (sub.events.includes(id)) sub.events = sub.events.filter((x) => x !== id);
-      else sub.events.push(id);
+    $$('[data-jump-log]', root).forEach((b) => b.addEventListener('click', () => {
+      sub.activeSubTab = 'logs';
+      sub.logFilter = 'all';
+      sub.selectedLogId = b.dataset.jumpLog;
       saveStateToProfile();
       renderView();
     }));
+
+    /* ---------- WIRE DELIVERY LOGS TAB ---------- */
+    $$('[data-log-filter]', root).forEach((b) => b.addEventListener('click', () => {
+      sub.logFilter = b.dataset.logFilter;
+      saveStateToProfile();
+      renderView();
+    }));
+    $$('[data-select-log]', root).forEach((b) => b.addEventListener('click', () => {
+      sub.selectedLogId = b.dataset.selectLog;
+      saveStateToProfile();
+      renderView();
+    }));
+    $('#btn-copy-log-json', root)?.addEventListener('click', () => {
+      if (!selLog) return;
+      navigator.clipboard?.writeText(JSON.stringify(selLog.payload || {}, null, 2)).catch(() => {});
+      showToast('已复制完整 JSON Payload');
+    });
+    $('#btn-redeliver-log', root)?.addEventListener('click', () => {
+      if (!selLog || selLog.status === 'blocked' || !isEnabled) return;
+      const reLog = {
+        ...selLog,
+        id: `dl-re-${Date.now().toString(36)}`,
+        time: `${nextEditTime()}:08`,
+        latencyMs: selLog.channelType === 'mcp' ? 11 : 34,
+        summary: `[已重推] ${selLog.summary.replace(/^\[已重推\]\s*/, '')}`,
+        payload: { ...(selLog.payload || {}), redelivered: true }
+      };
+      sub.deliveryLogs.unshift(reLog);
+      sub.selectedLogId = reLog.id;
+      saveStateToProfile();
+      renderView();
+      showToast(`已重新推送至「${selLog.channelName}」（200 OK · ${reLog.latencyMs}ms）`);
+    });
+
+    /* ---------- WIRE PRIVACY TAB ---------- */
     $$('[data-sub-scope]', root).forEach((b) => b.addEventListener('click', () => {
       if (!isEnabled || !dev) return;
       sub.scope = b.dataset.subScope;
@@ -2260,6 +2929,10 @@
       renderView();
       showToast(sub.scope === 'mine' ? '订阅范围已设为「我的讨论 + 个人独白」' : '订阅范围已设为「仅团队共享讨论」');
     }));
+    $('#btn-copy-hmac-code', root)?.addEventListener('click', () => {
+      navigator.clipboard?.writeText(hmacVerifySnippet).catch(() => {});
+      showToast('已复制 HMAC-SHA256 验签代码');
+    });
   }
 
   /* =====================================================================
@@ -4920,68 +5593,9 @@
   function renderConnectWizard() {
     const modal = $('#connect-wizard-modal');
     if (!modal || modal.hidden) return;
-    const bodyEl = $('#cw-body');
-    const actEl = $('#cw-actions');
-    const sub = state.subscriptions;
-    const allEvents = [
-      { id: 'voice.segment.captured', desc: '产生新的讨论片段' },
-      { id: 'voice.topic.stitched', desc: '相关讨论自动合并完成' },
-      { id: 'voice.decision.updated', desc: '拍板或改期结论更新' },
-      { id: 'voice.commitment.detected', desc: '识别出口头承诺' }
-    ];
-
-    bodyEl.innerHTML = `
-      <div class="cw-sub-grid">
-        <div class="cw-sub-card">
-          <strong style="font-size:12.5px;color:var(--ink);">1. 本机 MCP 地址（不经外网）</strong>
-          <div class="mcp-cmd-pill">
-            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(sub.mcpUri)}</span>
-            <button type="button" class="btn btn-tinted btn-sm" style="height:21px;font-size:10.5px;" id="btn-copy-sub-mcp">复制</button>
-          </div>
-          <label style="display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--label-2);cursor:pointer;">
-            <input type="checkbox" id="chk-sub-audio" ${sub.includeLocalAudioPath ? 'checked' : ''}>
-            <span>允许仅向本机附带原始音频路径（默认仅推文字摘要）</span>
-          </label>
-        </div>
-        <div class="cw-sub-card">
-          <strong style="font-size:12.5px;color:var(--ink);">2. Webhook 回调订阅（n8n / Zapier / 自建服务）</strong>
-          <input type="text" id="inp-sub-webhook" value="${esc(sub.webhookUrl)}" style="height:31px;padding:0 10px;border-radius:8px;border:0.5px solid var(--sep-strong);font-family:var(--mono);font-size:11px;background:#FFFFFF;">
-          <button type="button" class="btn btn-tinted btn-sm" style="align-self:flex-start;" id="btn-cw-test-webhook">${ICONS.bolt}<span>发送测试回调</span></button>
-        </div>
-      </div>
-      <div>
-        <div style="font-size:11.5px;font-weight:620;color:var(--ink);margin-bottom:6px;">勾选要订阅的底层语音资产事件：</div>
-        <div class="cw-event-checks">
-          ${allEvents.map((ev) => `
-            <label class="cw-event-chk">
-              <input type="checkbox" data-sub-ev="${ev.id}" ${sub.events.includes(ev.id) ? 'checked' : ''}>
-              <span>${esc(ev.id)}</span>
-              <small style="font-family:var(--sans);color:var(--label-3);margin-left:auto;">${esc(ev.desc)}</small>
-            </label>
-          `).join('')}
-        </div>
-      </div>
-      ${sub.lastTestResult ? `<div class="cw-prompt-box" id="cw-webhook-receipt">${esc(sub.lastTestResult)}</div>` : ''}
-    `;
-
-    actEl.innerHTML = `<button type="button" class="btn btn-primary" id="cw-btn-close-foot">保存并关闭</button>`;
-
-    $('#btn-copy-sub-mcp', bodyEl)?.addEventListener('click', () => {
-      navigator.clipboard?.writeText(sub.mcpUri).catch(() => {});
-      showToast('已复制本机 MCP 地址');
-    });
-    $('#chk-sub-audio', bodyEl)?.addEventListener('change', (e) => { sub.includeLocalAudioPath = e.target.checked; });
-    $('#inp-sub-webhook', bodyEl)?.addEventListener('input', (e) => { sub.webhookUrl = e.target.value; });
-    $$('[data-sub-ev]', bodyEl).forEach((chk) => chk.addEventListener('change', () => {
-      const id = chk.dataset.subEv;
-      if (chk.checked && !sub.events.includes(id)) sub.events.push(id);
-      else if (!chk.checked) sub.events = sub.events.filter((x) => x !== id);
-    }));
-    $('#btn-cw-test-webhook', bodyEl)?.addEventListener('click', () => {
-      sub.lastTestResult = `HTTP 200 OK · 38ms → POST ${sub.webhookUrl}\n{\n  "event": "${sub.events[0] || 'voice.topic.stitched'}",\n  "source_device": "Rutta Bar R1 (Midnight · 24h)",\n  "combined_moments": ["10:15", "14:20"],\n  "raw_audio_cloud_upload": false,\n  "local_audio_ref": ${sub.includeLocalAudioPath ? '"/Users/leo/Library/Rutta/2026-12-03_1420.m4a"' : 'null'},\n  "summary": "R1 后台保持轻量，聊完自动同步到常用 App"\n}`;
-      renderConnectWizard();
-    });
-    $('#cw-btn-close-foot', actEl)?.addEventListener('click', () => { modal.hidden = true; });
+    modal.hidden = true;
+    state.activeTab = 'subscribe';
+    renderAll();
   }
 
   /* =====================================================================
