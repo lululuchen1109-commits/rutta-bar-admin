@@ -6,6 +6,7 @@
   'use strict';
 
   let state = window.createInitialRuttaState();
+  let autoOpenSubscribeSheet = false;
   try {
     const params = new URLSearchParams(window.location.search);
     const roleParam = params.get('role');
@@ -25,7 +26,11 @@
       state.selectedAssetId = 'asset-claude-pos';
     }
     const tabParam = params.get('tab');
-    if (['hub', 'apps', 'subscribe', 'assets', 'my-r1'].includes(tabParam)) {
+    if (tabParam === 'subscribe') {
+      state.activeTab = 'apps';
+      state.onboardingOpen = false;
+      autoOpenSubscribeSheet = true;
+    } else if (['hub', 'apps', 'assets', 'my-r1'].includes(tabParam)) {
       state.activeTab = tabParam;
       state.onboardingOpen = false;
     }
@@ -633,6 +638,7 @@
     $('#account-menu').hidden = true;
     $('#account-switcher-btn').setAttribute('aria-expanded', 'false');
     $('#hw-quick-popover').hidden = true;
+    $('#connect-wizard-modal').hidden = true;
 
     hydrateProfileToState();
 
@@ -827,15 +833,13 @@
       ? (state.lang === 'zh' ? r1StateMeta(dev.state).shortZh : r1StateMeta(dev.state).shortEn)
       : (me.visibility === 'self' ? selfVisShort(me) : (state.lang === 'zh' ? '声纹' : 'Voice'));
 
-    // V28 Single-Source-of-Truth Sidebar Counts across ALL 7 Unified Apps
+    // V28/V37 Clean 4-Item Personal Navigation (Voice Asset Subscription lives inside "App 与同步")
     const appPool = getUserAppPool();
     const pendingAppsCount = getConnectablePendingApps().length;
     const liveHubCount = getLiveOrbitalCount();
-    const subLive = Boolean(state.subscriptions?.enabled);
     const workItems = [
       { id: 'hub', icon: ICONS.spark, label: t('navHub'), count: `${liveHubCount}/${appPool.length}`, unread: pendingAppsCount > 0 },
       { id: 'apps', icon: ICONS.playbooks, label: t('navApps'), count: pendingAppsCount > 0 ? (state.lang === 'zh' ? `${pendingAppsCount} 待连` : `${pendingAppsCount} new`) : `${getConnectedApps().length}/${appPool.length}`, unread: pendingAppsCount > 0 },
-      { id: 'subscribe', icon: ICONS.radio, label: t('navSubscribe'), count: subLive ? (state.lang === 'zh' ? '已开启' : 'On') : (state.lang === 'zh' ? '已暂停' : 'Off') },
       { id: 'assets', icon: ICONS.assets, label: t('navAssets'), count: visAssets.length },
       { id: 'my-r1', icon: ICONS.r1, label: t('navMyR1'), count: r1StatusShort }
     ];
@@ -1843,18 +1847,43 @@
       return true;
     });
 
+    const subState = state.subscriptions || { enabled: true, mcpUri: 'mcp://localhost:41730/rutta-r1/stream' };
+    const subOn = Boolean(subState.enabled);
+    const devForSub = myDevice();
+    const r1Thumb = devForSub ? (devForSub.state === 'muted' ? 'assets/switch-photo-mute.webp' : heroFinishPhoto(devForSub.finish)) : null;
+
     const discoverTileHTML = filter === 'all' ? `
-      <article class="app-discover-card" id="card-discover-more">
-        <div style="display:flex;align-items:center;gap:10px;">
-          <span class="assist-orb" style="width:34px;height:34px;border-radius:10px;">${ICONS.radio}</span>
-          <div>
-            <strong style="display:block;font-size:14px;color:var(--ink);">接入自定义 AI Agent 或内部系统？</strong>
-            <span style="font-size:11.5px;color:var(--label-3);">以上为开箱即用的成品同步；如需订阅原始讨论流（MCP / Webhook），请前往「开放订阅」</span>
+      <article class="app-sub-card" id="card-discover-more">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+          <div style="display:flex;align-items:center;gap:11px;min-width:0;">
+            <div class="sub-r1-medallion" style="width:44px;height:36px;border-radius:10px;">
+              ${r1Thumb ? `<img src="${r1Thumb}" alt="R1" style="width:38px;">` : ICONS.radio}
+            </div>
+            <div style="min-width:0;">
+              <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                <strong style="font-size:14.5px;color:#FFFFFF;">订阅我的语音资产</strong>
+                <span style="display:inline-flex;align-items:center;gap:5px;font-size:10.5px;padding:1.5px 7px;border-radius:999px;background:rgba(255,255,255,0.10);color:${subOn ? '#34D399' : 'rgba(255,255,255,0.55)'};">
+                  <span class="led-dot ${subOn ? 'is-ready' : 'is-off'}" style="width:5.5px;height:5.5px;"></span>
+                  ${subOn ? '已开启' : '已暂停'}
+                </span>
+              </div>
+              <div style="font-size:11.5px;color:rgba(255,255,255,0.62);margin-top:2px;">
+                不同于成品 App 同步：直接开放你的文字与本地原声给任意工具订阅
+              </div>
+            </div>
           </div>
         </div>
-        <div style="display:flex;align-items:center;gap:10px;margin-top:4px;">
-          <button type="button" class="btn btn-primary btn-sm" id="btn-card-open-subscribe">${ICONS.radio}<span>前往开放订阅 →</span></button>
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-card-open-pair">让 AI 自动配对</button>
+
+        <div class="sub-hero-endpoint ${subOn ? '' : 'is-paused'}" style="padding:8px 8px 8px 12px;font-size:11px;">
+          <span>${esc(subState.mcpUri)}</span>
+          <button type="button" class="sub-code-copy" id="btn-card-copy-mcp">${ICONS.copy}<span>复制</span></button>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <span style="font-size:11px;color:rgba(255,255,255,0.55);display:inline-flex;align-items:center;gap:5px;">
+            ${ICONS.shield}<span>仅本机直连 · 原声绝不上云</span>
+          </span>
+          <button type="button" class="os-btn-connect" style="height:28px;padding:0 12px;font-size:11.5px;" id="btn-card-open-subscribe">管理订阅 →</button>
         </div>
       </article>
     ` : '';
@@ -1977,6 +2006,10 @@
 
             <div class="studio-toolbar-right">
               ${unconnectedIds.length === 0 ? `<span class="studio-all-ready-pill">${ICONS.check}<span>全部 ${mainAppPool.length} 个已连接</span></span>` : ''}
+              <button type="button" class="studio-sub-entry-btn" id="btn-open-subscribe-sheet">
+                <span class="led-dot ${subOn ? 'is-ready' : 'is-off'}"></span>
+                <span>订阅我的语音资产</span>
+              </button>
               <button type="button" class="btn btn-default btn-sm" id="btn-open-prompt-pair">
                 ${ICONS.spark}<span>让 AI 自动接入</span>
               </button>
@@ -1992,9 +2025,13 @@
 
     wireHardwareCapsule(root);
 
-    $('#btn-card-open-subscribe', root)?.addEventListener('click', () => openConnectWizard('subscribe'));
+    $('#btn-open-subscribe-sheet', root)?.addEventListener('click', () => openConnectWizard());
+    $('#btn-card-open-subscribe', root)?.addEventListener('click', () => openConnectWizard());
+    $('#btn-card-copy-mcp', root)?.addEventListener('click', () => {
+      navigator.clipboard?.writeText(subState.mcpUri).catch(() => {});
+      showToast('已复制本机订阅地址');
+    });
     $('#btn-open-prompt-pair', root)?.addEventListener('click', () => openPromptPairModal());
-    $('#btn-card-open-pair', root)?.addEventListener('click', () => openPromptPairModal());
     $$('[data-apps-filter]', root).forEach((b) => b.addEventListener('click', () => {
       state.appsFilter = b.dataset.appsFilter;
       renderView();
@@ -4895,19 +4932,208 @@
   }
 
   /* =====================================================================
-   * V18: DEVELOPER EVENT SUBSCRIPTION SHEET (#connect-wizard-modal)
+   * V37: PERSONAL VOICE ASSET SUBSCRIPTION SHEET (#connect-wizard-modal)
+   * Triggered prominently from "App 与同步" top bar or 8th dark card.
+   * Compact 600px Apple Sequoia Sheet — zero wasted canvas, zero clutter.
    * ===================================================================== */
   function openConnectWizard() {
-    state.activeTab = 'subscribe';
-    renderAll();
+    const modal = $('#connect-wizard-modal');
+    if (!modal) return;
+    modal.hidden = false;
+    renderConnectWizard();
   }
 
   function renderConnectWizard() {
     const modal = $('#connect-wizard-modal');
     if (!modal || modal.hidden) return;
-    modal.hidden = true;
-    state.activeTab = 'subscribe';
-    renderAll();
+    const bodyEl = $('#cw-body');
+    const actEl = $('#cw-actions');
+    const me = signedInMember();
+    const dev = myDevice();
+    const sub = state.subscriptions;
+    const isEnabled = Boolean(sub.enabled);
+    const isMuted = Boolean(dev && dev.state === 'muted');
+    const audioPathBlockedByHw = !dev;
+    const audioPathBlockedByTextOnly = Boolean(dev && state.localAudioCache === 'text-only');
+    const audioPathLocked = audioPathBlockedByHw || audioPathBlockedByTextOnly;
+    const effectiveAudioPath = Boolean(sub.includeLocalAudioPath && !audioPathLocked);
+    const effectiveScope = dev ? sub.scope : 'team';
+    const r1Img = dev ? (isMuted ? 'assets/switch-photo-mute.webp' : heroFinishPhoto(dev.finish)) : null;
+
+    const mcpConfigJson = JSON.stringify({
+      mcpServers: {
+        'rutta-r1': {
+          url: sub.mcpUri,
+          scope: effectiveScope,
+          includeLocalAudioPath: effectiveAudioPath
+        }
+      }
+    }, null, 2);
+
+    bodyEl.innerHTML = `
+      <div class="sub-sheet-body">
+        <!-- Compact Space Black R1 Stream Card -->
+        <section class="sub-apple-hero is-sheet">
+          <div class="sub-apple-hero-top">
+            <div class="sub-apple-hero-id" style="gap:11px;">
+              <div class="sub-r1-medallion" style="width:46px;height:38px;border-radius:11px;">
+                ${r1Img ? `<img src="${r1Img}" alt="Rutta Bar R1" style="width:40px;">` : ICONS.radio}
+              </div>
+              <div style="min-width:0;">
+                <div style="display:flex;align-items:center;gap:7px;">
+                  <span class="led-dot ${isEnabled ? 'is-ready' : 'is-off'}"></span>
+                  <strong style="font-size:14px;">${isEnabled ? '语音资产订阅已开启' : '语音资产订阅已暂停'}</strong>
+                </div>
+                <div style="font-size:11.5px;color:rgba(255,255,255,0.62);margin-top:2px;">仅本机直连 · 原声始终留存本机 Mac</div>
+              </div>
+            </div>
+            <label class="sub-hero-master-pill">
+              <span>总开关</span>
+              <button type="button" class="switch" style="transform:scale(0.8);" id="sw-cw-master" role="switch" aria-checked="${isEnabled}"></button>
+            </label>
+          </div>
+
+          <div class="sub-hero-endpoint ${isEnabled ? '' : 'is-paused'}">
+            <span id="cw-mcp-uri">${esc(sub.mcpUri)}</span>
+            <div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;">
+              <button type="button" class="sub-code-copy" id="btn-cw-copy-mcp">${ICONS.copy}<span>复制地址</span></button>
+              <button type="button" class="sub-code-copy" id="btn-cw-copy-cfg"><span>复制配置</span></button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2-Choice Visual Format Tiles -->
+        <div style="${isEnabled ? '' : 'opacity:0.54;'}">
+          <div class="sub-sheet-section-title">订阅内容</div>
+          <div class="sub-format-grid">
+            <button type="button" class="sub-format-tile ${!effectiveAudioPath ? 'is-active' : ''}" id="tile-cw-text" ${isEnabled ? '' : 'disabled'}>
+              <div class="sub-ft-top">
+                <span class="sub-ft-title">
+                  <span class="sub-ft-icon">${ICONS.spark}</span>
+                  <span>文字与要点</span>
+                </span>
+                <span class="sub-ft-check">${ICONS.check}</span>
+              </div>
+              <div class="sub-ft-desc">整理后的讨论摘要、结论与待跟进</div>
+            </button>
+
+            <button type="button" class="sub-format-tile ${effectiveAudioPath ? 'is-active' : ''}" id="tile-cw-audio" ${!isEnabled || audioPathLocked ? 'disabled' : ''}>
+              <div class="sub-ft-top">
+                <span class="sub-ft-title">
+                  <span class="sub-ft-icon">${ICONS.assets}</span>
+                  <span>文字 + 本地原声</span>
+                </span>
+                ${audioPathBlockedByHw
+                  ? `<span class="lock-pill" style="font-size:10px;">${ICONS.lock} 需个人 R1</span>`
+                  : audioPathBlockedByTextOnly
+                    ? `<span class="lock-pill" style="font-size:10px;">${ICONS.lock} 仅留文字</span>`
+                    : `<span class="sub-ft-check">${ICONS.check}</span>`}
+              </div>
+              <div class="sub-ft-desc">附带本机 .m4a 路径，仅本机可读</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Clean Scope Row -->
+        <div class="sub-recessed-row" style="${isEnabled ? '' : 'opacity:0.54;'}">
+          <div>
+            <div style="font-size:12.5px;font-weight:600;color:var(--ink);">可订阅范围</div>
+            <div style="font-size:11px;color:var(--label-3);margin-top:1px;">按当前账号（${esc(me.name)}）权限严格隔离</div>
+          </div>
+          ${dev ? `
+            <div class="apple-seg" style="flex-shrink:0;">
+              <button type="button" class="apple-seg-btn ${sub.scope === 'mine' ? 'is-active' : ''}" data-cw-scope="mine" ${isEnabled ? '' : 'disabled'}>我的全部记录</button>
+              <button type="button" class="apple-seg-btn ${sub.scope === 'team' ? 'is-active' : ''}" data-cw-scope="team" ${isEnabled ? '' : 'disabled'}>仅团队共享</button>
+            </div>
+          ` : `<span class="lock-pill">${ICONS.lock} 仅你参与的团队共享</span>`}
+        </div>
+
+        <!-- Quiet Privacy Footnote + Folded Custom Webhook -->
+        <div class="sub-apple-footnote" style="padding:0 2px;">
+          <span style="display:inline-flex;align-items:center;gap:5px;">
+            <span style="color:#1B7F37;display:inline-flex;">${ICONS.shield}</span>
+            <span>物理静音或「近 5 分钟转私密」期间自动停止输出</span>
+          </span>
+          <button type="button" class="dc-expand-link" id="btn-cw-toggle-wh" style="font-size:11.5px;color:var(--label-2);">
+            ${sub.lastTestOk ? '自定义接收地址 · ✓ 已连通' : `自定义接收地址 ${sub.webhookOpen ? '▴' : '▾'}`}
+          </button>
+        </div>
+
+        ${sub.webhookOpen ? `
+          <div style="display:flex;align-items:center;gap:8px;" id="cw-custom-wh-bar">
+            <input type="text" class="sub-webhook-input" id="inp-cw-wh" value="${esc(sub.customWebhookUrl)}" placeholder="https://your-service.com/webhook" ${isEnabled ? '' : 'disabled'}>
+            <button type="button" class="btn btn-default btn-sm" style="height:36px;flex-shrink:0;" id="btn-cw-test-wh" ${isEnabled ? '' : 'disabled'}>测试连通</button>
+          </div>
+        ` : ''}
+      </div>
+    `;
+
+    actEl.innerHTML = `
+      <button type="button" class="btn btn-default" id="cw-btn-ai-pair">${ICONS.spark}<span>让 AI 自动接入</span></button>
+      <button type="button" class="btn btn-primary" id="cw-btn-done">完成</button>
+    `;
+
+    $('#sw-cw-master', bodyEl)?.addEventListener('click', () => {
+      sub.enabled = !sub.enabled;
+      saveStateToProfile();
+      renderConnectWizard();
+      if (state.activeTab === 'apps') renderView();
+      showToast(sub.enabled ? '已开启语音资产订阅' : '已暂停语音资产订阅');
+    });
+    $('#btn-cw-copy-mcp', bodyEl)?.addEventListener('click', () => {
+      navigator.clipboard?.writeText(sub.mcpUri).catch(() => {});
+      showToast('已复制本机订阅地址');
+    });
+    $('#btn-cw-copy-cfg', bodyEl)?.addEventListener('click', () => {
+      navigator.clipboard?.writeText(mcpConfigJson).catch(() => {});
+      showToast('已复制本机 MCP 配置');
+    });
+    $('#tile-cw-text', bodyEl)?.addEventListener('click', () => {
+      if (!isEnabled) return;
+      sub.includeLocalAudioPath = false;
+      saveStateToProfile();
+      renderConnectWizard();
+    });
+    $('#tile-cw-audio', bodyEl)?.addEventListener('click', () => {
+      if (!isEnabled || audioPathLocked) return;
+      sub.includeLocalAudioPath = true;
+      saveStateToProfile();
+      renderConnectWizard();
+      showToast('已设为「文字 + 本地原声」（仅本机可读）');
+    });
+    $$('[data-cw-scope]', bodyEl).forEach((b) => b.addEventListener('click', () => {
+      if (!isEnabled || !dev) return;
+      sub.scope = b.dataset.cwScope;
+      saveStateToProfile();
+      renderConnectWizard();
+    }));
+    $('#btn-cw-toggle-wh', bodyEl)?.addEventListener('click', () => {
+      sub.webhookOpen = !sub.webhookOpen;
+      saveStateToProfile();
+      renderConnectWizard();
+      if (sub.webhookOpen) setTimeout(() => { $('#inp-cw-wh')?.focus(); }, 30);
+    });
+    $('#inp-cw-wh', bodyEl)?.addEventListener('input', (e) => {
+      sub.customWebhookUrl = e.target.value;
+      sub.lastTestOk = false;
+      saveStateToProfile();
+    });
+    $('#btn-cw-test-wh', bodyEl)?.addEventListener('click', () => {
+      if (!isEnabled) return;
+      if (!sub.customWebhookUrl.trim()) sub.customWebhookUrl = `https://api.northstar.co/hooks/${me.id}-assets`;
+      sub.lastTestOk = true;
+      saveStateToProfile();
+      renderConnectWizard();
+      showToast('测试推送成功（200 OK · 仅文字摘要）');
+    });
+    $('#cw-btn-ai-pair', actEl)?.addEventListener('click', () => {
+      modal.hidden = true;
+      openPromptPairModal();
+    });
+    $('#cw-btn-done', actEl)?.addEventListener('click', () => {
+      modal.hidden = true;
+      if (state.activeTab === 'apps') renderView();
+    });
   }
 
   /* =====================================================================
@@ -5109,7 +5335,6 @@
 
     if (state.activeTab === 'hub') renderHubView(root);
     else if (state.activeTab === 'apps') renderAppsView(root);
-    else if (state.activeTab === 'subscribe') renderSubscribeView(root);
     else if (state.activeTab === 'assets') renderAssetsView(root);
     else if (state.activeTab === 'my-r1') renderMyR1View(root);
     else if (state.activeTab === 'overview' && isAdmin()) renderOverviewView(root);
@@ -5365,5 +5590,6 @@
   initListeners();
   renderAll();
   renderOnboarding();
+  if (autoOpenSubscribeSheet) openConnectWizard();
   setInterval(tickMeters, 340);
 })();

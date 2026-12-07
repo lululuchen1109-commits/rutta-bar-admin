@@ -5258,6 +5258,60 @@ body:not(.has-menubar) .desk-canvas.is-zoomed { padding-top: 0; }
 }
 
 /* =========================================================================
+ * V37: PROMINENT "订阅我的语音资产" ENTRY INSIDE "App 与同步" + APPLE SHEET
+ * ========================================================================= */
+.studio-sub-entry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #1E2028 0%, #13151B 100%);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 560;
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: transform 0.12s, box-shadow 0.14s, background 0.14s;
+}
+.studio-sub-entry-btn:hover {
+  background: linear-gradient(180deg, #272A34 0%, #181A22 100%);
+  box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transform: translateY(-0.5px);
+}
+.studio-sub-entry-btn .led-dot { width: 6px; height: 6px; }
+.app-sub-card {
+  border-radius: 16px;
+  padding: 16px 18px;
+  background:
+    radial-gradient(55% 95% at 92% 10%, rgba(10, 132, 255, 0.14) 0%, transparent 66%),
+    linear-gradient(160deg, #15171F 0%, #1B1E28 58%, #12141B 100%);
+  box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.13), inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sub-apple-hero.is-sheet {
+  padding: 15px 16px 14px;
+  border-radius: 16px;
+  gap: 12px;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.sub-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.sub-sheet-section-title {
+  font-size: 12px;
+  font-weight: 620;
+  color: var(--label-2);
+  margin-bottom: 8px;
+}
+
+/* =========================================================================
  * V32: HUB RIGHT PANEL — LIVE DESTINATION MINI-PREVIEW + INLINE SWITCHES
  * Eliminates empty black void & hidden tabs · Subtle per-App ambient glow
  * ========================================================================= */
