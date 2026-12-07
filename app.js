@@ -1229,213 +1229,186 @@
       `;
     }).join('');
 
-    const oiModeToggleHTML = `
-      <div class="oi-mode-seg" role="tablist">
-        <button type="button" class="oi-mode-btn ${state.hubInspectorMode === 'live' ? 'is-active' : ''}" data-oi-mode="live">${state.lang === 'zh' ? '同步状态' : 'Status'}</button>
-        <button type="button" class="oi-mode-btn ${state.hubInspectorMode === 'routes' ? 'is-active' : ''}" data-oi-mode="routes">${state.lang === 'zh' ? `开关 (${activeRouteCount})` : `Switches (${activeRouteCount})`}</button>
-      </div>
-    `;
+    // V32 Right Panel: Live App Sync Mini-Preview + Always-Visible Inline Controls (Zero Dead Void!)
+    const canAuthHere = canManageAppAuth(focusNode.id);
+    const fConn = connectorById(focusNode.id);
+    const liveDemoBtnHTML = `<button type="button" class="oi-v32-demo-btn" data-live-demo="${focusNode.id}:">${ICONS.playCircle}<span>演示</span></button>`;
 
-    let inspectorBody = '';
-    if (state.hubInspectorMode === 'routes') {
-      const appConn = connectorById(focusNode.id);
-      const isAppConnectedNow = isAppConnected(focusNode.id);
-      const canAuthHere = canManageAppAuth(focusNode.id);
-      inspectorBody = `
-        <div class="oi-head">
-          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-            ${renderToolMark(focusNode.id)}
-            <div style="min-width:0;">
-              <strong style="display:block;font-size:13.5px;color:#FFFFFF;">${esc(focusNode.name)}</strong>
-              <small style="display:block;font-size:11px;color:${isAppConnectedNow ? 'rgba(255,255,255,0.56)' : '#FCD34D'};">${isAppConnectedNow ? `已开启 ${activeRouteCount} / ${focusRoutes.length} 项同步` : focusNode.hwBlocked ? '需配发个人 R1 后开启' : (focusNode.isTeam && !isAdmin() ? '管理员已暂停该团队工具' : '连接后即可开关')}</small>
-            </div>
-          </div>
-          ${oiModeToggleHTML}
+    const inlineSwitchesHTML = `
+      <div class="oi-v32-switches">
+        <div class="oi-v32-sw-head">
+          <span>自动同步项</span>
+          <span>${isFocusConnected ? `${activeRouteCount} / ${focusRoutes.length} 已开启` : (focusNode.hwBlocked ? '需个人 R1' : (focusNode.isTeam && !isAdmin() ? '管理员已暂停' : '连接后可开关'))}</span>
         </div>
-        <div class="oi-route-list">
+        <div class="oi-v32-sw-box">
           ${focusRoutes.map((rt) => `
-            <div class="oi-simple-route ${rt.enabled && isAppConnectedNow ? '' : 'is-off'}">
-              <div class="oi-sr-info">
-                <strong>${esc(rt.feature || pick(rt.name))}</strong>
-                <small>${esc(rt.target || pick(rt.capability || ''))}</small>
-              </div>
-              <div style="display:flex;align-items:center;gap:7px;flex-shrink:0;">
-                <button type="button" class="oi-btn-ghost" style="height:24px;padding:0 9px;font-size:11px;color:#60A5FA;" data-live-demo="${focusNode.id}:${rt.id}">演示</button>
-                ${isAppConnectedNow
-                  ? `<button type="button" class="switch" style="transform:scale(0.84);" data-toggle-route="${focusNode.id}:${rt.id}" role="switch" aria-checked="${rt.enabled}"></button>`
-                  : `<span style="color:#FCD34D;display:inline-flex;align-items:center;" title="暂不可开关">${ICONS.lock}</span>`}
-              </div>
+            <div class="oi-v32-sw-row ${rt.enabled && isFocusConnected ? '' : 'is-off'}">
+              <span class="oi-sw-name">${esc(rt.feature || pick(rt.name))}</span>
+              ${isFocusConnected
+                ? `<button type="button" class="switch" style="transform:scale(0.74);flex-shrink:0;" data-toggle-route="${focusNode.id}:${rt.id}" role="switch" aria-checked="${rt.enabled}" aria-label="${esc(rt.feature || pick(rt.name))}"></button>`
+                : `<span style="color:#FCD34D;display:inline-flex;align-items:center;flex-shrink:0;" title="暂不可开关">${ICONS.lock}</span>`}
             </div>
           `).join('')}
         </div>
-        <div style="display:flex;align-items:center;gap:8px;margin-top:auto;">
-          ${isAppConnectedNow
-            ? `<button type="button" class="oi-btn-ghost" style="flex:1;" data-go-apps="manual" data-cw-app="${focusNode.id}">去 App 页详细管理 →</button>`
-            : canAuthHere
-              ? `<button type="button" class="oi-btn-glow oi-btn-amber" style="flex:1;" data-go-apps="manual" data-cw-app="${focusNode.id}">连接 ${esc(focusNode.name)} →</button>`
-              : `<button type="button" class="oi-btn-ghost" style="flex:1;opacity:0.75;" disabled>${focusNode.hwBlocked ? '需管理员配发个人 R1' : '需管理员开启该团队工具'}</button>`}
-        </div>
-      `;
-    } else if (isFocusGmailNudge) {
-      inspectorBody = `
-        <div class="oi-head">
-          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-            ${renderToolMark('gmail')}
-            <div style="min-width:0;">
-              <strong style="display:block;font-size:13.5px;color:#FFFFFF;">${state.lang === 'zh' ? 'Gmail & 日历' : 'Gmail & Cal'}</strong>
-              <small style="font-size:11px;color:#FCD34D;">● 待连接 · 有 1 条口头承诺</small>
+      </div>
+    `;
+
+    // Build App-flavored miniature destination preview card so every App is visually distinct & immediately understandable
+    let statusColor = '#86EFAC';
+    let statusSub = '';
+    let previewCardHTML = '';
+    let footerBtnsHTML = '';
+
+    if (isFocusGmailNudge) {
+      statusColor = '#FCD34D';
+      statusSub = '● 待连接 · 捕捉到 1 封草稿';
+      previewCardHTML = `
+        <div class="oi-v32-preview is-pending">
+          <div class="oi-pv-bar">
+            <span class="oi-pv-target"><i></i><span>Drafts · sarah@acme-design.io</span></span>
+            <span class="oi-pv-time">11:15</span>
+          </div>
+          <div class="oi-pv-body">
+            <div class="oi-pv-title">发 10 台 R1 早鸟报价，并约下周二 15:00 对齐</div>
+            <div class="oi-pv-text">按今天 11:15 桌边原话拟好报价邮件与日历预占，等你确认后亲自点发送。</div>
+            <div class="oi-pv-chips">
+              <span class="oi-pv-chip is-amber">仅存草稿箱 · 绝不代发</span>
             </div>
           </div>
-          ${oiModeToggleHTML}
         </div>
-        <div class="oi-glance-wrap">
-          <div class="oi-glance-dest">
-            <span>准备写入</span>
-            <strong>Gmail 草稿箱 · 日历预占</strong>
-          </div>
-          <div class="oi-glance-summary">
-            <div class="oi-glance-headline">今晚给 Acme 的 Sarah 发早鸟报价，并约下周二 15:00 对齐</div>
-            <div class="oi-glance-sub">刚在今天 11:15 的桌边对话里听到你的口头承诺。只写进草稿箱，绝不代发。</div>
-          </div>
-          <div class="oi-glance-meta is-amber">
-            <span>今天 11:15 · 45 秒对话</span>
-            <b>等待连接 Gmail</b>
-          </div>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;margin-top:auto;">
-          <button type="button" class="oi-btn-glow oi-btn-amber" style="flex:1;" id="btn-hub-fire-gmail">${state.lang === 'zh' ? '连接并生成草稿' : 'Connect & Draft'}</button>
-          <button type="button" class="oi-btn-ghost" data-hub-open-timeline="${focusAsset.id}">${state.lang === 'zh' ? '查看详情 →' : 'Details →'}</button>
-        </div>
+      `;
+      footerBtnsHTML = `
+        <button type="button" class="oi-btn-glow oi-btn-amber" style="flex:1;" id="btn-hub-fire-gmail">连接并生成草稿</button>
+        <button type="button" class="oi-btn-ghost" data-hub-open-timeline="${focusAsset.id}">查看回顾 →</button>
       `;
     } else if (!isFocusConnected) {
-      const canAuthHere = canManageAppAuth(focusNode.id);
-      const statusReason = focusNode.hwBlocked
-        ? '需配发个人 R1 后开启'
+      statusColor = '#FCD34D';
+      statusSub = focusNode.hwBlocked
+        ? '● 需配发个人 R1'
         : focusNode.isTeam && !isAdmin()
-          ? '管理员已暂停此团队工具'
-          : '未连接 · 暂不同步';
-      const summaryHeadline = focusNode.hwBlocked
-        ? '仅声纹参与暂无法直接写入本机备忘录'
+          ? '● 管理员已暂停'
+          : '● 未连接 · 暂不同步';
+      const pvBarLabel = focusNode.hwBlocked
+        ? 'Mac 本机备忘录与提醒'
+        : (fConn?.target || focusNode.name);
+      const pvTitle = focusNode.hwBlocked
+        ? '仅声纹参与暂无法直接写入本机'
         : focusNode.isTeam && !isAdmin()
-          ? '管理员已暂停团队同步'
+          ? '团队共享同步已由管理员暂停'
           : `连上 ${focusNode.name} 后，讨论完自动整理进去`;
-      const summarySub = focusNode.hwBlocked
+      const pvDesc = focusNode.hwBlocked
         ? '管理员在「团队 R1 设备」为你配发个人 R1 后，即可 0ms 本机私密写入 Apple Notes 与提醒事项。'
         : focusNode.isTeam && !isAdmin()
-          ? '该工具由团队管理员 Maya 统一开关，重新开启后会自动恢复同步。'
-          : `包含 ${focusRoutes.map((r) => r.feature?.split('·')[0]?.trim() || pick(r.name)).join('、')} 等 ${focusRoutes.length} 项自动同步，可随时单独开关。`;
-      inspectorBody = `
-        <div class="oi-head">
-          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-            ${renderToolMark(focusNode.id)}
-            <div style="min-width:0;">
-              <strong style="display:block;font-size:13.5px;color:#FFFFFF;">${esc(focusNode.name)}</strong>
-              <small style="font-size:11px;color:#FCD34D;">● ${esc(statusReason)}</small>
-            </div>
+          ? '由团队管理员 Maya 统一开关；重新开启后下方同步项会自动恢复。'
+          : (fConn?.trustBrief || '最小权限授权，随时可单独开关或断开。');
+      previewCardHTML = `
+        <div class="oi-v32-preview is-pending">
+          <div class="oi-pv-bar">
+            <span class="oi-pv-target"><i></i><span>${esc(pvBarLabel)}</span></span>
+            <span class="oi-pv-time">${focusNode.isTeam ? '团队共享' : '个人工具'}</span>
           </div>
-          ${oiModeToggleHTML}
-        </div>
-        <div class="oi-glance-wrap">
-          <div class="oi-glance-summary">
-            <div class="oi-glance-headline">${esc(summaryHeadline)}</div>
-            <div class="oi-glance-sub">${esc(summarySub)}</div>
+          <div class="oi-pv-body">
+            <div class="oi-pv-title">${esc(pvTitle)}</div>
+            <div class="oi-pv-text">${esc(pvDesc)}</div>
           </div>
-          <div class="oi-glance-meta is-amber">
-            <span>${focusNode.isTeam ? '团队共享工具' : '个人独立工具'}</span>
-            <b>${focusNode.hwBlocked ? '需个人 R1' : '暂未同步'}</b>
-          </div>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;margin-top:auto;">
-          ${canAuthHere
-            ? `<button type="button" class="oi-btn-glow oi-btn-amber" style="flex:1;" id="btn-hub-connect-focus" data-connect-app="${focusNode.id}">${focusNode.isTeam ? `开启团队 ${focusNode.name}` : `连接 ${focusNode.name}`}</button>
-               <button type="button" class="oi-btn-ghost" data-live-demo="${focusNode.id}:">看演示</button>`
-            : `<button type="button" class="oi-btn-glow" style="flex:1;" data-live-demo="${focusNode.id}:">看效果演示</button>
-               <button type="button" class="oi-btn-ghost" data-go-apps="manual" data-cw-app="${focusNode.id}">去 App 页</button>`}
         </div>
       `;
+      footerBtnsHTML = canAuthHere
+        ? `<button type="button" class="oi-btn-glow oi-btn-amber" style="flex:1;" id="btn-hub-connect-focus" data-connect-app="${focusNode.id}">${focusNode.isTeam ? `开启团队 ${focusNode.name}` : `立即连接 ${focusNode.name}`}</button>
+           <button type="button" class="oi-btn-ghost" data-go-apps="manual" data-cw-app="${focusNode.id}">去 App 页</button>`
+        : `<button type="button" class="oi-btn-glow" style="flex:1;" data-live-demo="${focusNode.id}:">看效果演示</button>
+           <button type="button" class="oi-btn-ghost" data-go-apps="manual" data-cw-app="${focusNode.id}">去 App 页</button>`;
     } else if (activeRouteCount === 0) {
-      inspectorBody = `
-        <div class="oi-head">
-          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-            ${renderToolMark(focusNode.id)}
-            <div style="min-width:0;">
-              <strong style="display:block;font-size:13.5px;color:#FFFFFF;">${esc(focusNode.name)}</strong>
-              <small style="font-size:11px;color:#FCD34D;">● 已连接 · 已暂停同步</small>
-            </div>
+      statusColor = '#FCD34D';
+      statusSub = '● 已连接 · 同步已暂停';
+      previewCardHTML = `
+        <div class="oi-v32-preview is-pending">
+          <div class="oi-pv-bar">
+            <span class="oi-pv-target"><i></i><span>${esc(fConn?.target || focusNode.name)}</span></span>
+            <span class="oi-pv-time">已暂停</span>
           </div>
-          ${oiModeToggleHTML}
-        </div>
-        <div class="oi-glance-wrap">
-          <div class="oi-glance-summary">
-            <div class="oi-glance-headline">${esc(focusNode.name)} 的同步开关已全部关闭</div>
-            <div class="oi-glance-sub">当前不会自动往这里写入新内容，随时可以切到上方「开关」重新打开。</div>
+          <div class="oi-pv-body">
+            <div class="oi-pv-title">${esc(focusNode.name)} 已暂停自动写入</div>
+            <div class="oi-pv-text">打开下方任意同步开关，下次聊到对应主题就会自动整理进去。</div>
           </div>
-        </div>
-        <div style="display:flex;gap:8px;margin-top:auto;">
-          <button type="button" class="oi-btn-glow" style="flex:1;" data-oi-mode="routes">去打开同步开关 →</button>
         </div>
       `;
-    } else if (focusDelivery) {
+      footerBtnsHTML = `
+        <button type="button" class="oi-btn-ghost" style="flex:1;" data-go-apps="manual" data-cw-app="${focusNode.id}">在 App 页管理设置 →</button>
+      `;
+    } else if (focusDelivery && focusAsset) {
+      statusColor = '#86EFAC';
+      statusSub = `● ${pick(focusDelivery.badge)}`;
       const firstLine = pick(focusDelivery.bodyLines[0] || { zh: '', en: '' }).replace(/^☐\s*/, '');
-      inspectorBody = `
-        <div class="oi-head">
-          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-            ${renderToolMark(focusNode.id)}
-            <div style="min-width:0;">
-              <strong style="display:block;font-size:13.5px;color:#FFFFFF;">${esc(focusDelivery.appName)}</strong>
-              <small style="display:block;font-size:11px;color:#86EFAC;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">● ${esc(pick(focusDelivery.badge))}</small>
-            </div>
+      let chipsHTML = '';
+      if (focusNode.id === 'notion') {
+        chipsHTML = `<span class="oi-pv-chip is-accent">12/3 → 12/10</span><span class="oi-pv-chip is-green">原排期已更新</span>`;
+      } else if (focusNode.id === 'claude') {
+        chipsHTML = `<span class="oi-pv-chip is-accent">可直接接着聊</span><span class="oi-pv-chip is-green">已合并 2 段</span>`;
+      } else if (focusNode.id === 'hubspot') {
+        chipsHTML = `<span class="oi-pv-chip is-accent">Acme · $1,960</span><span class="oi-pv-chip is-green">金额只读锁定</span>`;
+      } else if (focusNode.id === 'slack') {
+        chipsHTML = `<span class="oi-pv-chip is-green">远程同事已同步</span><span class="oi-pv-chip">不 @channel</span>`;
+      } else if (focusNode.id === 'apple') {
+        chipsHTML = `<span class="oi-pv-chip is-accent">0ms 本机写入</span><span class="oi-pv-chip">仅本人可见</span>`;
+      } else if (focusNode.id === 'cursor') {
+        chipsHTML = `<span class="oi-pv-chip is-accent">R1-108 → Done</span><span class="oi-pv-chip is-green">本机 MCP</span>`;
+      } else {
+        chipsHTML = `<span class="oi-pv-chip is-green">已自动同步</span>`;
+      }
+      previewCardHTML = `
+        <div class="oi-v32-preview">
+          <div class="oi-pv-bar">
+            <span class="oi-pv-target"><i></i><span>${esc(focusDelivery.destTitle)}</span></span>
+            <span class="oi-pv-time">${esc(pick(focusAsset.when))}</span>
           </div>
-          ${oiModeToggleHTML}
+          <div class="oi-pv-body">
+            <div class="oi-pv-title">${esc(pick(focusAsset.shortTitle))}</div>
+            <div class="oi-pv-text">${esc(firstLine)}</div>
+            <div class="oi-pv-chips">${chipsHTML}</div>
+          </div>
         </div>
-        <div class="oi-glance-wrap">
-          <div class="oi-glance-dest">
-            <span>同步到</span>
-            <strong>${esc(focusDelivery.destTitle)}</strong>
-          </div>
-          <div class="oi-glance-summary">
-            <div class="oi-glance-headline">${esc(pick(focusAsset.shortTitle))}</div>
-            <div class="oi-glance-sub">${esc(firstLine)}</div>
-          </div>
-          <div class="oi-glance-meta">
-            <span>${esc(pick(focusAsset.dateFull))}</span>
-            <b>${focusNode.mode === 'private' ? '仅本机私密' : '已自动同步'}</b>
-          </div>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;margin-top:auto;">
-          <button type="button" class="oi-btn-glow" style="flex:1;" data-hub-ext="${esc(focusDelivery.appName)}" data-hub-dest="${esc(focusDelivery.destTitle)}">${esc(pick(focusDelivery.ctaLabel))}</button>
-          <button type="button" class="oi-btn-ghost" data-hub-open-timeline="${focusAsset.id}">${state.lang === 'zh' ? '查看详情 →' : 'Details →'}</button>
-        </div>
+      `;
+      footerBtnsHTML = `
+        <button type="button" class="oi-btn-glow" style="flex:1;" data-hub-ext="${esc(focusDelivery.appName)}" data-hub-dest="${esc(focusDelivery.destTitle)}">${esc(pick(focusDelivery.ctaLabel))}</button>
+        <button type="button" class="oi-btn-ghost" data-hub-open-timeline="${focusAsset.id}">查看回顾 →</button>
       `;
     } else {
-      const fConn = connectorById(focusNode.id);
-      inspectorBody = `
-        <div class="oi-head">
-          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-            ${renderToolMark(focusNode.id)}
-            <div style="min-width:0;">
-              <strong style="display:block;font-size:13.5px;color:#FFFFFF;">${esc(focusNode.name)}</strong>
-              <small style="display:block;font-size:11px;color:#86EFAC;">● 已就绪 · 等待新讨论</small>
-            </div>
+      statusColor = '#86EFAC';
+      statusSub = '● 已连接 · 等待新讨论';
+      previewCardHTML = `
+        <div class="oi-v32-preview">
+          <div class="oi-pv-bar">
+            <span class="oi-pv-target"><i></i><span>${esc(fConn?.target || focusNode.name)}</span></span>
+            <span class="oi-pv-time">待命中</span>
           </div>
-          ${oiModeToggleHTML}
-        </div>
-        <div class="oi-glance-wrap">
-          <div class="oi-glance-dest">
-            <span>同步到</span>
-            <strong>${esc(fConn?.target || focusNode.name)}</strong>
+          <div class="oi-pv-body">
+            <div class="oi-pv-title">今天暂无新的同步内容</div>
+            <div class="oi-pv-text">已开启下方 ${activeRouteCount} 项自动同步，下次聊到对应主题时会自动整理写入。</div>
           </div>
-          <div class="oi-glance-summary">
-            <div class="oi-glance-headline">今天暂无新的同步内容</div>
-            <div class="oi-glance-sub">已开启 ${activeRouteCount} 项自动同步，下次聊到相关话题会自动整理进去。</div>
-          </div>
-        </div>
-        <div style="display:flex;gap:8px;margin-top:auto;">
-          <button type="button" class="oi-btn-glow" style="flex:1;" data-live-demo="${focusNode.id}:">看效果演示</button>
-          <button type="button" class="oi-btn-ghost" data-oi-mode="routes">查看开关 →</button>
         </div>
       `;
+      footerBtnsHTML = `
+        <button type="button" class="oi-btn-glow" style="flex:1;" data-live-demo="${focusNode.id}:">看效果演示</button>
+        <button type="button" class="oi-btn-ghost" data-go-apps="manual" data-cw-app="${focusNode.id}">去 App 页</button>
+      `;
     }
+
+    const inspectorBody = `
+      <div class="oi-head">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          ${renderToolMark(focusNode.id)}
+          <div style="min-width:0;">
+            <strong style="display:block;font-size:13.5px;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(focusDelivery && isFocusConnected && activeRouteCount > 0 ? focusDelivery.appName : focusNode.name)}</strong>
+            <small style="display:block;font-size:11px;color:${statusColor};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(statusSub)}</small>
+          </div>
+        </div>
+        ${liveDemoBtnHTML}
+      </div>
+      ${previewCardHTML}
+      ${inlineSwitchesHTML}
+      <div class="oi-v32-foot">${footerBtnsHTML}</div>
+    `;
 
     const draft = state.compiledRuleDraft;
     const assistOpen = Boolean(state.assistExpanded || draft);
@@ -1639,7 +1612,7 @@
               </div>
             </div>
 
-            <aside class="orbital-inspector">${inspectorBody}</aside>
+            <aside class="orbital-inspector is-app-${esc(focusNode.id)}">${inspectorBody}</aside>
           </section>
 
           ${assistBlockHTML}
