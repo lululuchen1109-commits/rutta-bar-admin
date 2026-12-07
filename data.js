@@ -178,25 +178,13 @@ window.createInitialRuttaState = function () {
           enabled: true,
           mcpUri: 'mcp://localhost:41730/rutta-r1/stream',
           scope: 'mine',
+          includeSummary: true,
+          includeDecisions: true,
           includeLocalAudioPath: false,
-          events: ['voice.segment.captured', 'voice.topic.stitched', 'voice.decision.updated', 'voice.commitment.detected'],
-          expandedEndpointId: null,
-          logsExpanded: false,
-          lastTestNotice: null,
-          mcpClients: [
-            { id: 'mcp-claude', appId: 'claude', name: 'Claude Desktop', desc: '本机 stdio · 按需读取讨论上下文', enabled: true },
-            { id: 'mcp-cursor', appId: 'cursor', name: 'Cursor', desc: '本机 SSE · 写代码时直接引用口头结论', enabled: true }
-          ],
-          endpoints: [
-            { id: 'wh-leo-n8n', name: 'n8n · 讨论上下文归档', provider: 'n8n', url: 'https://n8n.northstar.co/webhook/rutta-leo', secret: 'whsec_rutta_3c7e1a9d4f20b8e6', enabled: true, lastDelivered: '15:08' },
-            { id: 'wh-leo-zapier', name: 'Zapier · 客户跟进流', provider: 'Zapier', url: 'https://hooks.zapier.com/hooks/catch/189402/leo/', secret: 'whsec_rutta_9f2a8c4e7b1d30a5', enabled: true, lastDelivered: '14:32' }
-          ],
-          deliveryLogs: [
-            { id: 'dl-leo-1', time: '15:08', channelId: 'wh-leo-n8n', channelName: 'n8n · 讨论上下文归档', status: 'ok', summary: '已推送「Acme Corp 客户复盘」摘要（未含音频）' },
-            { id: 'dl-leo-2', time: '14:35', channelId: 'mcp-claude', channelName: 'Claude Desktop', status: 'ok', summary: '本机召回「与 Maya 对齐 R1 后台轻量化」' },
-            { id: 'dl-leo-3', time: '14:32', channelId: 'wh-leo-zapier', channelName: 'Zapier · 客户跟进流', status: 'ok', summary: '已推送合并后讨论结论与跟进待办' },
-            { id: 'dl-leo-4', time: '09:42', channelId: 'wh-leo-n8n', channelName: 'n8n · 讨论上下文归档', status: 'blocked', summary: '个人独白（仅自己可见）已本机拦截，0 外发' }
-          ]
+          previewMode: 'card',
+          webhookOpen: false,
+          customWebhookUrl: '',
+          lastTestOk: false
         }
       },
       maya: {
@@ -216,24 +204,13 @@ window.createInitialRuttaState = function () {
           enabled: true,
           mcpUri: 'mcp://localhost:41730/rutta-r1/stream',
           scope: 'team',
+          includeSummary: true,
+          includeDecisions: true,
           includeLocalAudioPath: false,
-          events: ['voice.topic.stitched', 'voice.decision.updated', 'voice.commitment.detected'],
-          expandedEndpointId: null,
-          logsExpanded: false,
-          lastTestNotice: null,
-          mcpClients: [
-            { id: 'mcp-claude', appId: 'claude', name: 'Claude Desktop', desc: '本机 stdio · 按需汇总团队进展', enabled: true },
-            { id: 'mcp-cursor', appId: 'cursor', name: 'Cursor', desc: '本机 SSE · 暂未启用', enabled: false }
-          ],
-          endpoints: [
-            { id: 'wh-maya-zapier', name: 'Zapier · 试点线索同步', provider: 'Zapier', url: 'https://hooks.zapier.com/hooks/catch/189402/ops/', secret: 'whsec_rutta_5d2b8f4e1a9c6304', enabled: true, lastDelivered: '15:08' },
-            { id: 'wh-maya-make', name: 'Make · 团队排期归档', provider: 'Make', url: 'https://hook.us2.make.com/rutta-northstar-ops', secret: 'whsec_rutta_7a1c5e9b2d4f8012', enabled: true, lastDelivered: '14:32' }
-          ],
-          deliveryLogs: [
-            { id: 'dl-maya-1', time: '15:08', channelId: 'wh-maya-zapier', channelName: 'Zapier · 试点线索同步', status: 'ok', summary: '已推送「Acme Corp 早鸟试点方案」更新' },
-            { id: 'dl-maya-2', time: '14:32', channelId: 'wh-maya-make', channelName: 'Make · 团队排期归档', status: 'ok', summary: '已推送 R1 后台轻量化定调结论' },
-            { id: 'dl-maya-3', time: '08:56', channelId: 'wh-maya-make', channelName: 'Make · 团队排期归档', status: 'blocked', summary: '创始人早间独白（投资人月报）已本机拦截，0 外发' }
-          ]
+          previewMode: 'card',
+          webhookOpen: false,
+          customWebhookUrl: '',
+          lastTestOk: false
         }
       },
       chloe: {
@@ -253,20 +230,13 @@ window.createInitialRuttaState = function () {
           enabled: true,
           mcpUri: 'mcp://localhost:41730/rutta-r1/stream',
           scope: 'team',
+          includeSummary: true,
+          includeDecisions: true,
           includeLocalAudioPath: false,
-          events: ['voice.decision.updated'],
-          expandedEndpointId: null,
-          logsExpanded: false,
-          lastTestNotice: null,
-          mcpClients: [
-            { id: 'mcp-claude', appId: 'claude', name: 'Claude Desktop', desc: '本机 stdio · 读取你参与的团队讨论', enabled: true }
-          ],
-          endpoints: [
-            { id: 'wh-chloe-zapier', name: 'Zapier · 发布排期提醒', provider: 'Zapier', url: 'https://hooks.zapier.com/hooks/catch/189402/growth/', secret: 'whsec_rutta_2b9e4c6a8f10d375', enabled: true, lastDelivered: '昨天 16:42' }
-          ],
-          deliveryLogs: [
-            { id: 'dl-chloe-1', time: '昨天 16:42', channelId: 'wh-chloe-zapier', channelName: 'Zapier · 发布排期提醒', status: 'ok', summary: '已推送「Q4 上线顺延至 12/10」排期变动' }
-          ]
+          previewMode: 'card',
+          webhookOpen: false,
+          customWebhookUrl: '',
+          lastTestOk: false
         }
       }
     },
@@ -303,14 +273,13 @@ window.createInitialRuttaState = function () {
       enabled: true,
       mcpUri: 'mcp://localhost:41730/rutta-r1/stream',
       scope: 'mine',
+      includeSummary: true,
+      includeDecisions: true,
       includeLocalAudioPath: false,
-      events: ['voice.segment.captured', 'voice.topic.stitched', 'voice.decision.updated', 'voice.commitment.detected'],
-      expandedEndpointId: null,
-      logsExpanded: false,
-      lastTestNotice: null,
-      mcpClients: [],
-      endpoints: [],
-      deliveryLogs: []
+      previewMode: 'card',
+      webhookOpen: false,
+      customWebhookUrl: '',
+      lastTestOk: false
     },
 
     showMenubar: true,
