@@ -4850,11 +4850,11 @@
     const bodyEl = $('#pp-body');
     const actEl = $('#pp-actions');
     const unconnectedIds = getConnectablePendingApps();
-    const hostName = state.promptHost === 'openclaw' ? 'OpenClaw' : state.promptHost === 'cursor' ? 'Cursor' : 'Claude';
+    const hostName = state.promptHost === 'openclaw' ? 'OpenClaw' : state.promptHost === 'codex' ? 'Codex' : 'Claude';
     const pendingNames = unconnectedIds.map((id) => (id === 'gmail' ? 'Gmail Drafts & Calendar' : connectorById(id).name));
     const pendingClause = pendingNames.length
       ? `\n\n请同时帮我授权并开启以下尚未连接的工具：\n${pendingNames.map((n, idx) => `${idx + 1}. ${n}`).join('\n')}`
-      : '\n\n如果我想接入 Zapier、n8n、Make 或自定义 API，也请直接帮我完成配置。';
+      : '\n\n如果我想接入自定义工具或本机工作流，也请直接帮我完成配置。';
     const promptText = `请帮我自动接入本机 Rutta Bar R1（一次性配对码：rutta_pair_9f2a8c，5 分钟内有效；仅同步文字摘要，原始录音保留在本地 Mac）。${state.promptIncludeRoutes ? pendingClause : ''}`;
 
     bodyEl.innerHTML = `
@@ -4863,7 +4863,7 @@
         <div class="apple-seg">
           <button type="button" class="apple-seg-btn ${state.promptHost === 'claude' ? 'is-active' : ''}" data-pp-host="claude">Claude</button>
           <button type="button" class="apple-seg-btn ${state.promptHost === 'openclaw' ? 'is-active' : ''}" data-pp-host="openclaw">OpenClaw</button>
-          <button type="button" class="apple-seg-btn ${state.promptHost === 'cursor' ? 'is-active' : ''}" data-pp-host="cursor">Cursor</button>
+          <button type="button" class="apple-seg-btn ${state.promptHost === 'codex' ? 'is-active' : ''}" data-pp-host="codex">Codex</button>
         </div>
       </div>
 
@@ -4877,7 +4877,7 @@
 
       <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--label-2);cursor:pointer;">
         <input type="checkbox" id="chk-pp-routes" ${state.promptIncludeRoutes ? 'checked' : ''}>
-        <span>${pendingNames.length ? `顺便自动连接当前未连的 ${pendingNames.length} 个工具（${esc(pendingNames.join('、'))}）` : '支持顺便接入 Zapier、n8n、Make 等自定义工具'}</span>
+        <span>${pendingNames.length ? `顺便自动连接当前未连的 ${pendingNames.length} 个工具（${esc(pendingNames.join('、'))}）` : '支持顺便接入自定义工具或本机工作流'}</span>
       </label>
 
       <div class="cw-radar-bar ${state.promptHandshakeState === 'paired' ? 'is-paired' : ''}" id="pp-radar-bar">
@@ -4909,7 +4909,7 @@
       renderPromptPairModal();
       setTimeout(() => {
         state.promptHandshakeState = 'paired';
-        const hostId = state.promptHost === 'cursor' && getUserAppPool().includes('cursor') ? 'cursor' : 'claude';
+        const hostId = 'claude';
         const toConnect = state.promptIncludeRoutes ? [...new Set([hostId, ...getConnectablePendingApps()])] : [hostId];
         const newlyConnected = toConnect.filter((id) => !connectorById(id)?.connected);
         toConnect.forEach((id) => setAppConnected(id, true, { silentBanner: true }));

@@ -38,7 +38,7 @@ window.RUTTA_I18N = {
     finishNone: '仅声纹参与',
     finishSilver: '银色',
     finishSky: '天蓝',
-    finishStarlight: '星光',
+    finishStarlight: '星光色',
     finishMidnight: '午夜色',
 
     modeInvite: '发送本地声纹邀请',
@@ -140,7 +140,7 @@ window.createInitialRuttaState = function () {
   return {
     lang: 'zh',
     // Accounts:
-    // 'leo'   -> Member (Product & Systems, Midnight R1)
+    // 'leo'   -> Member (Product & Systems, Starlight R1)
     // 'maya'  -> Founder / Project Lead + Workspace Admin (Silver R1)
     // 'chloe' -> Growth & Content (Voiceprint-only seat, no personal R1)
     currentAccountId: 'leo',
@@ -263,7 +263,7 @@ window.createInitialRuttaState = function () {
     agentAllowRpa: false,
     agentRunState: 'idle', // 'idle' | 'running' | 'done'
     agentStepLog: [],
-    promptHost: 'claude', // 'claude' | 'openclaw' | 'cursor'
+    promptHost: 'claude', // 'claude' | 'openclaw' | 'codex'
     promptIncludeRoutes: true,
     promptHandshakeState: 'waiting', // 'waiting' | 'handshaking' | 'paired'
     manualExpandedApp: 'gmail',
@@ -444,7 +444,7 @@ window.createInitialRuttaState = function () {
         name: { zh: 'Leo 的 MacBook Air', en: 'Leo’s MacBook Air' },
         kind: 'personal',
         ownerId: 'leo',
-        finish: 'midnight',
+        finish: 'starlight',
         firmware: 'v1.4.2',
         state: 'online',
         lidStandby: true,
@@ -472,7 +472,7 @@ window.createInitialRuttaState = function () {
         name: { zh: '会议室 B · 公共 MacBook', en: 'Room B · Shared MacBook' },
         kind: 'shared',
         ownerId: null,
-        finish: 'starlight',
+        finish: 'midnight',
         firmware: 'v1.4.2',
         state: 'online',
         lidStandby: true,
