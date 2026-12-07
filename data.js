@@ -179,24 +179,23 @@ window.createInitialRuttaState = function () {
           mcpUri: 'mcp://localhost:41730/rutta-r1/stream',
           scope: 'mine',
           includeLocalAudioPath: false,
-          activeSubTab: 'channels',
-          selectedChannelId: 'wh-feishu',
-          selectedLogId: 'dl-leo-1',
-          logFilter: 'all',
+          events: ['voice.segment.captured', 'voice.topic.stitched', 'voice.decision.updated', 'voice.commitment.detected'],
+          expandedEndpointId: null,
+          logsExpanded: false,
+          lastTestNotice: null,
           mcpClients: [
-            { id: 'mcp-claude', appId: 'claude', name: 'Claude Desktop', transport: 'Local MCP · stdio', status: 'connected', latencyMs: 12, callsToday: 6, lastCall: '14:35 · 检索「R1 后台定位」', configPath: '~/Library/Application Support/Claude/claude_desktop_config.json', enabled: true },
-            { id: 'mcp-cursor', appId: 'cursor', name: 'Cursor IDE', transport: 'Local MCP · SSE', status: 'connected', latencyMs: 14, callsToday: 4, lastCall: '11:40 · 检索「弱网重传参数」', configPath: '~/.cursor/mcp.json', enabled: true }
+            { id: 'mcp-claude', appId: 'claude', name: 'Claude Desktop', desc: '本机 stdio · 按需读取讨论上下文', enabled: true },
+            { id: 'mcp-cursor', appId: 'cursor', name: 'Cursor', desc: '本机 SSE · 写代码时直接引用口头结论', enabled: true }
           ],
           endpoints: [
-            { id: 'wh-feishu', name: '飞书研发群 · 决策播报', provider: '飞书', url: 'https://open.feishu.cn/open-apis/bot/v2/hook/9f2a8c4e', secret: 'whsec_rutta_9f2a8c4e7b1d30a5', enabled: true, status: 200, latencyMs: 54, successRate: '99.8%', lastDelivered: '14:32', events: ['voice.decision.updated', 'voice.topic.stitched'] },
-            { id: 'wh-n8n', name: 'n8n 自动化 · 讨论上下文归档', provider: 'n8n', url: 'https://n8n.northstar.co/webhook/rutta-r1-leo', secret: 'whsec_rutta_3c7e1a9d4f20b8e6', enabled: true, status: 200, latencyMs: 38, successRate: '100%', lastDelivered: '15:08', events: ['voice.segment.captured', 'voice.topic.stitched', 'voice.commitment.detected'] }
+            { id: 'wh-leo-n8n', name: 'n8n · 讨论上下文归档', provider: 'n8n', url: 'https://n8n.northstar.co/webhook/rutta-leo', secret: 'whsec_rutta_3c7e1a9d4f20b8e6', enabled: true, lastDelivered: '15:08' },
+            { id: 'wh-leo-zapier', name: 'Zapier · 客户跟进流', provider: 'Zapier', url: 'https://hooks.zapier.com/hooks/catch/189402/leo/', secret: 'whsec_rutta_9f2a8c4e7b1d30a5', enabled: true, lastDelivered: '14:32' }
           ],
           deliveryLogs: [
-            { id: 'dl-leo-1', time: '15:08:14', channelId: 'wh-n8n', channelName: 'n8n 自动化 · 讨论上下文归档', channelType: 'webhook', event: 'decision.updated', status: 'ok', httpCode: 200, latencyMs: 38, summary: 'Acme Corp 真实卡点：CTO 要求音频 100% 留本机', payload: { event: 'decision.updated', delivery_id: 'evt_01jf9a8c', account: 'Leo Park', scope: 'team', raw_audio_cloud_upload: false, local_audio_ref: null, topic: 'Acme Corp 客户复盘', summary: '真实卡点为音频留存合规，先切入 3 个月早鸟试点' } },
-            { id: 'dl-leo-2', time: '14:35:02', channelId: 'mcp-claude', channelName: 'Claude Desktop', channelType: 'mcp', event: 'context.recall', status: 'ok', httpCode: 200, latencyMs: 12, summary: '本机按需召回「与 Maya 对齐 R1 后台轻量化」', payload: { method: 'tools/call', tool: 'rutta_recall_context', query: '刚才和 Maya 聊的后台定位', matched_moments: ['10:15', '14:20'], latency_ms: 12, transport: 'localhost:41730' } },
-            { id: 'dl-leo-3', time: '14:32:09', channelId: 'wh-feishu', channelName: '飞书研发群 · 决策播报', channelType: 'webhook', event: 'topic.merged', status: 'ok', httpCode: 200, latencyMs: 54, summary: '合并 10:15 与 14:20 两段讨论，定调轻量化同步', payload: { event: 'topic.merged', delivery_id: 'evt_01jf98b1', merged_windows: ['10:15', '14:20'], participants: ['Maya Lin', 'Leo Park'], summary: 'R1 后台保持轻量，平时不用打开，聊完自动同步到常用 App' } },
-            { id: 'dl-leo-4', time: '11:16:21', channelId: 'wh-n8n', channelName: 'n8n 自动化 · 讨论上下文归档', channelType: 'webhook', event: 'commitment.detected', status: 'ok', httpCode: 200, latencyMs: 41, summary: '识别口头承诺：今晚发 Acme 10 台报价并约下周二', payload: { event: 'commitment.detected', delivery_id: 'evt_01jf84d2', owner: 'Leo Park', due: 'Tonight', recipients: ['sarah@acme-design.io'], summary: '发 10 台早鸟报价并约下周二 15:00 对齐' } },
-            { id: 'dl-leo-5', time: '09:42:55', channelId: 'wh-feishu', channelName: '飞书研发群 · 决策播报', channelType: 'webhook', event: 'privacy.guard', status: 'blocked', httpCode: 0, latencyMs: 0, summary: '个人独白（仅自己可见）已在本机拦截，0 外发', payload: { intercepted: true, reason: 'visibility=private (solo speaker)', outbound_sent: false, note: '单人随口备忘已隔离在本人 Mac，绝不推送至外部 Webhook' } }
+            { id: 'dl-leo-1', time: '15:08', channelId: 'wh-leo-n8n', channelName: 'n8n · 讨论上下文归档', status: 'ok', summary: '已推送「Acme Corp 客户复盘」摘要（未含音频）' },
+            { id: 'dl-leo-2', time: '14:35', channelId: 'mcp-claude', channelName: 'Claude Desktop', status: 'ok', summary: '本机召回「与 Maya 对齐 R1 后台轻量化」' },
+            { id: 'dl-leo-3', time: '14:32', channelId: 'wh-leo-zapier', channelName: 'Zapier · 客户跟进流', status: 'ok', summary: '已推送合并后讨论结论与跟进待办' },
+            { id: 'dl-leo-4', time: '09:42', channelId: 'wh-leo-n8n', channelName: 'n8n · 讨论上下文归档', status: 'blocked', summary: '个人独白（仅自己可见）已本机拦截，0 外发' }
           ]
         }
       },
@@ -218,22 +217,22 @@ window.createInitialRuttaState = function () {
           mcpUri: 'mcp://localhost:41730/rutta-r1/stream',
           scope: 'team',
           includeLocalAudioPath: false,
-          activeSubTab: 'channels',
-          selectedChannelId: 'wh-maya-ops',
-          selectedLogId: 'dl-maya-1',
-          logFilter: 'all',
+          events: ['voice.topic.stitched', 'voice.decision.updated', 'voice.commitment.detected'],
+          expandedEndpointId: null,
+          logsExpanded: false,
+          lastTestNotice: null,
           mcpClients: [
-            { id: 'mcp-claude', appId: 'claude', name: 'Claude Desktop', transport: 'Local MCP · stdio', status: 'connected', latencyMs: 11, callsToday: 5, lastCall: '15:12 · 汇总本周团队进展', configPath: '~/Library/Application Support/Claude/claude_desktop_config.json', enabled: true },
-            { id: 'mcp-cursor', appId: 'cursor', name: 'Cursor IDE', transport: 'Local MCP · SSE', status: 'standby', latencyMs: 0, callsToday: 0, lastCall: '暂未启用', configPath: '~/.cursor/mcp.json', enabled: false }
+            { id: 'mcp-claude', appId: 'claude', name: 'Claude Desktop', desc: '本机 stdio · 按需汇总团队进展', enabled: true },
+            { id: 'mcp-cursor', appId: 'cursor', name: 'Cursor', desc: '本机 SSE · 暂未启用', enabled: false }
           ],
           endpoints: [
-            { id: 'wh-maya-ops', name: '团队飞书运营群 · 排期变动同步', provider: '飞书', url: 'https://open.feishu.cn/open-apis/bot/v2/hook/team-ops', secret: 'whsec_rutta_7a1c5e9b2d4f8012', enabled: true, status: 200, latencyMs: 49, successRate: '100%', lastDelivered: '15:08', events: ['voice.decision.updated', 'voice.topic.stitched'] },
-            { id: 'wh-maya-zapier', name: 'Zapier · 客户试点线索同步', provider: 'Zapier', url: 'https://hooks.zapier.com/hooks/catch/189402/rutta/', secret: 'whsec_rutta_5d2b8f4e1a9c6304', enabled: true, status: 200, latencyMs: 62, successRate: '99.6%', lastDelivered: '15:08', events: ['voice.segment.captured', 'voice.commitment.detected'] }
+            { id: 'wh-maya-zapier', name: 'Zapier · 试点线索同步', provider: 'Zapier', url: 'https://hooks.zapier.com/hooks/catch/189402/ops/', secret: 'whsec_rutta_5d2b8f4e1a9c6304', enabled: true, lastDelivered: '15:08' },
+            { id: 'wh-maya-make', name: 'Make · 团队排期归档', provider: 'Make', url: 'https://hook.us2.make.com/rutta-northstar-ops', secret: 'whsec_rutta_7a1c5e9b2d4f8012', enabled: true, lastDelivered: '14:32' }
           ],
           deliveryLogs: [
-            { id: 'dl-maya-1', time: '15:08:16', channelId: 'wh-maya-zapier', channelName: 'Zapier · 客户试点线索同步', channelType: 'webhook', event: 'decision.updated', status: 'ok', httpCode: 200, latencyMs: 62, summary: 'Acme Corp 切入 3 个月早鸟试点方案', payload: { event: 'decision.updated', account: 'Maya Lin', scope: 'team', raw_audio_cloud_upload: false, deal: 'Acme Corp ($1,960)', next_step: '发本地安全白皮书 + 下周二演示' } },
-            { id: 'dl-maya-2', time: '14:32:10', channelId: 'wh-maya-ops', channelName: '团队飞书运营群 · 排期变动同步', channelType: 'webhook', event: 'topic.merged', status: 'ok', httpCode: 200, latencyMs: 49, summary: 'R1 后台定调：轻量化同步，平时不打扰', payload: { event: 'topic.merged', account: 'Maya Lin', scope: 'team', summary: 'R1 后台保持轻量，聊完自动整理到常用 App' } },
-            { id: 'dl-maya-3', time: '08:56:04', channelId: 'wh-maya-ops', channelName: '团队飞书运营群 · 排期变动同步', channelType: 'webhook', event: 'privacy.guard', status: 'blocked', httpCode: 0, latencyMs: 0, summary: '创始人早间备忘（投资人月报）已拦截，未外发', payload: { intercepted: true, reason: 'visibility=private (founder solo)', outbound_sent: false, note: '仅保留在 Maya 本机 Apple Notes，绝不外发到团队群' } }
+            { id: 'dl-maya-1', time: '15:08', channelId: 'wh-maya-zapier', channelName: 'Zapier · 试点线索同步', status: 'ok', summary: '已推送「Acme Corp 早鸟试点方案」更新' },
+            { id: 'dl-maya-2', time: '14:32', channelId: 'wh-maya-make', channelName: 'Make · 团队排期归档', status: 'ok', summary: '已推送 R1 后台轻量化定调结论' },
+            { id: 'dl-maya-3', time: '08:56', channelId: 'wh-maya-make', channelName: 'Make · 团队排期归档', status: 'blocked', summary: '创始人早间独白（投资人月报）已本机拦截，0 外发' }
           ]
         }
       },
@@ -255,18 +254,18 @@ window.createInitialRuttaState = function () {
           mcpUri: 'mcp://localhost:41730/rutta-r1/stream',
           scope: 'team',
           includeLocalAudioPath: false,
-          activeSubTab: 'channels',
-          selectedChannelId: 'wh-chloe-growth',
-          selectedLogId: 'dl-chloe-1',
-          logFilter: 'all',
+          events: ['voice.decision.updated'],
+          expandedEndpointId: null,
+          logsExpanded: false,
+          lastTestNotice: null,
           mcpClients: [
-            { id: 'mcp-claude', appId: 'claude', name: 'Claude Desktop', transport: 'Local MCP · stdio', status: 'connected', latencyMs: 13, callsToday: 2, lastCall: '昨天 16:45 · 检索「上线顺延口径」', configPath: '~/Library/Application Support/Claude/claude_desktop_config.json', enabled: true }
+            { id: 'mcp-claude', appId: 'claude', name: 'Claude Desktop', desc: '本机 stdio · 读取你参与的团队讨论', enabled: true }
           ],
           endpoints: [
-            { id: 'wh-chloe-growth', name: '飞书内容增长群 · 发布排期提醒', provider: '飞书', url: 'https://open.feishu.cn/open-apis/bot/v2/hook/growth', secret: 'whsec_rutta_2b9e4c6a8f10d375', enabled: true, status: 200, latencyMs: 51, successRate: '100%', lastDelivered: '昨天 16:42', events: ['voice.decision.updated'] }
+            { id: 'wh-chloe-zapier', name: 'Zapier · 发布排期提醒', provider: 'Zapier', url: 'https://hooks.zapier.com/hooks/catch/189402/growth/', secret: 'whsec_rutta_2b9e4c6a8f10d375', enabled: true, lastDelivered: '昨天 16:42' }
           ],
           deliveryLogs: [
-            { id: 'dl-chloe-1', time: '昨天 16:42:18', channelId: 'wh-chloe-growth', channelName: '飞书内容增长群 · 发布排期提醒', channelType: 'webhook', event: 'decision.updated', status: 'ok', httpCode: 200, latencyMs: 51, summary: 'Q4 上线顺延至 12 月 10 日，同步调整发布文案排期', payload: { event: 'decision.updated', account: 'Chloe Wu', scope: 'team', source: 'Shared Team R1 (Voice-Only)', launch_date: '2026-12-10', raw_audio_cloud_upload: false } }
+            { id: 'dl-chloe-1', time: '昨天 16:42', channelId: 'wh-chloe-zapier', channelName: 'Zapier · 发布排期提醒', status: 'ok', summary: '已推送「Q4 上线顺延至 12/10」排期变动' }
           ]
         }
       }
@@ -305,10 +304,10 @@ window.createInitialRuttaState = function () {
       mcpUri: 'mcp://localhost:41730/rutta-r1/stream',
       scope: 'mine',
       includeLocalAudioPath: false,
-      activeSubTab: 'channels',
-      selectedChannelId: 'wh-feishu',
-      selectedLogId: 'dl-leo-1',
-      logFilter: 'all',
+      events: ['voice.segment.captured', 'voice.topic.stitched', 'voice.decision.updated', 'voice.commitment.detected'],
+      expandedEndpointId: null,
+      logsExpanded: false,
+      lastTestNotice: null,
       mcpClients: [],
       endpoints: [],
       deliveryLogs: []
