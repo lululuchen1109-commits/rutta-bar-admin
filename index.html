@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rutta Bar R1 · 自动同步工作台</title>
   <link rel="icon" type="image/svg+xml" href="assets/monogram.svg">
-  <link rel="stylesheet" href="styles.css?v=38">
+  <link rel="stylesheet" href="styles.css?v=39">
 </head>
 <body class="has-menubar">
   <!-- Authentic macOS Top Menu Bar (Primary Lightweight 24h Ambient Entry) -->
@@ -30,7 +30,7 @@
         <svg width="15" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.25"><rect x="1.5" y="2.5" width="13" height="9" rx="2.2"/><rect x="3.2" y="4.2" width="8.6" height="5.6" rx="1" fill="currentColor" stroke="none"/><path d="M16 5.4v3.2" stroke-linecap="round"/></svg>
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2.2" y="3" width="11.6" height="4.2" rx="2.1"/><circle cx="11.5" cy="5.1" r="1.3" fill="currentColor" stroke="none"/><rect x="2.2" y="8.8" width="11.6" height="4.2" rx="2.1"/><circle cx="4.5" cy="10.9" r="1.3" fill="currentColor" stroke="none"/></svg>
       </span>
-      <span class="osm-clock" id="osm-clock">周四 15:10</span>
+      <span class="osm-clock" id="osm-clock" data-i18n="clockDefault">周四 15:10</span>
     </div>
 
     <!-- Menu Bar 24h Lightweight Remote Popover -->
@@ -64,7 +64,7 @@
           <div class="traffic-lights">
             <button type="button" class="tl tl-close" tabindex="-1" aria-label="Close"></button>
             <button type="button" class="tl tl-min" tabindex="-1" aria-label="Minimize"></button>
-            <button type="button" class="tl tl-max" id="tl-zoom" title="切换全屏窗口"></button>
+            <button type="button" class="tl tl-max" id="tl-zoom" data-i18n-title="zoomTitle" title="切换全屏窗口"></button>
           </div>
           <span class="sb-brand-pill">
             <span>Rutta</span>
@@ -109,12 +109,14 @@
               <button type="button" class="lang-link" data-lang="en">EN</button>
             </div>
             <span class="concept-mark" data-i18n="simBadge">bar.rutta.io</span>
-            <button type="button" class="shots-trigger" id="btn-replay-onboarding" title="体验新用户首次插上 R1 的 3 步引导">
-              <span>开箱</span>
-            </button>
-            <button type="button" class="shots-trigger" id="director-trigger" title="核心分镜 (D)">
-              <span data-i18n="directorBtn">分镜</span>
-            </button>
+            <div class="sb-util-actions">
+              <button type="button" class="shots-trigger" id="btn-replay-onboarding" data-i18n-title="onboardingBtnTitle" title="体验新用户首次插上 R1 的 3 步引导">
+                <span data-i18n="onboardingBtn">开箱</span>
+              </button>
+              <button type="button" class="shots-trigger" id="director-trigger" data-i18n-title="directorBtnTitle" title="核心分镜 (D)">
+                <span data-i18n="directorBtn">分镜</span>
+              </button>
+            </div>
           </div>
         </div>
       </aside>
@@ -137,7 +139,7 @@
               <span class="ob-step-pill" id="ob-step-pill">第 1 / 3 步</span>
             </div>
             <div class="ob-stepper" id="ob-stepper"></div>
-            <button type="button" class="btn btn-ghost btn-sm" id="ob-skip-btn">跳过，直接看运行示例 →</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="ob-skip-btn" data-i18n="obSkip">跳过，直接看运行示例 →</button>
           </div>
           <div class="ob-body" id="ob-body"></div>
           <div class="ob-footer" id="ob-footer"></div>
@@ -151,15 +153,15 @@
             <div style="display:flex;align-items:center;gap:11px;min-width:0;">
               <div id="pbp-app-icon"></div>
               <div style="min-width:0;">
-                <h2 id="pbp-title">真实界面实时演示</h2>
-                <p id="pbp-sub">还原真实工作现场语音触发后的目标 App 写入效果</p>
+                <h2 id="pbp-title" data-i18n="pbpTitleDefault">真实界面实时演示</h2>
+                <p id="pbp-sub" data-i18n="pbpSubDefault">还原真实工作现场语音触发后的目标 App 写入效果</p>
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
               <div id="pbp-route-tabs" class="ld-route-tabs"></div>
               <button type="button" class="btn btn-default btn-sm" id="pbp-replay">
                 <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2.8 8a5.2 5.2 0 101.4-3.6L2.5 6"/><path d="M2.5 2.8V6h3.2"/></svg>
-                <span>重播</span>
+                <span data-i18n="pbpReplay">重播</span>
               </button>
               <button type="button" class="btn-icon" id="pbp-close" aria-label="Close">
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
@@ -176,8 +178,8 @@
         <div class="sheet-dialog connect-wizard-dialog" style="width:680px;" role="dialog" aria-modal="true" aria-labelledby="pp-modal-title">
           <div class="sheet-top">
             <div>
-              <h2 id="pp-modal-title">让 AI 自动帮你接入</h2>
-              <p id="pp-modal-sub">复制这段话发给 Claude、OpenClaw 或 Codex，自动配对本机 R1 并帮你连好常用工具或自定义工具。</p>
+              <h2 id="pp-modal-title" data-i18n="ppTitle">让 AI 自动帮你接入</h2>
+              <p id="pp-modal-sub" data-i18n="ppSub">复制这段话发给 Claude、OpenClaw 或 Codex，自动配对本机 R1 并帮你连好常用工具或自定义工具。</p>
             </div>
             <button type="button" class="btn-icon" id="pp-close" aria-label="Close">
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
@@ -193,8 +195,8 @@
         <div class="sheet-dialog connect-wizard-dialog" style="width:600px;" role="dialog" aria-modal="true" aria-labelledby="cw-modal-title">
           <div class="sheet-top">
             <div>
-              <h2 id="cw-modal-title">订阅我的语音资产</h2>
-              <p id="cw-modal-sub">直接开放你自己的 R1 讨论文字与本地原声给任意工具订阅，原声绝不上云。</p>
+              <h2 id="cw-modal-title" data-i18n="cwTitle">订阅我的语音资产</h2>
+              <p id="cw-modal-sub" data-i18n="cwSub">直接开放你自己的 R1 讨论文字与本地原声给任意工具订阅，原声绝不上云。</p>
             </div>
             <button type="button" class="btn-icon" id="cw-close" aria-label="Close">
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
@@ -210,8 +212,8 @@
         <div class="sheet-dialog" role="dialog" aria-modal="true" aria-labelledby="stack-modal-title">
           <div class="sheet-top">
             <div>
-              <h2 id="stack-modal-title">选出你每天在用的工具（10 秒配好）</h2>
-              <p>插上 R1 后平时不用打开后台——勾选常用 App，系统自动开启对应的语音同步。</p>
+              <h2 id="stack-modal-title" data-i18n="stackTitle">选出你每天在用的工具（10 秒配好）</h2>
+              <p data-i18n="stackSub">插上 R1 后平时不用打开后台——勾选常用 App，系统自动开启对应的语音同步。</p>
             </div>
             <button type="button" class="btn-icon" id="stack-close" aria-label="Close">
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
@@ -219,8 +221,8 @@
           </div>
           <div class="sheet-content" id="stack-modal-body"></div>
           <div class="sheet-actions">
-            <button type="button" class="btn btn-default" id="stack-cancel">稍后再配</button>
-            <button type="button" class="btn btn-primary" id="stack-apply">开启同步并在后台静默运行</button>
+            <button type="button" class="btn btn-default" id="stack-cancel" data-i18n="stackCancel">稍后再配</button>
+            <button type="button" class="btn btn-primary" id="stack-apply" data-i18n="stackApply">开启同步并在后台静默运行</button>
           </div>
         </div>
       </div>
@@ -230,8 +232,8 @@
         <div class="sheet-dialog" role="dialog" aria-modal="true" aria-labelledby="enroll-modal-title">
           <div class="sheet-top">
             <div>
-              <h2 id="enroll-modal-title">添加团队成员</h2>
-              <p id="enroll-modal-sub">发送邀请让成员在自己 Mac 上绑定本地声纹，或在当前 Mac 当面校准。</p>
+              <h2 id="enroll-modal-title" data-i18n="enrollTitle">添加团队成员</h2>
+              <p id="enroll-modal-sub" data-i18n="enrollSub">发送邀请让成员在自己 Mac 上绑定本地声纹，或在当前 Mac 当面校准。</p>
             </div>
             <button type="button" class="btn-icon" id="enroll-close" aria-label="Close">
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
@@ -249,11 +251,11 @@
             <div class="form-2col">
               <label class="field">
                 <span data-i18n="fieldName">姓名</span>
-                <input type="text" id="enroll-name" placeholder="例如：林溪 / Hannah" autocomplete="off">
+                <input type="text" id="enroll-name" data-i18n-placeholder="fieldNamePh" placeholder="例如：林溪 / Hannah" autocomplete="off">
               </label>
               <label class="field">
                 <span data-i18n="fieldRole">岗位</span>
-                <input type="text" id="enroll-role" placeholder="例如：iOS 研发" autocomplete="off">
+                <input type="text" id="enroll-role" data-i18n-placeholder="fieldRolePh" placeholder="例如：iOS 研发" autocomplete="off">
               </label>
             </div>
             <label class="field">
@@ -280,7 +282,7 @@
                 <span data-i18n="vcPromptLabel">请本人自然朗读以下短语（约 3 秒）</span>
                 <span id="vc-status-text" data-i18n="vcIdle">待采样</span>
               </div>
-              <p class="sb-phrase" id="vc-quote">“我是新加入的同事，同意在工作讨论时识别我的声音，随时可以退出。”</p>
+              <p class="sb-phrase" id="vc-quote" data-i18n="vcPromptSample">“我是新加入的同事，同意在工作讨论时识别我的声音，随时可以退出。”</p>
               <div class="sb-waveform" id="vc-wave" aria-hidden="true"></div>
               <div class="sb-btns">
                 <button type="button" class="btn btn-default btn-sm" id="btn-mic-sample" data-i18n="vcRealMicBtn">调用麦克风</button>
@@ -291,7 +293,7 @@
 
           <div class="sheet-actions">
             <button type="button" class="btn btn-default" id="enroll-cancel" data-i18n="cancel">取消</button>
-            <button type="button" class="btn btn-primary" id="enroll-save">发送邀请</button>
+            <button type="button" class="btn btn-primary" id="enroll-save" data-i18n="enrollSubmitInvite">发送邀请</button>
           </div>
         </div>
       </div>
@@ -331,44 +333,44 @@
     </div>
     <div class="dp-items">
       <button type="button" class="dp-row" data-shot="shotHubArc">
-        <span class="dp-key">同步</span>
-        <div><strong>首屏 · 同步中心（7 大常用工具）</strong><small>真机 R1 为核，查看语音实时同步到各个常用 App</small></div>
+        <span class="dp-key" data-i18n="shotHubKey">同步</span>
+        <div><strong data-i18n="shotHubTitle">首屏 · 同步中心（7 大常用工具）</strong><small data-i18n="shotHubDesc">真机 R1 为核，查看语音实时同步到各个常用 App</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="shotConnectWizard">
-        <span class="dp-key">连App</span>
-        <div><strong>App 与同步 · 个人工具与团队共享分层管理</strong><small>一键连接常用工具、让 AI 自动接入或查看真实效果演示</small></div>
+        <span class="dp-key" data-i18n="shotAppsKey">连App</span>
+        <div><strong data-i18n="shotAppsTitle">App 与同步 · 个人工具与团队共享分层管理</strong><small data-i18n="shotAppsDesc">一键连接常用工具、让 AI 自动接入或查看真实效果演示</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="shotNotionCrud">
-        <span class="dp-key">规则</span>
-        <div><strong>自定义同步规则 · 一句话告诉 R1</strong><small>支持口语交代同步习惯并预览实际写入卡片</small></div>
+        <span class="dp-key" data-i18n="shotRuleKey">规则</span>
+        <div><strong data-i18n="shotRuleTitle">自定义同步规则 · 一句话告诉 R1</strong><small data-i18n="shotRuleDesc">支持口语交代同步习惯并预览实际写入卡片</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="shotHubNudge">
-        <span class="dp-key">草稿</span>
-        <div><strong>口头承诺提醒 · 一键生成 Gmail 报价草稿</strong><small>聚焦待连接的 Gmail，按刚才原话生成草稿绝不自动发信</small></div>
+        <span class="dp-key" data-i18n="shotGmailKey">草稿</span>
+        <div><strong data-i18n="shotGmailTitle">口头承诺提醒 · 一键生成 Gmail 报价草稿</strong><small data-i18n="shotGmailDesc">聚焦待连接的 Gmail，按刚才原话生成草稿绝不自动发信</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="shotTimeline24h">
-        <span class="dp-key">回顾</span>
-        <div><strong>讨论回顾 · 全天 24h 时间轴</strong><small>按时间回顾今天聊过的重点，确认每条同步去了哪个 App</small></div>
+        <span class="dp-key" data-i18n="shotTimelineKey">回顾</span>
+        <div><strong data-i18n="shotTimelineTitle">讨论回顾 · 全天 24h 时间轴</strong><small data-i18n="shotTimelineDesc">按时间回顾今天聊过的重点，确认每条同步去了哪个 App</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="shotHubspot">
-        <span class="dp-key">复盘</span>
-        <div><strong>Zoom 挂断后 3m 桌边复盘 → HubSpot</strong><small>通话结束后桌边聊出的真实卡点自动记入商机并同步 Slack</small></div>
+        <span class="dp-key" data-i18n="shotHubspotKey">复盘</span>
+        <div><strong data-i18n="shotHubspotTitle">Zoom 挂断后 3m 桌边复盘 → HubSpot</strong><small data-i18n="shotHubspotDesc">通话结束后桌边聊出的真实卡点自动记入商机并同步 Slack</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="shotSolo">
-        <span class="dp-key">私密</span>
-        <div><strong>独处随口想法 → Apple Notes（仅自己可见）</strong><small>100% 留在本机私密，自动归档进 Mac 备忘录与提醒事项</small></div>
+        <span class="dp-key" data-i18n="shotSoloKey">私密</span>
+        <div><strong data-i18n="shotSoloTitle">独处随口想法 → Apple Notes（仅自己可见）</strong><small data-i18n="shotSoloDesc">100% 留在本机私密，自动归档进 Mac 备忘录与提醒事项</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="shotMyR1">
-        <span class="dp-key">硬件</span>
-        <div><strong>我的 R1 · 4 色真机与物理静音橙标</strong><small>检查硬件灯光、物理静音滑键与声纹识别范围</small></div>
+        <span class="dp-key" data-i18n="shotMyR1Key">硬件</span>
+        <div><strong data-i18n="shotMyR1Title">我的 R1 · 4 色真机与物理静音橙标</strong><small data-i18n="shotMyR1Desc">检查硬件灯光、物理静音滑键与声纹识别范围</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="shotAdminFlow">
-        <span class="dp-key">团队</span>
-        <div><strong>管理员 · 团队总览与隐私边界</strong><small>只查看团队共享同步状态与硬件在线，成员录音完全不可见</small></div>
+        <span class="dp-key" data-i18n="shotAdminKey">团队</span>
+        <div><strong data-i18n="shotAdminTitle">管理员 · 团队总览与隐私边界</strong><small data-i18n="shotAdminDesc">只查看团队共享同步状态与硬件在线，成员录音完全不可见</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="shotBanner">
-        <span class="dp-key">通知</span>
-        <div><strong>触发桌面静默送达通知条</strong><small>体验后台自动同步后的右上角轻通知与 5 分钟转私密</small></div>
+        <span class="dp-key" data-i18n="shotBannerKey">通知</span>
+        <div><strong data-i18n="shotBannerTitle">触发桌面静默送达通知条</strong><small data-i18n="shotBannerDesc">体验后台自动同步后的右上角轻通知与 5 分钟转私密</small></div>
       </button>
     </div>
     <div class="dp-opts">
@@ -384,7 +386,8 @@
 
   <div class="toast-layer" id="toast-stack" aria-live="polite"></div>
 
-  <script src="data.js?v=38"></script>
-  <script src="app.js?v=38"></script>
+  <script src="i18n.js?v=39"></script>
+  <script src="data.js?v=39"></script>
+  <script src="app.js?v=39"></script>
 </body>
 </html>
