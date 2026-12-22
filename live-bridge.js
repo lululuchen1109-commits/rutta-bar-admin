@@ -16,6 +16,7 @@
   let online = false;
   let statusData = null;
   let sessionsData = [];
+  let audioEngineData = null;
   let pollTimer = null;
 
   // 24h Continuous Ambient Capture State
@@ -119,11 +120,15 @@
         baseUrl = prefix;
         online = true;
         statusData = data;
-        const sessRes = await fetchJson(`${prefix}/api/sessions`, {}, 2500);
+        const [sessRes, engRes] = await Promise.all([
+          fetchJson(`${prefix}/api/sessions`, {}, 2500),
+          fetchJson(`${prefix}/api/audio/engine`, {}, 3500)
+        ]);
         if (sessRes && Array.isArray(sessRes.sessions)) {
           sessionsData = sessRes.sessions;
         }
-        emit('status', { online, status: statusData, sessions: sessionsData });
+        if (engRes) audioEngineData = engRes;
+        emit('status', { online, status: statusData, sessions: sessionsData, audioEngine: audioEngineData });
         startPolling();
         return true;
       }
@@ -136,16 +141,18 @@
     if (!online) {
       return probeEngine();
     }
-    const [st, sessRes] = await Promise.all([
+    const [st, sessRes, engRes] = await Promise.all([
       fetchJson(`${baseUrl}/api/status`, {}, 2500),
-      fetchJson(`${baseUrl}/api/sessions`, {}, 2500)
+      fetchJson(`${baseUrl}/api/sessions`, {}, 2500),
+      fetchJson(`${baseUrl}/api/audio/engine`, {}, 3500)
     ]);
     if (!st) return false;
     statusData = st;
     if (sessRes && Array.isArray(sessRes.sessions)) {
       sessionsData = sessRes.sessions;
     }
-    emit('status', { online, status: statusData, sessions: sessionsData });
+    if (engRes) audioEngineData = engRes;
+    emit('status', { online, status: statusData, sessions: sessionsData, audioEngine: audioEngineData });
     return true;
   }
 
@@ -320,6 +327,103 @@
     setAmbientState('off', '已静音暂停 · 随时一键恢复 24h 自动拾音');
   }
 
+  async function recordShortWav(seconds = 4.0) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      return { ok: false, error: 'mic_unavailable' };
+    }
+    let stream = null;
+    let ctx = null;
+    let proc = null;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
+      const AC = window.AudioContext || window.webkitAudioContext;
+      ctx = new AC();
+      if (ctx.state === 'suspended') await ctx.resume().catch(() => {});
+      const src = ctx.createMediaStreamSource(stream);
+      proc = ctx.createScriptProcessor(4096, 1, 1);
+      const chunks = [];
+      proc.onaudioprocess = (e) => { chunks.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
+      src.connect(proc);
+      proc.connect(ctx.destination);
+      await new Promise((r) => setTimeout(r, Math.max(2000, seconds * 1000)));
+      const sr = ctx.sampleRate || 48000;
+      proc.disconnect();
+      stream.getTracks().forEach((tr) => tr.stop());
+      ctx.close().catch(() => {});
+      return { ok: true, wavBuf: encodeWav16k(chunks, sr) };
+    } catch (err) {
+      try { proc && proc.disconnect(); } catch (_) {}
+      try { stream && stream.getTracks().forEach((tr) => tr.stop()); } catch (_) {}
+      try { ctx && ctx.close(); } catch (_) {}
+      return { ok: false, error: err?.message || 'mic_denied' };
+    }
+  }
+
+  async function enrollVoiceprintFromMic({ name, role = '', speakerId = '', seconds = 4.0, append = false }) {
+    if (!online) return { ok: false, error: 'offline' };
+    const rec = await recordShortWav(seconds);
+    if (!rec.ok) return rec;
+    const sid = speakerId || `spk_${Date.now().toString(36)}`;
+    const res = await fetch(`${baseUrl}/api/voiceprints/enroll`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'audio/wav',
+        'X-Speaker-Id': sid,
+        'X-Speaker-Name': encodeURIComponent(name || '成员'),
+        'X-Speaker-Role': encodeURIComponent(role || ''),
+        'X-Append': append ? '1' : '0'
+      },
+      body: rec.wavBuf
+    });
+    const out = await res.json();
+    await refresh();
+    return out;
+  }
+
+  async function deleteVoiceprint(speakerId) {
+    if (!online) return { ok: false, error: 'offline' };
+    const out = await fetchJson(`${baseUrl}/api/voiceprints/delete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ speakerId })
+    }, 6000);
+    await refresh();
+    return out || { ok: false };
+  }
+
+  async function processAudioFile(file) {
+    if (!online || !file) return { ok: false, error: 'offline_or_no_file' };
+    const buf = await file.arrayBuffer();
+    const res = await fetch(`${baseUrl}/api/audio/process-file`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'X-Filename': encodeURIComponent(file.name || 'meeting.wav')
+      },
+      body: buf
+    });
+    const out = await res.json();
+    await refresh();
+    if (out && out.ok) {
+      emit('dispatched', {
+        transcript: out.diarized?.transcript || '',
+        session: out.session,
+        sttEngine: 'onnx_multi_speaker'
+      });
+    }
+    return out;
+  }
+
+  async function toggleNativeDaemon(enable) {
+    if (!online) return { ok: false, error: 'offline' };
+    const ep = enable ? '/api/audio/native-daemon/start' : '/api/audio/native-daemon/stop';
+    const out = await fetchJson(`${baseUrl}${ep}`, { method: 'POST' }, 5000);
+    await refresh();
+    return out || { ok: false };
+  }
+
   window.RuttaLive = {
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     probe: probeEngine,
@@ -328,12 +432,17 @@
     getBaseUrl: () => baseUrl,
     getStatus: () => statusData,
     getSessions: () => sessionsData,
+    getAudioEngine: () => audioEngineData,
     getAmbientState,
     installClient,
     uninstallClient,
     updateProfile,
     startAmbient,
     stopAmbient,
-    flushNow
+    flushNow,
+    enrollVoiceprintFromMic,
+    deleteVoiceprint,
+    processAudioFile,
+    toggleNativeDaemon
   };
 })();

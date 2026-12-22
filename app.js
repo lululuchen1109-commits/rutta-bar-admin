@@ -2414,7 +2414,8 @@
                     <div class="tx-head">
                       <span class="tx-spk">
                         ${renderAvatar(spk, 'sm')}
-                        <button type="button" class="tx-rename-btn" data-rename-spk="${esc(tr.speakerId)}" style="color:${spk?.color || 'var(--ink)'};" title="${L('修正说话人姓名', 'Fix speaker label')}">${esc(spkLabel)}</button>
+                        <button type="button" class="tx-rename-btn" data-rename-spk="${esc(tr.speakerId)}" style="color:${tr.speakerColor || spk?.color || 'var(--ink)'};" title="${L('修正说话人姓名', 'Fix speaker label')}">${esc(spkLabel)}</button>
+                        ${tr.overlap ? `<span class="ov-badge">${tr.overlapSeparated ? L('VoxLock 叠音分离', 'VoxLock Separated') : L('叠音', 'Overlap')}</span>` : ''}
                       </span>
                       <span class="tx-ts">${esc(pick(tr.ts))}</span>
                     </div>
@@ -2522,6 +2523,18 @@
             <h1>${esc(pick(asset.title))}</h1>
             ${!isEditing && asset.keyFact ? `<p>${esc(pick(asset.keyFact.note))}</p>` : ''}
             ${!isEditing && asset.keyFact?.whyNot ? `<div class="ag-whynot-line" style="margin-top:8px;">${esc(pick(asset.keyFact.whyNot))}</div>` : ''}
+            ${!isEditing && asset._liveGraph ? (() => {
+              const g = asset._liveGraph;
+              const pairs = (g.interaction_pairs || []).slice(0, 2).map((x) => `${x.pair} (${x.exchanges}${L('轮', 'x')})`).join(' · ');
+              const m = asset._liveMetrics;
+              return `
+                <div class="td-graph-pill">
+                  <span>${L('对话关系', 'Dialogue')}: <strong>${esc(pairs || spkSummary)}</strong></span>
+                  ${g.overlap_events > 0 ? `<span>· ${L(`叠音 ${g.overlap_events} 处`, `${g.overlap_events} overlaps`)}${g.voxlock_separated_turns > 0 ? L(` (VoxLock 分离 ${g.voxlock_separated_turns} 段)`, ` (${g.voxlock_separated_turns} VoxLock)`) : ''}</span>` : ''}
+                  ${m?.speed_x_realtime ? `<span>· ${m.speed_x_realtime}x ${L('实时离线', 'RT Local')}</span>` : ''}
+                </div>
+              `;
+            })() : ''}
           </div>
 
           ${editBoxHTML}
@@ -2547,6 +2560,7 @@
         </div>
         <div style="display:flex;align-items:center;gap:7px;">
           <button type="button" class="btn btn-ghost btn-sm" id="btn-tss-pullback5m">${t('mbpPullbackBtn')}</button>
+          ${liveNow ? `<input type="file" id="inp-import-audio" accept=".wav,.m4a,.mp3,.caf,.aiff" hidden><button type="button" class="btn btn-default btn-sm" id="btn-import-audio">${ICONS.download}<span>${L('导入录音', 'Import Audio')}</span></button>` : ''}
           <button type="button" class="btn btn-default btn-sm" id="btn-quick-prompt" title="⌘⇧Space">
             ${ICONS.bolt}<span>${L('快速口述', 'Quick Prompt')}</span>
           </button>
@@ -2593,6 +2607,29 @@
 
     // Top Capture Controls
     $('#btn-quick-prompt', root)?.addEventListener('click', triggerQuickPromptCapture);
+    $('#btn-import-audio', root)?.addEventListener('click', () => $('#inp-import-audio', root)?.click());
+    $('#inp-import-audio', root)?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const btn = $('#btn-import-audio', root);
+      if (btn) { btn.disabled = true; btn.innerHTML = `<span>${L('多人分离与转写中…', 'Diarizing…')}</span>`; }
+      showToast(L(`正在用本机多说话人引擎处理「${file.name}」…`, `Processing "${file.name}" locally…`));
+      try {
+        const res = await liveEngine()?.processAudioFile(file);
+        if (res && res.ok) {
+          const spks = (res.diarized?.participants || []).map((p) => `${p.name} ${p.share_pct || ''}%`).join(' · ');
+          const spd = res.diarized?.metrics?.speed_x_realtime || '';
+          showToast(L(`✓ 分离完成（${spks}${spd ? ` · ${spd}x实时` : ''}），已自动推送至 Antigravity`, `✓ Processed (${spks}) & pushed to Antigravity`));
+        } else {
+          showToast(L(`处理失败：${res?.error || '未检测到人声'}`, `Failed: ${res?.error || 'no speech'}`));
+        }
+      } catch (err) {
+        showToast(L(`导入异常：${err.message}`, `Import error: ${err.message}`));
+      } finally {
+        e.target.value = '';
+        renderAll();
+      }
+    });
     $('#btn-live-flush', root)?.addEventListener('click', () => {
       liveEngine()?.flushNow();
       showToast(L('已切段送往本机 Whisper 自动分发', 'Flushed clip to local Whisper dispatch'));
@@ -4448,6 +4485,66 @@
       { k: 'text-only', l: state.lang === 'zh' ? '仅留文字' : 'Text only' }
     ];
 
+    const liveEngWrap = liveEngine();
+    const audioEng = liveEngWrap ? liveEngWrap.getAudioEngine() : null;
+    const liveAudioEngineHTML = liveEngWrap ? (() => {
+      const models = audioEng?.models || {};
+      const readyCount = [
+        models.silero_vad_v5, models.gtcrn_denoiser, models.campplus_zh_en,
+        models.pyannote_seg_3_0 || models.reverb_diarization_v1, models.sense_voice_int8, models.voxlock_tse
+      ].filter(Boolean).length;
+      const nc = audioEng?.nativeCapture || {};
+      const prefDev = nc.preferredInput;
+      const vps = audioEng?.enrolledSpeakers || [];
+      return `
+        <div class="apple-section-label">
+          <span>${L('本机多说话人采集与声纹引擎（100% 离线）', 'Local Multi-Speaker & Voiceprint Engine (100% Offline)')}</span>
+          <span style="font-family:var(--mono);font-size:11px;color:#15803D;">● ${readyCount}/6 ONNX ${L('就绪', 'Ready')}</span>
+        </div>
+        <div class="prop-group">
+          <div class="prop-row">
+            <div>
+              <div style="font-weight:580;color:var(--ink);">${L('多人分离 · 叠音目标提取 · 防漂移声纹', 'Diarization · VoxLock Overlap TSE · Anti-Drift ID')}</div>
+              <div style="font-size:11.5px;color:var(--label-3);">${L('Pyannote-3.0 + 3D-Speaker CAM++ + VoxLock + SenseVoice int8（M4 实测 ~13.7× 实时速度）', 'Pyannote-3.0 + CAM++ + VoxLock + SenseVoice int8 (~13.7x real-time on M4)')}</div>
+            </div>
+            <span class="tag tag-green">${audioEng?.workerOnline ? L('常驻热启中', 'Warm & Live') : L('启动中', 'Starting')}</span>
+          </div>
+          <div class="prop-row">
+            <div>
+              <div style="font-weight:580;color:var(--ink);">${L('macOS 原生后台采集进程（关网页仍 24h 采集）', 'macOS Native Background Daemon (No Browser Needed)')}</div>
+              <div style="font-size:11.5px;color:var(--label-3);">${prefDev
+                ? L(`已锁定非蓝牙麦：${esc(prefDev.name)}（AirPods 听歌不降单声道）`, `Locked non-BT input: ${esc(prefDev.name)} (AirPods stay A2DP stereo)`)
+                : L('Swift CoreAudio 原生常驻守护进程', 'Swift CoreAudio background capture daemon')}</div>
+            </div>
+            <button type="button" class="switch" id="sw-native-daemon" role="switch" aria-checked="${Boolean(nc.running)}"></button>
+          </div>
+          <div class="prop-row" style="flex-direction:column;align-items:stretch;gap:4px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <div>
+                <div style="font-weight:580;color:var(--ink);">${L(`本机已录入声纹库（${vps.length} 人）`, `Local Enrolled Voiceprints (${vps.length})`)}</div>
+                <div style="font-size:11.5px;color:var(--label-3);">${L('每人录 4 秒即生成多模板 CAM++ 质心 + VoxLock 叠音参考音，跨麦克风防漂移', '4s clip builds multi-template CAM++ centroid + VoxLock overlap reference')}</div>
+              </div>
+            </div>
+            <div class="vp-chip-list">
+              ${vps.length ? vps.map((vp) => `
+                <span class="vp-chip">
+                  <span class="led-dot is-ready" style="width:6px;height:6px;"></span>
+                  <strong>${esc(vp.name)}</strong>
+                  <small>${vp.template_count || 1}${L('模板', 'tpl')} · ${vp.has_ref_wav ? 'VoxLock' : 'ID'}</small>
+                  <button type="button" class="vp-chip-del" data-del-vp="${esc(vp.speaker_id)}" title="${L('删除声纹', 'Delete voiceprint')}">×</button>
+                </span>
+              `).join('') : `<span style="font-size:11.5px;color:var(--label-3);">${L('暂未录入声纹，请在下方输入姓名并录 4 秒', 'No voiceprints yet — enter a name and record 4s below')}</span>`}
+            </div>
+            <div class="vp-enroll-bar">
+              <input type="text" id="in-vp-name" placeholder="${L('姓名（如 莫哥）', 'Name (e.g. Maya)')}">
+              <input type="text" id="in-vp-role" placeholder="${L('角色（可选）', 'Role (optional)')}">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-vp-enroll-4s">${ICONS.mic}<span>${L('对着 Mac 录 4 秒录入声纹', 'Record 4s Voiceprint')}</span></button>
+            </div>
+          </div>
+        </div>
+      `;
+    })() : '';
+
     root.innerHTML = `
       <header class="pane-bar">
         <div class="pb-title">
@@ -4457,6 +4554,7 @@
 
       <div class="scroll-y">
         <div class="audio-settings-wrap">
+          ${liveAudioEngineHTML}
           <div class="apple-section-label">
             <span>${L('音频输入与蓝牙立体声保护', 'Audio Input & Bluetooth Stereo Lock')}</span>
           </div>
@@ -4550,6 +4648,43 @@
     $$('[data-my-vis]', root).forEach((b) => b.addEventListener('click', () => { me.visibility = b.dataset.myVis; renderAll(); }));
     $$('[data-cache-opt]', root).forEach((b) => b.addEventListener('click', () => { state.localAudioCache = b.dataset.cacheOpt; saveStateToProfile(); renderView(); showToast(retentionLabel()); }));
     $('#btn-recalibrate-self', root)?.addEventListener('click', () => openEnrollModal(me.id));
+    $('#sw-native-daemon', root)?.addEventListener('click', async () => {
+      const lv = liveEngine();
+      if (!lv) return;
+      const cur = Boolean(lv.getAudioEngine()?.nativeCapture?.running);
+      const r = await lv.toggleNativeDaemon(!cur);
+      if (r.ok) {
+        playSwitchClick(cur);
+        showToast(!cur
+          ? L('● 已启动 macOS 原生后台采集进程（关闭浏览器仍持续 24h 采集）', '● macOS native background capture daemon started')
+          : L('已停止 macOS 原生后台采集进程', 'Stopped macOS native capture daemon'));
+        renderView();
+      } else {
+        showToast(L(`切换失败：${r.error || '未知错误'}`, `Toggle failed: ${r.error || 'error'}`));
+      }
+    });
+    $$('[data-del-vp]', root).forEach((b) => b.addEventListener('click', async () => {
+      const sid = b.dataset.delVp;
+      const r = await liveEngine()?.deleteVoiceprint(sid);
+      if (r && r.ok) {
+        showToast(L('已从本机注销该声纹', 'Removed voiceprint locally'));
+        renderView();
+      }
+    }));
+    $('#btn-vp-enroll-4s', root)?.addEventListener('click', async () => {
+      const name = $('#in-vp-name', root)?.value.trim();
+      const role = $('#in-vp-role', root)?.value.trim() || '';
+      if (!name) { showToast(L('请先填写要录入声纹的姓名', 'Enter speaker name first')); return; }
+      const btn = $('#btn-vp-enroll-4s', root);
+      if (btn) { btn.disabled = true; btn.innerHTML = `<span>${L('正在录音 4 秒，请自然说话…', 'Recording 4s — speak naturally…')}</span>`; }
+      const r = await liveEngine()?.enrollVoiceprintFromMic({ name, role, seconds: 4.0 });
+      if (r && r.ok) {
+        showToast(L(`✓ 已录入「${name}」声纹（${r.template_count} 组模板 + VoxLock 参考音）`, `✓ Enrolled "${name}" (${r.template_count} templates + VoxLock)`));
+      } else {
+        showToast(L(`录入失败：${r?.error || '请靠近麦克风重试'}`, `Enrollment failed: ${r?.error || 'try speaking louder'}`));
+      }
+      renderView();
+    });
   }
 
   /* =====================================================================
@@ -7309,14 +7444,25 @@
         ctaLabel: { zh: '查看 Codex 详情', en: 'Inspect Codex' }
       });
     }
+    const palette = ['#2563EB', '#059669', '#D97706', '#7C3AED', '#DC2626'];
+    const colorMap = new Map();
+    const colorFor = (name) => {
+      if (!colorMap.has(name)) colorMap.set(name, palette[colorMap.size % palette.length]);
+      return colorMap.get(name);
+    };
     const turns = (s.turns || []).map((tr, i) => {
       const parts = String(tr.t || '00:00').split(':');
       const sec = parts.length === 2 ? (Number(parts[0]) * 60 + Number(parts[1])) : i * 6;
+      const sName = tr.speaker_name || tr.speaker_id || spkLabel;
       return {
         sec: Number.isFinite(sec) ? sec : i * 6,
         ts: tr.t || formatSec(i * 6),
-        speakerId: state.currentAccountId,
-        speakerName: tr.speaker_name || tr.speaker_id || spkLabel,
+        speakerId: tr.speaker_id || state.currentAccountId,
+        speakerName: sName,
+        speakerColor: colorFor(sName),
+        overlap: Boolean(tr.overlap),
+        overlapSeparated: Boolean(tr.overlap_separated),
+        overlapWith: tr.overlap_with || [],
         zh: tr.text || '',
         en: tr.text || ''
       };
@@ -7324,10 +7470,19 @@
     const decisionNote = (s.decisions || []).length
       ? s.decisions.map((d) => `${d.topic || '拍板'}：${d.statement}`).join('；')
       : '';
+    const mappedParticipants = (s.participants || []).length
+      ? s.participants.map((p) => ({
+          memberId: state.currentAccountId,
+          displayName: p.share_pct ? `${p.name || p.speaker_id} ${p.share_pct}%` : (p.name || p.speaker_id),
+          sharePct: p.share_pct || Math.round(100 / Math.max(1, s.participants.length))
+        }))
+      : [{ memberId: state.currentAccountId, displayName: spkLabel, sharePct: 100 }];
     return {
       id: `live-${s.session_id}`,
       _isLiveLocal: true,
       _liveSeq: Number(s.seq) || 0,
+      _liveGraph: s.conversation_graph || null,
+      _liveMetrics: s.audio_metrics || null,
       captureKind: durSec <= 22 && speakerNames.length <= 1 ? 'prompt' : 'session',
       timelineDay: 'today',
       hourPos: 24 + (Number(s.seq) || 1) * 0.01,
@@ -7347,7 +7502,7 @@
         note: { zh: summaryText, en: summaryText },
         whyNot: decisionNote ? { zh: `已提炼写入白板：${decisionNote}`, en: `Distilled to snapshot: ${decisionNote}` } : null
       },
-      participants: [{ memberId: state.currentAccountId, displayName: spkLabel, sharePct: 100 }],
+      participants: mappedParticipants,
       deliveries,
       nudge: null,
       transcript: turns.length ? turns : [{ sec: 0, ts: '00:00', speakerId: state.currentAccountId, speakerName: spkLabel, zh: summaryText, en: summaryText }]
