@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rutta Bar · 今日记录与分发</title>
   <link rel="icon" type="image/svg+xml" href="assets/monogram.svg">
-  <link rel="stylesheet" href="styles.css?v=42">
+  <link rel="stylesheet" href="styles.css?v=43">
 </head>
 <body class="has-menubar">
   <!-- Authentic macOS Top Menu Bar (Primary Lightweight 24h Ambient Entry) -->
@@ -189,6 +189,26 @@
           </div>
           <div class="sheet-content cw-body" id="pp-body"></div>
           <div class="sheet-actions" id="pp-actions"></div>
+        </div>
+      </div>
+
+      <!-- macOS Sheet: Focused Single-App Settings Sheet (Apple Minimal v43) -->
+      <div class="sheet-overlay" id="app-detail-modal" hidden>
+        <div class="sheet-dialog connect-wizard-dialog" style="width:560px;" role="dialog" aria-modal="true" aria-labelledby="ad-modal-title">
+          <div class="sheet-top">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+              <div id="ad-app-icon"></div>
+              <div style="min-width:0;">
+                <h2 id="ad-modal-title">App</h2>
+                <p id="ad-modal-sub"></p>
+              </div>
+            </div>
+            <button type="button" class="btn-icon" id="ad-close" aria-label="Close">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+            </button>
+          </div>
+          <div class="sheet-content cw-body" id="ad-body"></div>
+          <div class="sheet-actions" id="ad-actions"></div>
         </div>
       </div>
 
@@ -384,8 +404,8 @@
 
   <div class="toast-layer" id="toast-stack" aria-live="polite"></div>
 
-  <script src="i18n.js?v=42"></script>
-  <script src="data.js?v=42"></script>
-  <script src="app.js?v=42"></script>
+  <script src="i18n.js?v=43"></script>
+  <script src="data.js?v=43"></script>
+  <script src="app.js?v=43"></script>
 </body>
 </html>

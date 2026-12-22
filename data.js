@@ -403,14 +403,14 @@ window.createInitialRuttaState = function () {
         lastTriggered: { zh: '待启用 · 刚命中 1 条口头报价承诺', en: 'Ready · Matched 1 spoken quote promise' },
         demo: {
           when: { zh: '上午 11:15 工位旁 45 秒站立对话', en: '11:15 · 45s stand-up chat by desk' },
-          spoken: { zh: '“行，今晚我把 10 台 R1 早鸟报价（$79/台，首 3 个月 $7.20/人）发邮件给 Acme 的 Sarah，再顺手约个下周二下午三点拉 Alex 对齐。”', en: '“I’ll email Sarah at Acme the 10-unit early-access quote ($79/unit, $7.20/seat first 3 mos) tonight and book Tuesday 3 PM with Alex.”' },
+          spoken: { zh: '“行，今晚我把本机音频安全说明和 3 个月 Mac 软件试点方案发邮件给 Acme 的 Sarah，再顺手约个下周二下午三点拉 Alex 对齐。”', en: '“I’ll email Sarah at Acme our local-audio security brief and 3-month Mac pilot plan tonight, and book Tuesday 3 PM with Alex.”' },
           destAppId: 'gmail',
           destHeader: { zh: 'Gmail 草稿箱（待你点发送）+ Google Calendar 预占', en: 'Gmail Drafts (Manual Send) + Calendar Hold' },
-          resultTitle: { zh: '草稿：Updated Rutta Bar R1 Early-Access Quote (10 units)', en: 'Draft: Updated Rutta Bar R1 Early-Access Quote (10 units)' },
+          resultTitle: { zh: '草稿：Rutta Bar Local Security Brief & 3-Month Pilot', en: 'Draft: Rutta Bar Local Security Brief & 3-Month Pilot' },
           resultProps: [
             { k: { zh: '收件人', en: 'To' }, v: { zh: 'sarah@acme-design.io', en: 'sarah@acme-design.io' } },
-            { k: { zh: '正文准确数字', en: 'Exact Figures' }, v: { zh: '10 台 $79/台 + 首 3 月 $7.20/人', en: '10 units @ $79 + $7.20/seat (3 mos)' } },
-            { k: { zh: '日历已预占', en: 'Calendar Hold' }, v: { zh: '下周二 15:00 – 15:30（含 Alex）', en: 'Next Tue 15:00 – 15:30 (with Alex)' } }
+            { k: { zh: '核心方案', en: 'Pilot Scope' }, v: { zh: 'Mac 软件先试用 · 原声 100% 留本机', en: 'Mac app trial · 100% local Mac audio' } },
+            { k: { zh: '日历已预占', en: 'Calendar Hold' }, v: { zh: '下周二 16:00 – 16:30（已避冲突）', en: 'Next Tue 16:00 – 16:30 (conflict-free)' } }
           ]
         }
       },
@@ -976,33 +976,33 @@ window.createInitialRuttaState = function () {
         durationSec: 45,
         pinPct: 48,
         pinLabel: { zh: '00:22 口头答应发邮件', en: '00:22 Promised email' },
-        shortTitle: { zh: '口头答应今晚发报价邮件并约下周二对齐', en: 'Promised Quote Email + Tuesday Hold' },
-        title: { zh: '今晚发新版早鸟报价邮件给 Acme，并约下周二 15:00 拉 Alex 复盘', en: 'Send updated quote email to Acme tonight & book Tuesday 3 PM w/ Alex' },
+        shortTitle: { zh: '口头答应今晚发安全说明并约下周二对齐', en: 'Promised Security Brief + Tuesday Hold' },
+        title: { zh: '今晚发本地安全白皮书与 3 个月试点方案给 Acme，并约下周二对齐', en: 'Send local security brief & 3-month pilot plan to Acme tonight' },
         keyFact: {
           kicker: { zh: '捕捉到口头对外承诺 · 原声已留存本机', en: 'SPOKEN FOLLOW-UP DETECTED · STORED LOCALLY' },
           before: { zh: '口头随口答应（易漏诺）', en: 'Verbal promise' },
           after: { zh: '可自动生成 Gmail 草稿 + 日历', en: 'Ready for Gmail Draft + Calendar' },
-          note: { zh: '你在工位旁只聊了 45 秒，未开任何软件；R1 识别出具体收件人、报价口径与下周二时间', en: 'Captured during a 45s desk chat with zero buttons pressed' }
+          note: { zh: '工位旁 45 秒站立对话，已识别收件人 Sarah、安全白皮书要点与下周二对齐时间。', en: 'Captured during a 45s desk chat — matched Sarah, security brief scope & Tuesday review.' }
         },
         participants: [
           { memberId: 'leo', sharePct: 58 },
           { memberId: 'sam', sharePct: 42 }
         ],
-        deliveries: [], // Populated live the instant user clicks the Contextual Nudge CTA!
+        deliveries: [],
         nudge: {
           playbookId: 'pb-gmail',
           kicker: { zh: '口头承诺提醒', en: 'FOLLOW-UP SUGGESTION' },
-          title: { zh: '检测到你刚才答应「今晚发报价邮件并约下周二」', en: 'Caught your verbal promise to email Sarah & book Tuesday' },
-          desc: { zh: '连上 Gmail & 日历后，R1 会按你原话提前写好草稿并预占下周二空档（只存草稿箱，绝不代发邮件）。', en: 'Connect Gmail & Calendar and R1 will prepare the draft & hold Tuesday (never auto-sends).' },
-          cta: { zh: '连接 Gmail 并生成草稿', en: 'Connect Gmail & Draft Now' }
+          title: { zh: '检测到你刚才答应「今晚发安全说明并约下周二」', en: 'Caught your promise to email Sarah & hold Tuesday' },
+          desc: { zh: '已按原话拟好 Gmail 草稿并避开日历冲突，只存草稿箱绝不代发。', en: 'Prepared Gmail Draft & conflict-free hold — saves to Drafts only, never auto-sends.' },
+          cta: { zh: '存入 Gmail 草稿箱', en: 'Save to Gmail Drafts' }
         },
         auditLogs: [
           { time: '11:15', actorId: null, zh: 'Leo 与 Sam 的 R1 记录下 45 秒桌边对话，原声保存于本机 Mac', en: '2 R1 units captured 45s desk conversation locally' },
           { time: '11:16', actorId: null, zh: '识别出 1 项发邮件承诺与 1 项约会时间（因尚未连接 Gmail，仅保留记录并提示）', en: 'Detected email & calendar commitment (Gmail not connected yet)' }
         ],
         transcript: [
-          { sec: 5, ts: '00:05', speakerId: 'sam', zh: '对了，Acme 的 Sarah 刚问咱们 10 台 R1 早鸟价能不能今晚给她一版正式口径？', en: 'By the way, Sarah at Acme asked if we can email the 10-unit early-access quote tonight?' },
-          { sec: 22, ts: '00:22', speakerId: 'leo', zh: '行，我今晚发封邮件把 79 美元一台加前三个月 7.2 美元的方案发给 Sarah，顺便约下周二下午三点拉上 Alex 过一遍本机部署。', en: 'Sure, I’ll email Sarah the $79/unit + $7.20/mo early-access quote tonight and set up Tuesday 3 PM with Alex.' }
+          { sec: 5, ts: '00:05', speakerId: 'sam', zh: '对了，Acme 的 Sarah 刚问咱们今晚能不能发一版本地音频安全说明和 Mac 试点方案？', en: 'By the way, Sarah at Acme asked if we can email the local-audio security brief and Mac pilot plan tonight?' },
+          { sec: 22, ts: '00:22', speakerId: 'leo', zh: '行，我今晚发邮件把原声留本机白皮书和 3 个月 Mac 软件试点方案发给 Sarah，顺便约下周二下午三点拉上 Alex 过一遍部署。', en: 'Sure, I’ll email Sarah our local-audio whitepaper and 3-month Mac pilot plan tonight and hold Tuesday 3 PM with Alex.' }
         ]
       },
       {
@@ -1038,10 +1038,10 @@ window.createInitialRuttaState = function () {
             appId: 'hubspot',
             appName: 'HubSpot',
             badge: { zh: 'Deal Note 已更新 · 15:08', en: 'Deal Note Logged · 15:08' },
-            destTitle: 'Deal · Acme Corp (15-Seat Pilot · $1,960)',
+            destTitle: 'Deal · Acme Corp (3-Month Pilot)',
             bodyLines: [
-              { zh: '真实卡点：CTO 担忧云端存原声，需重点演示 R1 本机处理 + 物理橙标断电', en: 'Real Blocker: CTO security check on raw audio — highlight 100% local Mac + physical mute' },
-              { zh: '推进节奏：跳过年度长约，先给 1 台赠机 + 3 个月早鸟试点', en: 'Next Step: Offer complimentary unit + 3-month early-access pilot' }
+              { zh: '真实卡点：CTO 担忧云端存原声，需重点演示本机音频隔离 + 物理静音设计', en: 'Real Blocker: CTO security check on raw audio — lead with local-Mac audio isolation' },
+              { zh: '推进节奏：先用独立 Mac 软件开展 3 个月免费试点，R1 硬件列为首批内测名单', en: 'Next Step: Start 3-month Mac app pilot first; queue for R1 hardware design pilot' }
             ],
             ctaLabel: { zh: '打开 HubSpot Deal ↗', en: 'Open in HubSpot ↗' }
           },
@@ -1271,12 +1271,12 @@ window.createInitialRuttaState = function () {
         durationSec: 258,
         pinPct: 54,
         pinLabel: { zh: '02:19 设为仅双方私密', en: '02:19 Lock private 1v1' },
-        shortTitle: { zh: '1v1 私密评估：50 台大客户底价测算', en: 'Private 1v1: 50-Unit Floor Pricing' },
-        title: { zh: '试点大客户 50 台阶梯底价与纯内网部署成本私下评估', en: 'Confidential 1v1: 50-unit volume floor & private deployment cost' },
+        shortTitle: { zh: '1v1 私密评估：企业试点安全与内网条款', en: 'Private 1v1: Enterprise Pilot Terms' },
+        title: { zh: '大客户企业试点安全边界与纯内网部署条款私下评估', en: 'Confidential 1v1: Enterprise pilot security & private deployment terms' },
         keyFact: {
           kicker: { zh: '仅双方私密 · 不会发往任何团队工具', en: 'PRIVATE 1V1 · BLOCKED FROM ALL TEAM TOOLS' },
-          before: { zh: '标准价 $79 + $12/人', en: 'Standard $79 + $12/mo' },
-          after: { zh: '50 台内部底价（保密）', en: '50-unit floor (Confidential)' },
+          before: { zh: '标准 Mac 试用条款', en: 'Standard Mac Trial Terms' },
+          after: { zh: '纯内网试点方案（保密）', en: 'Air-gapped Pilot Terms (Confidential)' },
           note: { zh: '聊完在菜单栏点击「近 5 分钟转私密」，已拦截不进入 HubSpot、Notion、Slack 及其他成员视角', en: 'Pulled back via menu bar "Make last 5m private" — never touched HubSpot or Slack' }
         },
         participants: [

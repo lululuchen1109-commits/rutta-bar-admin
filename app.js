@@ -596,8 +596,8 @@
         badge: { zh: '草稿已备好 · 绝不自动发送', en: 'Draft Ready · Never Auto-Sent' },
         destTitle: 'Drafts · To: sarah@acme-design.io',
         bodyLines: [
-          { zh: '主题：Updated Rutta Bar R1 Early-Access Quote (10 units)', en: 'Subject: Updated Rutta Bar R1 Early-Access Quote (10 units)' },
-          { zh: '正文：Hi Sarah, 按刚同步的早鸟口径：10 台 R1 按 $79/台（含 1 台免费赠机）+ 首 3 个月 $7.20/人/月，0 预付且含 18 个月硬件质保。下周二 15:00 我也已拉上 Alex 预留了对齐时段…', en: 'Body: Hi Sarah — as promised: 10 R1 units at $79/unit (1 complimentary unit included) + $7.20/member/mo for first 3 months, $0 upfront. Also held Tuesday 3 PM with Alex…' }
+          { zh: '主题：Acme 本地安全架构说明与 Rutta Mac 试点跟进', en: 'Subject: Acme Local Security Brief & Rutta Mac Pilot Follow-up' },
+          { zh: '正文：Hi Sarah, 附上刚提到的本机隐私架构说明：所有原始录音 100% 留存员工 Mac 本机、零云端录音、零截屏；Mac 端软件可先免费试用，R1 硬件目前处于工业设计打磨阶段。下周二 15:00 我也已拉上 Alex 预留了对齐时段…', en: 'Body: Hi Sarah — attached is our local-first architecture brief: raw audio stays 100% on each Mac with zero cloud audio and zero screenshots. Your team can try the standalone Mac app first while R1 hardware is in design. Also held Tue 3 PM with Alex…' }
         ],
         ctaLabel: { zh: '打开 Gmail 发送 ↗', en: 'Open Gmail Draft ↗' }
       },
@@ -620,8 +620,8 @@
       scope: 'private',
       ownerId: state.currentAccountId,
       assetId: asset.id,
-      zh: '生成发给 Sarah (Acme) 的早鸟报价草稿并预占下周二 15:00 日程',
-      en: 'Prepared Acme quote draft in Gmail & held Tuesday 3 PM Calendar slot'
+      zh: '生成发给 Sarah (Acme) 的安全说明草稿并预占下周二日程',
+      en: 'Prepared Acme local-security draft in Gmail & held Tuesday 3 PM Calendar slot'
     });
 
     appendAuditLog(
@@ -1166,10 +1166,10 @@
           '好的！以后你嘴上答应给谁发邮件或约时间，我都会按你的原话提前写好草稿放进 Gmail 草稿箱，并顺手把日历空档占好，等你亲自点发送。我拿今天上午那段报价承诺试跑了一条，效果如下：',
           'Got it! Whenever you promise to email someone or set up a meeting, I’ll draft it in Gmail using your exact words and hold a tentative slot—never sending without you. Preview from this morning:'
         ),
-        previewTitle: L('草稿：Updated Rutta Bar R1 Early-Access Quote (10 units)', 'Draft: Updated Rutta Bar R1 Early-Access Quote (10 units)'),
+        previewTitle: L('草稿：Acme 本地安全架构说明与试点跟进', 'Draft: Acme Local Security Brief & Pilot Follow-up'),
         previewProps: [
           { k: L('收件人', 'To'), v: 'sarah@acme-design.io' },
-          { k: L('报价口径', 'Quote'), v: L('10 台 $79/台 + 首 3 月 $7.20/人', '10 units @ $79 + $7.20/seat (3 mos)') },
+          { k: L('核心内容', 'Scope'), v: L('本机原声隐私说明 + 独立 Mac 端免费试用', 'Local-only audio spec + standalone Mac trial') },
           { k: L('附带日历预占', 'Calendar Hold'), v: L('下周二 15:00 – 15:30（含 Alex）', 'Next Tue 15:00 – 15:30 (with Alex)') }
         ],
         safetyText: L('严格只保存至 Gmail 草稿箱，永远不会未经你点击自动发出邮件。', 'Saves to Gmail Drafts only — never sends emails automatically.')
@@ -2198,7 +2198,7 @@
       `;
     };
 
-    // Lightweight Top R1 & Stereo Protection Bar (Zero Orbital Animation!)
+    // V43 Apple-Minimal: Only show top strip when a live recording is actively running (zero idle clutter!)
     const statusStripHTML = state.isRecordingLive ? `
       <div class="today-status-strip is-recording">
         <div class="tss-left">
@@ -2207,28 +2207,11 @@
           <span class="tss-sep">·</span>
           <span>${L('磁盘实时落盘防丢失', 'Buffered to local disk')}</span>
           <span class="tss-sep">·</span>
-          <span>${state.btStereoLock ? L('🎧 耳机保持立体声 (A2DP)', '🎧 Headphones kept Stereo') : L('音频输入活跃', 'Input active')}</span>
+          <span>${state.btStereoLock ? L('耳机保持立体声 (A2DP)', 'Headphones kept Stereo') : L('音频输入活跃', 'Input active')}</span>
         </div>
-        <button type="button" class="btn btn-primary btn-sm" id="btn-stop-live-rec">${L('结束并整理', 'Stop & Save')}</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-stop-live-rec">${L('停止并保存', 'Stop & Save')}</button>
       </div>
-    ` : `
-      <div class="today-status-strip">
-        <div class="tss-left">
-          ${!useMacMic && dev
-            ? `<img class="tss-r1-thumb" src="${isMuted ? 'assets/switch-photo-mute.webp' : heroFinishPhoto(dev.finish)}" alt="R1">`
-            : `<span class="tss-mic-ico">${ICONS.mic}</span>`}
-          <span class="led-dot ${isMuted ? 'is-muted' : 'is-ready'}"></span>
-          <strong>${isMuted ? L('R1 物理静音中', 'R1 Hardware Muted') : useMacMic ? L('Mac 内置麦克风 · 就绪', 'Mac Built-in Mic · Ready') : L(`${finishLabel(dev.finish)} R1 · USB-C 24h`, `${finishLabel(dev.finish)} R1 · USB-C 24h`)}</strong>
-          <span class="tss-sep">·</span>
-          <button type="button" class="tss-pill ${state.btStereoLock ? 'is-on' : ''}" id="btn-tss-stereo" title="${L('输入走独立麦，蓝牙耳机锁定立体声输出不降单声道', 'Keep Bluetooth headphones in A2DP stereo while speaking')}">
-            ${ICONS.headphones}<span>${state.btStereoLock ? L('蓝牙耳机立体声锁定 (A2DP)', 'BT Stereo Locked (A2DP)') : L('蓝牙立体声未锁', 'BT Stereo Off')}</span>
-          </button>
-          <span class="tss-sep">·</span>
-          <span class="tss-trust">${ICONS.shield}<span>${L('零截屏 · 原声留本机', 'No screenshots · Local audio')}</span></span>
-        </div>
-        <button type="button" class="btn btn-ghost btn-sm" id="btn-tss-pullback5m">${t('mbpPullbackBtn')}</button>
-      </div>
-    `;
+    ` : '';
 
     // Build Right Detail Column
     let detailHTML = '';
@@ -2290,7 +2273,6 @@
             <div class="audio-bars" id="audio-bars">${barsHTML}</div>
             <span class="audio-time" id="audio-time-label">${formatSec((quotePlayPct / 100) * asset.durationSec)} / ${esc(asset.duration)}</span>
             <button type="button" class="speed-pill" id="btn-speed">${state.playbackSpeed}x</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-td-dl-audio" title="${L('导出本机原声 (.m4a)', 'Export local .m4a')}">${ICONS.download}<span>.m4a</span></button>
           </div>
         `;
       }
@@ -2364,29 +2346,26 @@
           const isConfirmed = Boolean(state.confirmedDeliveries?.[dKey]);
           const firstLine = pick(d.bodyLines[0] || { zh: '', en: '' });
           const destTitleTxt = pick(d.destTitle);
+          const isCopyAction = ['claude', 'codex'].includes(d.appId) && asset.captureKind === 'prompt';
           return `
             <div class="td-dispatch-card ${isConfirmed ? 'is-confirmed' : ''}">
               <div class="td-dc-head">
-                <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                <button type="button" class="td-dc-head-link" data-td-preview="${esc(poolId)}" title="${L('点击查看写入效果', 'Preview destination')}">
                   ${renderToolMark(d.appId, 'sm')}
                   <strong style="font-size:13px;">${esc(d.appName)}</strong>
                   <span class="asc-arch-pill">${esc(APP_ARCH[d.appId] || L('定向分发', 'Tailored'))}</span>
-                </div>
-                <span class="tag ${isActive || isConfirmed ? 'tag-green' : 'tag-amber'}">✓ ${esc(isConfirmed ? L('已确认同步', 'Confirmed') : pick(d.badge))}</span>
+                </button>
+                <span class="tag ${isActive || isConfirmed ? 'tag-green' : 'tag-amber'}">✓ ${esc(isConfirmed ? L('已确认', 'Confirmed') : pick(d.badge))}</span>
               </div>
               <div class="td-dc-body">
                 <div class="td-dc-dest">${esc(destTitleTxt)}</div>
                 <div class="td-dc-desc">${esc(firstLine)}</div>
-                ${d.promptHint ? `<div class="td-dc-hint">${esc(pick(d.promptHint))}</div>` : ''}
               </div>
               <div class="td-dc-foot">
-                <button type="button" class="btn btn-ghost btn-sm" data-td-preview="${esc(poolId)}">${ICONS.playCircle}<span>${L('看目标效果', 'Preview')}</span></button>
-                <div style="display:flex;align-items:center;gap:6px;">
-                  ${['claude', 'codex'].includes(d.appId)
-                    ? `<button type="button" class="btn btn-default btn-sm" data-td-copy-body="${esc(firstLine)}">${ICONS.copy}<span>${L('复制内容', 'Copy')}</span></button>`
-                    : ''}
-                  <button type="button" class="btn ${isConfirmed ? 'btn-default' : 'btn-primary'} btn-sm" data-td-open-ext="${esc(dKey)}" data-appname="${esc(d.appName)}" data-dest="${esc(destTitleTxt)}">${esc(pick(d.ctaLabel))}</button>
-                </div>
+                <span class="td-dc-hint-inline">${esc(d.promptHint ? pick(d.promptHint) : L('点击标题可预览写入界面', 'Click header to preview destination'))}</span>
+                ${isCopyAction
+                  ? `<button type="button" class="btn btn-primary btn-sm" data-td-copy-body="${esc(firstLine)}">${ICONS.copy}<span>${esc(pick(d.ctaLabel))}</span></button>`
+                  : `<button type="button" class="btn ${isConfirmed ? 'btn-default' : 'btn-primary'} btn-sm" data-td-open-ext="${esc(dKey)}" data-appname="${esc(d.appName)}" data-dest="${esc(destTitleTxt)}">${esc(pick(d.ctaLabel))}</button>`}
               </div>
             </div>
           `;
@@ -2395,7 +2374,7 @@
         dispatchHTML = `
           <div class="td-dispatch-empty">
             <span>${ICONS.lock} ${L('仅保存在你的本机 Mac，未外发任何团队工具。', 'Stored privately on your Mac — not sent to any team app.')}</span>
-            <button type="button" class="btn btn-default btn-sm" id="btn-td-ask-agent-empty">${ICONS.agent}<span>${L('让 Agent 整理分发', 'Draft with Agent')}</span></button>
+            <button type="button" class="btn btn-default btn-sm" id="btn-td-ask-agent-empty">${ICONS.agent}<span>${L('问 Agent', 'Ask Agent')}</span></button>
           </div>
         `;
       }
@@ -2408,11 +2387,17 @@
               <span class="doc-byline">${esc(pick(asset.dateFull))} · ${esc(spkSummary)} · ${esc(asset.duration)}</span>
             </div>
             <div class="td-detail-actions">
-              <button type="button" class="btn btn-default btn-sm" id="btn-td-export-md" title="${L('下载 Markdown 文件', 'Export Markdown')}">${ICONS.download}<span>.md</span></button>
-              <button type="button" class="btn btn-default btn-sm" id="btn-td-copy-all">${ICONS.copy}<span>${L('复制', 'Copy')}</span></button>
               <button type="button" class="btn btn-default btn-sm" id="btn-td-ask-agent">${ICONS.agent}<span>${L('问 Agent', 'Ask Agent')}</span></button>
-              ${canEdit ? `<button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-edit">${ICONS.edit}<span>${isEditing ? L('收起', 'Close') : L('修改', 'Edit')}</span></button>` : ''}
-              ${canEdit ? `<button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-priv">${asset.visibility === 'private' ? L('共享', 'Share') : L('转私密', 'Private')}</button>` : ''}
+              <div class="apple-more-wrap">
+                <button type="button" class="btn btn-default btn-sm apple-more-btn" id="btn-td-more" aria-expanded="false" title="${L('更多操作', 'More actions')}">•••</button>
+                <div class="apple-more-menu" id="td-more-menu" hidden>
+                  <button type="button" class="amm-item" id="btn-td-export-md">${ICONS.download}<span>${L('导出 Markdown (.md)', 'Export Markdown (.md)')}</span></button>
+                  ${canAudio && state.localAudioCache !== 'text-only' ? `<button type="button" class="amm-item" id="btn-td-dl-audio">${ICONS.download}<span>${L('定位本机原声 (.m4a)', 'Reveal Local Audio (.m4a)')}</span></button>` : ''}
+                  <button type="button" class="amm-item" id="btn-td-copy-all">${ICONS.copy}<span>${L('复制摘要与原文', 'Copy Summary & Transcript')}</span></button>
+                  ${canEdit ? `<div class="amm-sep"></div><button type="button" class="amm-item" id="btn-toggle-edit">${ICONS.edit}<span>${isEditing ? L('取消修改', 'Close Edit') : L('修改摘要', 'Edit Summary')}</span></button>` : ''}
+                  ${canEdit ? `<button type="button" class="amm-item" id="btn-toggle-priv">${ICONS.lock}<span>${asset.visibility === 'private' ? L('改为团队共享', 'Share with Team') : L('转为仅自己可见', 'Make Private')}</span></button>` : ''}
+                </div>
+              </div>
             </div>
           </div>
 
@@ -2428,8 +2413,7 @@
 
           <div class="td-dispatch-section">
             <div class="td-dispatch-head">
-              <strong>${L('分发到各 App', 'Dispatch to Apps')}</strong>
-              <button type="button" class="btn btn-ghost btn-sm" id="btn-td-manage-apps">${L('管理分发规则 →', 'Manage Apps →')}</button>
+              <strong>${L('分发结果', 'Dispatched')}</strong>
             </div>
             <div class="td-dispatch-list">${dispatchHTML}</div>
           </div>
@@ -2443,17 +2427,16 @@
       <header class="pane-bar">
         <div class="pb-title">
           <span>${esc(t('navToday'))}</span>
-          <span class="pb-meta">${L(`${vis.length} 条本机记录 · 原声绝不上云`, `${vis.length} local captures · Raw audio stays on Mac`)}</span>
         </div>
         <div style="display:flex;align-items:center;gap:7px;">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-tss-pullback5m">${t('mbpPullbackBtn')}</button>
           <button type="button" class="btn btn-default btn-sm" id="btn-quick-prompt" title="⌘⇧Space">
             ${ICONS.bolt}<span>${L('快速口述', 'Quick Prompt')}</span>
           </button>
           <button type="button" class="btn ${state.isRecordingLive ? 'btn-danger' : 'btn-primary'} btn-sm" id="btn-toggle-session">
             <span class="rec-dot ${state.isRecordingLive ? 'is-live' : ''}"></span>
-            <span>${state.isRecordingLive ? L(`停止 ${formatSec(state.liveRecSec)}`, `Stop ${formatSec(state.liveRecSec)}`) : L('长会话录制', 'Start Session')}</span>
+            <span>${state.isRecordingLive ? L(`停止 ${formatSec(state.liveRecSec)}`, `Stop ${formatSec(state.liveRecSec)}`) : L('录制会话', 'Record')}</span>
           </button>
-          ${renderHardwareCapsuleHTML()}
         </div>
       </header>
 
@@ -2469,17 +2452,15 @@
               <div class="td-filter-row">
                 ${[
                   ['all', L('全部', 'All')],
-                  ['pending', L('待核对', 'Drafts')],
-                  ['prompt', L('⚡ 口述', '⚡ Prompts')],
-                  ['session', L('会话', 'Sessions')],
-                  ['private', L('私密', 'Private')]
+                  ['pending', L('待确认', 'Drafts')],
+                  ['prompt', L('⚡ 口述', '⚡ Prompts')]
                 ].map(([k, lbl]) => `<button type="button" class="td-fchip ${filter === k ? 'is-active' : ''}" data-td-filter="${k}">${lbl}</button>`).join('')}
               </div>
             </div>
 
             <div class="td-feed-scroll">
-              ${todayRows.length ? `<div class="td-group-label">${L('今天', 'Today')} · ${todayRows.length}</div>${todayRows.map(renderFeedRow).join('')}` : ''}
-              ${weekRows.length ? `<div class="td-group-label">${L('本周', 'This Week')} · ${weekRows.length}</div>${weekRows.map(renderFeedRow).join('')}` : ''}
+              ${todayRows.length ? `<div class="td-group-label">${L('今天', 'Today')}</div>${todayRows.map(renderFeedRow).join('')}` : ''}
+              ${weekRows.length ? `<div class="td-group-label">${L('本周', 'This Week')}</div>${weekRows.map(renderFeedRow).join('')}` : ''}
               ${!filtered.length ? `<div class="td-feed-empty">${L('暂无匹配记录', 'No captures found')}</div>` : ''}
             </div>
           </aside>
@@ -2542,13 +2523,23 @@
       renderView();
     }));
 
-    // Detail Actions
+    // Detail Actions + Native Apple ••• Popover
     if (asset) {
+      $('#btn-td-more', root)?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const menu = $('#td-more-menu', root);
+        if (!menu) return;
+        const open = menu.hidden;
+        menu.hidden = !open;
+        e.currentTarget.setAttribute('aria-expanded', String(open));
+      });
       $('#btn-td-export-md', root)?.addEventListener('click', () => {
+        const menu = $('#td-more-menu', root); if (menu) menu.hidden = true;
         downloadTextFile(`${asset.id}.md`, formatAssetMarkdown(asset));
         showToast(L('已导出 Markdown 文件到本机', 'Exported Markdown file locally'));
       });
       $('#btn-td-copy-all', root)?.addEventListener('click', () => {
+        const menu = $('#td-more-menu', root); if (menu) menu.hidden = true;
         navigator.clipboard?.writeText(formatAssetMarkdown(asset)).catch(() => {});
         showToast(L('已复制完整摘要与原文', 'Copied summary & transcript'));
       });
@@ -2562,11 +2553,8 @@
         state.activeTab = 'agent';
         renderAll();
       });
-      $('#btn-td-manage-apps', root)?.addEventListener('click', () => {
-        state.activeTab = 'apps';
-        renderAll();
-      });
       $('#btn-td-dl-audio', root)?.addEventListener('click', () => {
+        const menu = $('#td-more-menu', root); if (menu) menu.hidden = true;
         showToast(L(`已定位本机原声：~/Rutta Bar/Audio/${asset.id}.m4a`, `Located local clip: ~/Rutta Bar/Audio/${asset.id}.m4a`));
       });
       $('#btn-audio-play', root)?.addEventListener('click', () => {
@@ -2969,14 +2957,12 @@
       <header class="pane-bar">
         <div class="pb-title">
           <span>Agent</span>
-          <span class="pb-meta">${L('本机上下文 · 预览后分发到各 App', 'Local context · Preview before dispatch')}</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
           <button type="button" class="btn btn-default btn-sm" id="btn-ag-copy-mcp" title="${esc(subUri)}">
             <span class="led-dot is-ready" style="width:6px;height:6px;"></span>
             <span style="font-family:var(--mono);font-size:11px;">MCP · 41730</span>
           </button>
-          ${renderHardwareCapsuleHTML()}
         </div>
       </header>
 
@@ -3110,286 +3096,321 @@
    * All roles see the EXACT SAME 7 mainstream Apps!
    * Clean distinction: 个人工具 (each member owns independently) vs 团队管道 (workspace-level, Admin-managed)
    * ===================================================================== */
+  /* =====================================================================
+   * V43 APPLE-MINIMAL APPS & DISPATCH VIEW + OFFICIAL bar.rutta.io FLOW VISUAL
+   * Cuts 55 noisy buttons -> ~16 crisp Apple Settings controls!
+   * Top: Official bar.rutta.io Ambient Capture -> R1 -> Ambient Dispatch visual
+   * Below: Clean Apple System Settings rows (1 click -> focused Single-App Sheet)
+   * ===================================================================== */
+  let activeDetailAppId = null;
+
+  function openAppDetailSheet(appId) {
+    activeDetailAppId = appId;
+    const modal = $('#app-detail-modal');
+    if (!modal) return;
+    modal.hidden = false;
+    renderAppDetailSheet();
+  }
+
+  function renderAppDetailSheet() {
+    const modal = $('#app-detail-modal');
+    if (!modal || modal.hidden || !activeDetailAppId) return;
+    const aid = activeDetailAppId;
+    const c = connectorById(aid);
+    const routes = (state.appRoutes && state.appRoutes[aid]) || [];
+    const isConn = isAppConnected(aid);
+    const isTeam = isTeamApp(aid);
+    const hwBlocked = isAppHardwareBlocked(aid);
+    const canAuth = canManageAppAuth(aid);
+    const displayName = aid === 'gmail' ? 'Gmail & Google Calendar' : (c?.name || aid);
+
+    $('#ad-app-icon').innerHTML = renderToolMark(aid, 'lg');
+    $('#ad-modal-title').textContent = displayName;
+    $('#ad-modal-sub').textContent = pick(c?.trustBrief) || (c?.mode || '');
+
+    const body = $('#ad-body');
+    const act = $('#ad-actions');
+    body.innerHTML = `
+      <div class="ad-status-row">
+        <span class="asc-status-dot ${isConn ? '' : 'is-off'}">
+          <i></i>
+          ${isConn ? L('已连接 · 运行中', 'Connected · Active') : hwBlocked ? L('需配发个人 R1', 'Needs Personal R1') : L('未连接', 'Not Connected')}
+        </span>
+        <span class="asc-scope-chip ${isTeam ? 'is-team' : ''}">${isTeam ? L('团队共享', 'Team Shared') : L('个人工具', 'Personal')}</span>
+      </div>
+
+      <div class="prop-group">
+        ${routes.map((rt) => `
+          <div class="prop-row">
+            <div style="min-width:0;padding-right:12px;">
+              <div style="font-weight:580;color:var(--ink);font-size:13px;">${esc(pick(rt.feature) || pick(rt.name))}</div>
+              <div style="font-size:11.5px;color:var(--label-3);margin-top:2px;">${esc(pick(rt.capability || rt.samplePreview))}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+              <button type="button" class="btn btn-ghost btn-sm" data-ad-demo="${aid}:${rt.id}">${L('演示', 'Preview')}</button>
+              ${isConn
+                ? `<button type="button" class="switch" style="transform:scale(0.86);" data-ad-toggle="${aid}:${rt.id}" role="switch" aria-checked="${rt.enabled}"></button>`
+                : `<span style="color:var(--label-3);">${ICONS.lock}</span>`}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="ad-guard-note">
+        ${ICONS.shield}
+        <span>${esc(pick(c?.trustBrief) || L('最小权限安全运行，原始音频始终留在 Mac 本机。', 'Least-privilege access — raw audio stays on your Mac.'))}</span>
+      </div>
+    `;
+
+    act.innerHTML = `
+      ${canAuth ? `
+        <button type="button" class="btn ${isConn ? 'btn-ghost' : 'btn-primary'}" id="btn-ad-auth">
+          ${isConn ? L('断开连接', 'Disconnect') : L(`连接 ${displayName}`, `Connect ${displayName}`)}
+        </button>
+      ` : `<span style="font-size:11.5px;color:var(--label-3);margin-right:auto;">${hwBlocked ? L('管理员配发个人 R1 后开启', 'Requires Personal R1') : L('由团队管理员统一管理', 'Managed by Team Admin')}</span>`}
+      <button type="button" class="btn btn-default" id="btn-ad-preview">${ICONS.playCircle}<span>${L('看目标效果', 'Live Preview')}</span></button>
+      <button type="button" class="btn btn-primary" id="btn-ad-done">${L('完成', 'Done')}</button>
+    `;
+
+    $$('[data-ad-demo]', body).forEach((b) => b.addEventListener('click', () => {
+      const [a, r] = b.dataset.adDemo.split(':');
+      modal.hidden = true;
+      openWorkflowLivePreview(a, r);
+    }));
+    $$('[data-ad-toggle]', body).forEach((sw) => sw.addEventListener('click', () => {
+      const [a, r] = sw.dataset.adToggle.split(':');
+      toggleRoute(a, r);
+      renderAll();
+      renderAppDetailSheet();
+    }));
+    $('#btn-ad-auth', act)?.addEventListener('click', () => {
+      const nextState = !isAppConnected(aid);
+      setAppConnected(aid, nextState, { silentBanner: true });
+      renderAll();
+      renderAppDetailSheet();
+      showToast(nextState ? L(`已连接 ${displayName}`, `Connected ${displayName}`) : L(`已断开 ${displayName}`, `Disconnected ${displayName}`));
+    });
+    $('#btn-ad-preview', act)?.addEventListener('click', () => {
+      modal.hidden = true;
+      openWorkflowLivePreview(aid);
+    });
+    $('#btn-ad-done', act)?.addEventListener('click', () => { modal.hidden = true; });
+  }
+
   function renderAppsView(root) {
     const mainAppPool = getUserAppPool();
-    const unconnectedIds = getUnconnectedApps();
-    const connectedIds = getConnectedApps();
-    const connectedCount = connectedIds.length;
-    const filter = state.appsFilter || 'all';
-
-    const appLabel = (id) => (id === 'gmail' ? 'Gmail & Google Calendar' : (connectorById(id)?.name || id));
-
-    const visiblePool = mainAppPool.filter((id) => {
-      const isConn = isAppConnected(id);
-      if (filter === 'personal') return !isTeamApp(id);
-      if (filter === 'team') return isTeamApp(id);
-      if (filter === 'unconnected') return !isConn;
-      return true;
-    });
-
+    const connectedCount = getConnectedApps().length;
     const subState = state.subscriptions || { enabled: true, mcpUri: 'mcp://localhost:41730/rutta-r1/stream' };
     const subOn = Boolean(subState.enabled);
-    const devForSub = myDevice();
-    const r1Thumb = devForSub ? (devForSub.state === 'muted' ? 'assets/switch-photo-mute.webp' : heroFinishPhoto(devForSub.finish)) : null;
 
-    const discoverTileHTML = filter === 'all' ? `
-      <article class="app-sub-card" id="card-discover-more">
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
-          <div style="display:flex;align-items:center;gap:11px;min-width:0;">
-            <div class="sub-r1-medallion" style="width:44px;height:36px;border-radius:10px;">
-              ${r1Thumb ? `<img src="${r1Thumb}" alt="R1" style="width:38px;">` : ICONS.radio}
-            </div>
-            <div style="min-width:0;">
-              <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
-                <strong style="font-size:14.5px;color:#FFFFFF;">${L('订阅我的语音资产', 'Voice Asset Feed')}</strong>
-                <span style="display:inline-flex;align-items:center;gap:5px;font-size:10.5px;padding:1.5px 7px;border-radius:999px;background:rgba(255,255,255,0.10);color:${subOn ? '#34D399' : 'rgba(255,255,255,0.55)'};">
-                  <span class="led-dot ${subOn ? 'is-ready' : 'is-off'}" style="width:5.5px;height:5.5px;"></span>
-                  ${subOn ? L('已开启', 'On') : L('已暂停', 'Paused')}
-                </span>
+    const appLabel = (id) => (id === 'gmail' ? 'Gmail & Google Calendar' : (connectorById(id)?.name || id));
+    const flowRows = [
+      { id: 'claude', name: 'Claude', status: L('项目背景已就绪', 'Context drafted') },
+      { id: 'codex', name: 'Codex & Linear', status: L('编程上下文 · R1-108', 'Dev context · Ticket') },
+      { id: 'notion', name: 'Notion', status: L('排期原位更新', 'Roadmap updated') },
+      { id: 'slack', name: 'Slack', status: L('#product 3 行草稿', '#product draft') },
+      { id: 'hubspot', name: 'HubSpot', status: L('商机备注 · 金额锁定', 'Deal note drafted') },
+      { id: 'gmail', name: 'Gmail & Cal', status: L('跟进草稿 & 暂定占位', 'Follow-up & hold') },
+      { id: 'apple', name: 'Apple Notes', status: L('0ms 本机私密', 'Local private') }
+    ];
+    const waveBars1 = [4, 9, 14, 7, 19, 12, 23, 16, 8, 22, 17, 11, 26, 14, 9, 20, 13, 7, 16, 11, 6, 14, 8, 5];
+    const waveBars2 = [5, 11, 8, 17, 21, 10, 15, 24, 13, 9, 18, 25, 12, 16, 8, 19, 11, 7, 14, 9, 12, 6, 9, 4];
+
+    const officialFlowBannerHTML = `
+      <section class="rutta-flow-banner" id="rutta-flow-banner" aria-label="${L('官网同款语音分发示意', 'Ambient Capture & Dispatch')}">
+        <div class="rfb-plot" aria-hidden="true"></div>
+        <div class="rfb-scene" aria-hidden="true">
+          <img class="rfb-photo" src="assets/hero-r1-twilight-wide.webp" alt="Rutta Bar R1 on MacBook" width="1344" height="616">
+          <span class="rfb-diode"></span>
+        </div>
+        <svg class="rfb-svg" aria-hidden="true"></svg>
+
+        <div class="rfb-grid">
+          <div class="rfb-col-left">
+            <div class="rfb-eyebrow"><span>01</span>${L('本机声纹捕获', 'AMBIENT CAPTURE')}</div>
+            <div class="rfb-voices">
+              <div class="rfb-speaker">
+                <div class="rfb-spk-meta"><span>MAYA</span><em>${L('[已授权]', '[ENROLLED]')}</em></div>
+                <div class="rfb-quote">${L('“上线改到 12 月 10 日。”', '“Let’s ship Dec 10.”')}</div>
+                <div class="rfb-wave">${waveBars1.map((h) => `<i style="height:${h}px"></i>`).join('')}</div>
               </div>
-              <div style="font-size:11.5px;color:rgba(255,255,255,0.62);margin-top:2px;">
-                ${L('不同于成品 App 同步：直接开放你的文字与本地原声给任意工具订阅', 'Stream your own R1 notes & local audio paths to any AI or local tool')}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="sub-hero-endpoint ${subOn ? '' : 'is-paused'}" style="padding:8px 8px 8px 12px;font-size:11px;">
-          <span>${esc(subState.mcpUri)}</span>
-          <button type="button" class="sub-code-copy" id="btn-card-copy-mcp">${ICONS.copy}<span>${L('复制', 'Copy')}</span></button>
-        </div>
-
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-          <span style="font-size:11px;color:rgba(255,255,255,0.55);display:inline-flex;align-items:center;gap:5px;">
-            ${ICONS.shield}<span>${L('仅本机直连 · 原声绝不上云', 'Local only · Zero cloud audio')}</span>
-          </span>
-          <button type="button" class="os-btn-connect" style="height:28px;padding:0 12px;font-size:11.5px;" id="btn-card-open-subscribe">${L('管理订阅 →', 'Manage →')}</button>
-        </div>
-      </article>
-    ` : '';
-
-    const ARCH_META = {
-      claude: L('MCP 上下文', 'MCP Context'),
-      codex: L('编程 MCP', 'Dev MCP'),
-      notion: L('原位更新', 'In-Place'),
-      slack: L('3 行简讯', '3-Line Digest'),
-      hubspot: L('金额锁定', 'Amount Lock'),
-      gmail: L('仅存草稿', 'Drafts Only'),
-      apple: L('0ms 本机', '0ms Local')
-    };
-
-    const renderAppCard = (aid) => {
-      const c = connectorById(aid);
-      const routes = (state.appRoutes && state.appRoutes[aid]) || [];
-      const isConn = isAppConnected(aid);
-      const isTeam = isTeamApp(aid);
-      const hwBlocked = isAppHardwareBlocked(aid);
-      const highlightPending = state.pendingUnlockAppId === aid && !isConn;
-      const justConnected = (state.justConnectedApps || []).includes(aid) && isConn;
-      const displayName = appLabel(aid);
-      const allowedList = pick(c.allowedScopes) || [];
-      const deniedList = pick(c.deniedScopes) || [];
-      const scopeTooltip = L(
-        `允许：${allowedList.join('；')} | 禁止：${deniedList.join('；')}`,
-        `Allowed: ${allowedList.join('; ')} | Blocked: ${deniedList.join('; ')}`
-      );
-
-      let authActionHTML = '';
-      if (hwBlocked) {
-        authActionHTML = `<span class="asc-team-managed-pill is-paused" title="${L('管理员配发个人 R1 后即可本机私密写入 Apple Notes & Reminders', 'Available once Admin assigns a personal R1 for local writes')}">${ICONS.lock}<span>${L('需配发个人 R1', 'Needs Personal R1')}</span></span>`;
-      } else if (isTeam && !isAdmin()) {
-        authActionHTML = isConn
-          ? `<span class="asc-team-managed-pill" title="${L('该团队共享工具由管理员统一连接，你可以在下方自主开关是否同步', 'Connected workspace-wide by Admin; toggle individual syncs below')}">${ICONS.shield}<span>${L('团队已接入', 'Managed by Team')}</span></span>`
-          : `<span class="asc-team-managed-pill is-paused" title="${L('团队管理员当前已暂停此工具，联系管理员 Maya 即可重新开启', 'Paused by team Admin Maya')}">${ICONS.lock}<span>${L('管理员已暂停', 'Paused by Admin')}</span></span>`;
-      } else {
-        authActionHTML = `
-          <button type="button" class="asc-auth-btn ${isConn ? 'is-connected' : 'is-connect'}" data-manual-auth="${aid}">
-            ${isConn ? (isTeam ? L('断开团队', 'Disconnect Team') : L('断开', 'Disconnect')) : (isTeam ? L('接入团队', 'Connect Team') : L('连接 App', 'Connect App'))}
-          </button>
-        `;
-      }
-
-      const lockReason = hwBlocked
-        ? L('需管理员配发个人 R1 后开启本机写入', 'Requires personal R1 assigned by Admin')
-        : isTeam && !isAdmin()
-          ? L('团队管理员已暂停此工具，恢复后自动可用', 'Paused by Admin — resumes once re-enabled')
-          : L(`连接后开启以下 ${routes.length} 项分发`, `Connect to enable ${routes.length} tailored flows`);
-
-      return `
-        <article class="app-studio-card ${isConn ? '' : 'is-unconnected'} ${highlightPending ? 'is-highlighted' : ''} ${justConnected ? 'is-just-connected' : ''}" data-app-card="${aid}">
-          <div class="asc-header">
-            <div class="asc-id">
-              ${renderToolMark(aid, 'lg')}
-              <div class="asc-meta">
-                <div class="asc-name-row">
-                  <strong class="asc-name">${esc(displayName)}</strong>
-                  <span class="asc-arch-pill">${esc(ARCH_META[aid] || '')}</span>
-                  <span class="asc-scope-chip ${isTeam ? 'is-team' : ''}">${isTeam ? L('团队', 'Team') : L('个人', 'Personal')}</span>
-                  <span class="asc-status-dot ${isConn ? '' : 'is-off'}">
-                    <i></i>
-                    ${isConn ? L('已连', 'On') : hwBlocked ? L('需 R1', 'Needs R1') : (isTeam && !isAdmin() ? L('已暂停', 'Paused') : L('未连', 'Off'))}
-                  </span>
-                </div>
-                <div class="asc-trust-sub" title="${esc(scopeTooltip)}">
-                  ${ICONS.shield}
-                  <span>${esc(pick(c.trustBrief) || c.mode)}</span>
-                </div>
+              <div class="rfb-speaker">
+                <div class="rfb-spk-meta"><span>SAM</span><em>${L('[已授权]', '[ENROLLED]')}</em></div>
+                <div class="rfb-quote">${L('“发本地安全说明给 Acme。”', '“Send Acme the local spec.”')}</div>
+                <div class="rfb-wave">${waveBars2.map((h) => `<i style="height:${h}px"></i>`).join('')}</div>
               </div>
             </div>
-            ${authActionHTML}
+            <div class="rfb-foot-note">${L('0 按键 · 原声只留本机 Mac', '0 BUTTONS PRESSED · AUDIO STAYS LOCAL')}</div>
           </div>
 
-          ${!isConn ? `
-            <div class="asc-lock-banner">
-              <span>${ICONS.lock}<span>${esc(lockReason)}</span></span>
-              <span style="font-size:11px;opacity:0.8;white-space:nowrap;flex-shrink:0;">${L('点「演示」先看效果', 'Preview live first')}</span>
+          <div class="rfb-col-center">
+            <div class="rfb-hw-tag">
+              <span class="rfb-hw-dot"></span>
+              <span>RUTTA BAR R1 · 32 MM / USB-C · <em>${L('设计中', 'IN DESIGN')}</em></span>
             </div>
-          ` : ''}
+          </div>
 
-          <div class="asc-wf-list">
-            ${routes.map((rt) => `
-              <div class="asc-wf-item ${isConn ? '' : 'is-locked'} ${isConn && !rt.enabled ? 'is-disabled' : ''}">
-                <div class="asc-wf-main">
-                  <div class="asc-wf-title-row">
-                    <span class="asc-wf-feature">${esc(pick(rt.feature) || pick(rt.name))}</span>
-                    ${rt.scopeTag ? `<span class="asc-wf-target">${esc(pick(rt.scopeTag))}</span>` : ''}
-                  </div>
-                  <div class="asc-wf-desc">${esc(pick(rt.capability || rt.samplePreview))}</div>
-                </div>
-                <div class="asc-wf-controls">
-                  <button type="button" class="asc-demo-trigger" data-wf-demo="${aid}:${rt.id}">
-                    ${ICONS.playCircle}<span>${L('演示', 'Preview')}</span>
+          <div class="rfb-col-right">
+            <div class="rfb-eyebrow"><span>02</span>${L('差异化定向分发', 'AMBIENT DISPATCH')}</div>
+            <div class="rfb-dispatch-list">
+              ${flowRows.map((fr) => {
+                const conn = isAppConnected(fr.id);
+                return `
+                  <button type="button" class="rfb-app-row ${conn ? '' : 'is-off'}" data-open-app-sheet="${fr.id}">
+                    ${renderToolMark(fr.id, 'sm')}
+                    <strong class="rfb-app-name">${esc(fr.name)}</strong>
+                    <span class="rfb-app-status">${conn ? esc(fr.status) : L('点击连接', 'Connect')}</span>
                   </button>
-                  ${isConn
-                    ? `<button type="button" class="switch" style="transform:scale(0.86);" data-apps-toggle-rt="${aid}:${rt.id}" role="switch" aria-checked="${rt.enabled}" aria-label="${esc(pick(rt.feature) || pick(rt.name))}"></button>`
-                    : `<span class="asc-locked-indicator" title="${esc(lockReason)}">${ICONS.lock}</span>`}
-                </div>
-              </div>
-            `).join('')}
+                `;
+              }).join('')}
+            </div>
           </div>
-        </article>
-      `;
-    };
+        </div>
+      </section>
+    `;
 
-    const archetypeSections = [
-      { title: L('AI 助手与编程', 'AI & Coding'), sub: L('本机 MCP 挂载 · 零源码上传', 'Local MCP context · Zero code upload'), ids: ['claude', 'codex'] },
-      { title: L('项目文档与团队通知', 'Projects & Team Chat'), sub: L('原位更新 0 重复 · 3 行精简简报', 'In-place updates · 3-line digests'), ids: ['notion', 'slack'] },
-      { title: L('客户跟进与邮件', 'Sales & Follow-Up'), sub: L('金额只读锁定 · 仅存草稿绝不代发', 'Amount locked · Drafts only, never sends'), ids: ['hubspot', 'gmail'] },
-      { title: L('本机私密与个人订阅', 'Local Private & Voice Feed'), sub: L('0ms 本机写入 · 原声绝不上云', '0ms on-Mac · Raw audio never uploaded'), ids: ['apple'], includeFeed: true }
+    const groups = [
+      { title: L('AI 助手与编程', 'AI & Coding'), sub: L('本机 MCP 上下文 · 零源码上传', 'Local MCP · Zero code upload'), ids: ['claude', 'codex'] },
+      { title: L('项目文档与团队通知', 'Projects & Chat'), sub: L('原位更新 · 3 行精简草稿', 'In-place updates · 3-line digests'), ids: ['notion', 'slack'] },
+      { title: L('客户跟进与邮件', 'Sales & Mail'), sub: L('金额锁定 · 仅存草稿绝不代发', 'Amount locked · Drafts only'), ids: ['hubspot', 'gmail'] },
+      { title: L('本机私密与订阅流', 'Local Private & Feed'), sub: L('0ms 本机直写 · 零云端存储', '0ms on-Mac · Zero cloud'), ids: ['apple', '__voice_feed__'] }
     ];
 
-    const appsBodyHTML = filter === 'all'
-      ? archetypeSections.map((sec) => `
-          <section class="apps-arch-section">
-            <div class="apps-arch-head">
-              <strong>${esc(sec.title)}</strong>
-              <span>${esc(sec.sub)}</span>
-            </div>
-            <div class="app-studio-grid">
-              ${sec.ids.map(renderAppCard).join('')}
-              ${sec.includeFeed ? discoverTileHTML : ''}
-            </div>
-          </section>
-        `).join('')
-      : `<section class="app-studio-grid" id="app-studio-grid">${visiblePool.length ? visiblePool.map(renderAppCard).join('') : `
-          <div class="studio-empty-state">
-            <span class="agent-done-icon">${ICONS.check}</span>
-            <strong style="font-size:14px;color:var(--ink);">${L(`全部 ${mainAppPool.length} 个常用 App 已连接就绪`, `All ${mainAppPool.length} Daily Apps Connected`)}</strong>
-            <button type="button" class="btn btn-default btn-sm" id="btn-reset-apps-filter">${L(`查看全部 App (${mainAppPool.length})`, `Show All Apps (${mainAppPool.length})`)}</button>
-          </div>
-        `}</section>`;
+    const settingsListHTML = groups.map((g) => `
+      <section class="apple-list-group">
+        <div class="alg-head">
+          <strong>${esc(g.title)}</strong>
+          <span>${esc(g.sub)}</span>
+        </div>
+        <div class="apple-list-card">
+          ${g.ids.map((aid) => {
+            if (aid === '__voice_feed__') {
+              return `
+                <button type="button" class="apple-app-row" id="btn-row-voice-feed">
+                  <span class="tool-mark is-md" style="background:#111318;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4"/><path d="M19.4 4.6a10.5 10.5 0 0 1 0 14.8"/><path d="M4.6 19.4a10.5 10.5 0 0 1 0-14.8"/></svg></span>
+                  <span class="aar-main">
+                    <strong>${L('订阅我的语音资产', 'Voice Asset Feed')}</strong>
+                    <small style="font-family:var(--mono);font-size:11px;">${esc(subState.mcpUri || 'mcp://localhost:41730/rutta-r1/stream')}</small>
+                  </span>
+                  <span class="aar-right">
+                    <span class="aar-state ${subOn ? 'is-on' : ''}">${subOn ? L('已开启', 'On') : L('已暂停', 'Off')}</span>
+                    <span class="aar-chev">›</span>
+                  </span>
+                </button>
+              `;
+            }
+            const c = connectorById(aid);
+            const isConn = isAppConnected(aid);
+            const hwBlocked = isAppHardwareBlocked(aid);
+            const activeCnt = getActiveRouteCount(aid);
+            const totalCnt = (state.appRoutes[aid] || []).length;
+            return `
+              <button type="button" class="apple-app-row" data-open-app-sheet="${aid}">
+                ${renderToolMark(aid, 'md')}
+                <span class="aar-main">
+                  <strong>${esc(appLabel(aid))}</strong>
+                  <small>${esc(pick(c?.trustBrief) || '')}</small>
+                </span>
+                <span class="aar-right">
+                  <span class="aar-state ${isConn ? 'is-on' : ''}">
+                    ${isConn ? L(`已开启 ${activeCnt}/${totalCnt}`, `${activeCnt}/${totalCnt} On`) : hwBlocked ? L('需个人 R1', 'Needs R1') : L('未连接', 'Off')}
+                  </span>
+                  <span class="aar-chev">›</span>
+                </span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </section>
+    `).join('');
 
     root.innerHTML = `
       <header class="pane-bar">
         <div class="pb-title">
           <span>${esc(t('navApps'))}</span>
-          <span class="pb-meta">${L(`已连 ${connectedCount}/${mainAppPool.length} · 按工具特性差异化分发`, `${connectedCount}/${mainAppPool.length} connected · Tailored per app`)}</span>
+          <span class="pb-meta">${L(`已连 ${connectedCount}/${mainAppPool.length}`, `${connectedCount}/${mainAppPool.length} connected`)}</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
-          ${renderHardwareCapsuleHTML()}
+          <button type="button" class="studio-sub-entry-btn" id="btn-open-subscribe-sheet">
+            <span class="led-dot ${subOn ? 'is-ready' : 'is-off'}"></span>
+            <span>${L('订阅我的语音资产', 'Voice Asset Feed')}</span>
+          </button>
+          <button type="button" class="btn btn-default btn-sm" id="btn-open-prompt-pair">
+            ${ICONS.spark}<span>${L('让 AI 自动接入', 'AI Auto-Connect')}</span>
+          </button>
         </div>
       </header>
 
       <div class="scroll-y">
-        <div class="page-wrap" style="gap:15px;">
-          <div class="studio-toolbar" id="studio-toolbar">
-            <div class="apple-seg" role="tablist">
-              <button type="button" class="apple-seg-btn ${filter === 'all' ? 'is-active' : ''}" data-apps-filter="all">${L('全部', 'All')} ${mainAppPool.length}</button>
-              <button type="button" class="apple-seg-btn ${filter === 'personal' ? 'is-active' : ''}" data-apps-filter="personal">${L('个人', 'Personal')} ${PERSONAL_APP_IDS.length}</button>
-              <button type="button" class="apple-seg-btn ${filter === 'team' ? 'is-active' : ''}" data-apps-filter="team">${L('团队共享', 'Team')} ${TEAM_APP_IDS.length}</button>
-              <button type="button" class="apple-seg-btn ${filter === 'unconnected' ? 'is-active' : ''}" data-apps-filter="unconnected">${L('未连接', 'Pending')} ${unconnectedIds.length}</button>
-            </div>
-
-            <div class="studio-toolbar-right">
-              ${unconnectedIds.length === 0 ? `<span class="studio-all-ready-pill">${ICONS.check}<span>${L(`全部 ${mainAppPool.length} 个已连接`, `All ${mainAppPool.length} Ready`)}</span></span>` : ''}
-              <button type="button" class="studio-sub-entry-btn" id="btn-open-subscribe-sheet">
-                <span class="led-dot ${subOn ? 'is-ready' : 'is-off'}"></span>
-                <span>${L('订阅我的语音资产', 'Voice Asset Feed')}</span>
-              </button>
-              <button type="button" class="btn btn-default btn-sm" id="btn-open-prompt-pair">
-                ${ICONS.spark}<span>${L('让 AI 自动接入', 'AI Auto-Connect')}</span>
-              </button>
-            </div>
+        <div class="apps-clean-wrap">
+          ${officialFlowBannerHTML}
+          <div class="apps-settings-grid">
+            ${settingsListHTML}
           </div>
-
-          ${appsBodyHTML}
         </div>
       </div>
     `;
 
-    wireHardwareCapsule(root);
-
     $('#btn-open-subscribe-sheet', root)?.addEventListener('click', () => openConnectWizard());
-    $('#btn-card-open-subscribe', root)?.addEventListener('click', () => openConnectWizard());
-    $('#btn-card-copy-mcp', root)?.addEventListener('click', () => {
-      navigator.clipboard?.writeText(subState.mcpUri).catch(() => {});
-      showToast(L('已复制本机订阅地址', 'Local feed URL copied'));
-    });
+    $('#btn-row-voice-feed', root)?.addEventListener('click', () => openConnectWizard());
     $('#btn-open-prompt-pair', root)?.addEventListener('click', () => openPromptPairModal());
-    $$('[data-apps-filter]', root).forEach((b) => b.addEventListener('click', () => {
-      state.appsFilter = b.dataset.appsFilter;
-      renderView();
-    }));
-    $('#btn-reset-apps-filter', root)?.addEventListener('click', () => {
-      state.appsFilter = 'all';
-      renderView();
-    });
+    $$('[data-open-app-sheet]', root).forEach((b) => b.addEventListener('click', () => openAppDetailSheet(b.dataset.openAppSheet)));
 
-    $$('[data-manual-auth]', root).forEach((b) => b.addEventListener('click', () => {
-      const id = b.dataset.manualAuth;
-      if (!canManageAppAuth(id)) return;
-      const nextState = !isAppConnected(id);
-      setAppConnected(id, nextState, { silentBanner: true });
-      if (nextState) {
-        state.justConnectedApps = [id];
-        if (state.appsFilter === 'unconnected' && getUnconnectedApps().length === 0) {
-          state.appsFilter = 'all';
-        }
-        setTimeout(() => {
-          state.justConnectedApps = (state.justConnectedApps || []).filter((x) => x !== id);
-          if (state.activeTab === 'apps') renderView();
-        }, 2600);
+    // Official bar.rutta.io exact geometric Bezier trace drawer (adapts cleanly to any viewport & ZH/EN)
+    const bannerEl = $('#rutta-flow-banner', root);
+    if (bannerEl) {
+      const drawWires = () => {
+        const svg = $('.rfb-svg', bannerEl);
+        const scene = $('.rfb-scene', bannerEl);
+        if (!svg || !scene) return;
+        const rect = bannerEl.getBoundingClientRect();
+        if (rect.width < 100 || rect.height < 60) return;
+        svg.setAttribute('viewBox', `0 0 ${rect.width.toFixed(1)} ${rect.height.toFixed(1)}`);
+        const bounds = (el) => {
+          const b = el.getBoundingClientRect();
+          return { x: b.left - rect.left, y: b.top - rect.top, w: b.width, h: b.height };
+        };
+        const photo = bounds(scene);
+        // Official normalized coordinates on 1344x616 twilight R1 photo:
+        // Left capture anchors into R1 left bevel (0.528), right dispatch fans out of R1 right cap (0.746)
+        const point = (u, v) => [photo.x + u * photo.w, photo.y + v * photo.h];
+        const trace = (a, b, slot, kind = 'dispatch') => {
+          const [x, y] = a;
+          const [x2, y2] = b;
+          const mid = (x + x2) / 2;
+          const half = (x2 - x) * 0.32;
+          const pt = (u, v) => `${u.toFixed(1)} ${v.toFixed(1)}`;
+          const d = `M${pt(x, y)} L${pt(mid - half, y)} C${pt(mid - half * 0.28, y)} ${pt(mid + half * 0.28, y2)} ${pt(mid + half, y2)} L${pt(x2, y2)}`;
+          const baseCls = kind === 'capture' ? 'rfb-line is-capture' : kind === 'dim' ? 'rfb-line is-dim' : 'rfb-line is-dispatch';
+          let out = `<path pathLength="100" d="${d}" class="${baseCls}"/>`;
+          if (kind !== 'dim') {
+            const delay = -(0.4 + ((slot * 0.93) % 2.8)).toFixed(2);
+            out += `<path pathLength="100" d="${d}" class="rfb-pulse" style="animation-delay:${delay}s"/>`;
+          }
+          return out;
+        };
+
+        let markup = '';
+        $$('.rfb-wave', bannerEl).forEach((wave, i) => {
+          const wb = bounds(wave);
+          markup += trace([wb.x + wb.w + 8, wb.y + wb.h / 2], point(0.528, 0.568 + i * 0.036), i, 'capture');
+        });
+        $$('.rfb-app-row', bannerEl).forEach((row, i) => {
+          const rb = bounds(row);
+          const off = row.classList.contains('is-off');
+          const endX = rb.x - 10;
+          const endY = rb.y + rb.h / 2;
+          markup += trace(point(0.746, 0.608 + i * 0.0145), [endX, endY], i + 2, off ? 'dim' : 'dispatch');
+          markup += `<circle cx="${endX.toFixed(1)}" cy="${endY.toFixed(1)}" r="2" fill="${off ? 'rgba(255,255,255,0.28)' : '#D0D7E2'}"/>`;
+        });
+        svg.innerHTML = markup;
+      };
+      requestAnimationFrame(drawWires);
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(drawWires);
+        ro.observe(bannerEl);
       }
-      renderAll();
-      const teamPrefixZh = isTeamApp(id) ? '团队共享工具 ' : '';
-      const teamPrefixEn = isTeamApp(id) ? 'Team ' : '';
-      showToast(nextState
-        ? L(`${teamPrefixZh}${appLabel(id)} 已连接，同步已开启`, `${teamPrefixEn}${appLabel(id)} connected — sync active`)
-        : L(`已断开 ${teamPrefixZh}${appLabel(id)}，同步已暂停`, `Disconnected ${teamPrefixEn}${appLabel(id)}`));
-    }));
-    $$('[data-apps-toggle-rt]', root).forEach((sw) => sw.addEventListener('click', () => {
-      const [aid, rtId] = sw.dataset.appsToggleRt.split(':');
-      const rt = (state.appRoutes[aid] || []).find((r) => r.id === rtId);
-      if (!rt) return;
-      const enabledNow = toggleRoute(aid, rtId);
-      renderAll();
-      const rn = pick(rt.feature) || pick(rt.name);
-      showToast(L(`已${enabledNow ? '开启' : '暂停'}「${rn}」`, `${enabledNow ? 'Enabled' : 'Paused'} "${rn}"`));
-    }));
-    $$('[data-wf-demo]', root).forEach((b) => b.addEventListener('click', () => {
-      const [aid, rtId] = b.dataset.wfDemo.split(':');
-      openWorkflowLivePreview(aid, rtId);
-    }));
+    }
   }
 
   /* =====================================================================
@@ -4019,164 +4040,77 @@
     root.innerHTML = `
       <header class="pane-bar">
         <div class="pb-title">
-          <span>${esc(t('navMyR1'))} · ${esc(me.name)}</span>
-          <span class="pb-meta">${dev
-            ? L(`查看 ${finishLabel(dev.finish)} R1 状态与静音开关，设置声纹范围与内容保留时间`, `Check your ${finishLabel(dev.finish)} R1 status, mute switch, voice scope & retention`)
-            : L('仅声纹参与 · 设置谁的 R1 可以识别你的声音', 'Voice-only member · Manage who can match your voice')}</span>
+          <span>${esc(t('navMyR1'))}</span>
         </div>
-        ${renderHardwareCapsuleHTML()}
       </header>
 
       <div class="scroll-y">
-        <div class="page-wrap">
-          <div class="two-col-section">
-            <div style="display:flex;flex-direction:column;gap:12px;">
-              <div class="apple-section-label">
-                <span>${L('音频输入与蓝牙立体声保护', 'Audio Input & Bluetooth Stereo Lock')}</span>
+        <div class="audio-settings-wrap">
+          <div class="apple-section-label">
+            <span>${L('音频输入与蓝牙立体声保护', 'Audio Input & Bluetooth Stereo Lock')}</span>
+          </div>
+          <div class="prop-group">
+            <div class="prop-row">
+              <div>
+                <div style="font-weight:580;color:var(--ink);">${L('录音输入源', 'Microphone Input')}</div>
+                <div style="font-size:11.5px;color:var(--label-3);">${L('免硬件可用 Mac 内置麦，插上 R1 解锁合盖 24h 收录', 'Use Mac built-in mic today, or R1 for 24h lid-closed capture')}</div>
               </div>
-              <div class="prop-group">
-                <div class="prop-row">
-                  <div>
-                    <div style="font-weight:580;color:var(--ink);">${L('录音输入源', 'Microphone Input')}</div>
-                    <div style="font-size:11px;color:var(--label-3);">${L('独立 Mac 麦可直接免费试用，插上 R1 解锁合盖 24h 收录', 'Start with Mac built-in mic; plug in R1 for 24h lid-closed capture')}</div>
-                  </div>
-                  <div class="apple-seg">
-                    <button type="button" class="apple-seg-btn ${state.micInputMode === 'mac' || !dev ? 'is-active' : ''}" data-mic-mode="mac">${L('Mac 内置麦', 'Mac Mic')}</button>
-                    <button type="button" class="apple-seg-btn ${state.micInputMode === 'r1' && dev ? 'is-active' : ''}" data-mic-mode="r1" ${dev ? '' : 'disabled'}>${dev ? `${finishLabel(dev.finish)} R1` : 'R1'}</button>
-                  </div>
-                </div>
-                <div class="prop-row">
-                  <div>
-                    <div style="font-weight:580;color:var(--ink);">${L('锁定蓝牙耳机立体声输出 (A2DP)', 'Lock Bluetooth Headphones in Stereo (A2DP)')}</div>
-                    <div style="font-size:11px;color:var(--label-3);">${L('口述或会话时绝不占用 AirPods / 蓝牙麦，听歌音质绝不降成单声道', 'Never switches AirPods to low-bitrate HFP mono while speaking')}</div>
-                  </div>
-                  <button type="button" class="switch" id="sw-bt-stereo" role="switch" aria-checked="${state.btStereoLock}"></button>
-                </div>
-                <div class="prop-row">
-                  <div>
-                    <div style="font-weight:580;color:var(--ink);">${L('零数据锁定 · 批量导出本机记录', 'Zero Lock-In · Batch Export Local Captures')}</div>
-                    <div style="font-size:11px;color:var(--label-3);">${L('随时一键导出所有可见记录为标准 Markdown，不设付费墙', 'Export all your transcripts as plain Markdown anytime — no paywall')}</div>
-                  </div>
-                  <button type="button" class="btn btn-default btn-sm" id="btn-export-all-md">${ICONS.download}<span>${L('导出全部 .md', 'Export All .md')}</span></button>
-                </div>
+              <div class="apple-seg">
+                <button type="button" class="apple-seg-btn ${state.micInputMode === 'mac' || !dev ? 'is-active' : ''}" data-mic-mode="mac">${L('Mac 内置麦', 'Mac Mic')}</button>
+                <button type="button" class="apple-seg-btn ${state.micInputMode === 'r1' && dev ? 'is-active' : ''}" data-mic-mode="r1" ${dev ? '' : 'disabled'}>${dev ? `${finishLabel(dev.finish)} R1` : 'R1'}</button>
               </div>
-
-              <div class="apple-section-label" style="margin-top:2px;">
-                <span>${state.lang === 'zh' ? 'Rutta Bar R1 24h 硬件实况' : 'Rutta Bar R1 24h Hardware'}</span>
-                ${dev ? `
-                  <div class="apple-seg">
-                    <button type="button" class="apple-seg-btn ${state.hwPhotoMode === 'finish' ? 'is-active' : ''}" data-hw-photo="finish">${state.lang === 'zh' ? '本色机身' : '3D Finish'}</button>
-                    <button type="button" class="apple-seg-btn ${state.hwPhotoMode === 'mounted' ? 'is-active' : ''}" data-hw-photo="mounted">${state.lang === 'zh' ? '装机' : 'On Mac'}</button>
-                    <button type="button" class="apple-seg-btn ${state.hwPhotoMode === 'switch' ? 'is-active' : ''}" data-hw-photo="switch">${state.lang === 'zh' ? '滑键特写' : 'Switch'}</button>
-                    <button type="button" class="apple-seg-btn ${state.hwPhotoMode === 'closed' ? 'is-active' : ''}" data-hw-photo="closed">${state.lang === 'zh' ? '合盖' : 'Closed'}</button>
-                  </div>
-                ` : ''}
-              </div>
-
-              <div class="apple-card apple-card-pad">
-                ${hwVisualHTML}
-
-                ${dev ? `
-                  <div class="db-meter-card" style="margin-top:12px;">
-                    <div class="db-top">
-                      <span>${state.lang === 'zh' ? '麦克风实时检测' : 'Live Mic Check'}</span>
-                      <span class="db-readout ${isMuted ? 'is-muted' : ''}" data-db-readout>${isMuted ? L('已静音（硬件断电）', 'Muted (Hardware Cutoff)') : L('-26 dB · 正常待机', '-26 dB · Standby')}</span>
-                    </div>
-                    <div class="db-segs" data-db-segs>
-                      ${Array.from({ length: 22 }, (_, i) => `<span class="${i >= 18 ? 'is-peak' : i >= 14 ? 'is-warm' : ''}"></span>`).join('')}
-                    </div>
-                    <div class="db-scale"><span>-60</span><span>-36</span><span>-18</span><span>-6</span><span>0 dB</span></div>
-                  </div>
-                ` : ''}
-              </div>
-
-              ${dev ? `
-                <div class="prop-group">
-                  <div class="prop-row">
-                    <div>
-                      <div style="font-weight:580;color:var(--ink);">${state.lang === 'zh' ? 'macOS 原生 USB 麦克风模式' : 'macOS Native USB Mic Mode'}</div>
-                      <div style="font-size:11px;color:var(--label-3);">${state.lang === 'zh' ? 'Zoom / Google Meet / Teams 直接调用，挂断后无缝接续桌边复盘' : 'Works in Zoom/Meet/Teams, then continues seamlessly after hangup'}</div>
-                    </div>
-                    <button type="button" class="switch" id="sw-usb-mic" role="switch" aria-checked="${state.usbCallMicMode}"></button>
-                  </div>
-                  <div class="prop-row">
-                    <span>${state.lang === 'zh' ? '环境降噪档位（15.7 mm 抑制键盘声）' : 'Keyboard Noise Suppression'}</span>
-                    <div class="apple-seg">
-                      ${['off', 'standard', 'strong'].map((k) => `<button type="button" class="apple-seg-btn ${state.noiseCancel === k ? 'is-active' : ''}" data-r1-nc="${k}">${ncMap[k]}</button>`).join('')}
-                    </div>
-                  </div>
-                  <div class="prop-row">
-                    <span>${state.lang === 'zh' ? 'Mac 合盖 24h 低功耗待机' : '24h Lid-Closed Low-Power Standby'}</span>
-                    <button type="button" class="switch" id="sw-lid" role="switch" aria-checked="${dev.lidStandby}"></button>
-                  </div>
-                  <div class="prop-row">
-                    <span>${state.lang === 'zh' ? '防爆音限幅 · R1 固件版本' : 'Auto Limiter · Firmware'}</span>
-                    <span style="display:inline-flex;align-items:center;gap:8px;">
-                      <span style="font-family:var(--mono);">${esc(dev.firmware)}</span>
-                      <button type="button" class="btn btn-default btn-sm" id="btn-fw-check">${state.lang === 'zh' ? '检查更新' : 'Check'}</button>
-                    </span>
-                  </div>
-                </div>
-              ` : ''}
             </div>
-
-            <div style="display:flex;flex-direction:column;gap:12px;">
-              <div class="apple-section-label">
-                <span>${esc(t('visLabel'))}</span>
-                <span class="tag tag-neutral">${ICONS.lock} ${state.lang === 'zh' ? '仅本人可改' : 'Personal only'}</span>
+            <div class="prop-row">
+              <div>
+                <div style="font-weight:580;color:var(--ink);">${L('锁定蓝牙耳机立体声输出 (A2DP)', 'Lock Bluetooth Headphones in Stereo (A2DP)')}</div>
+                <div style="font-size:11.5px;color:var(--label-3);">${L('口述或会话时绝不占用蓝牙耳机麦，听歌音质不降单声道', 'Never switches AirPods to mono HFP while speaking')}</div>
               </div>
+              <button type="button" class="switch" id="sw-bt-stereo" role="switch" aria-checked="${state.btStereoLock}"></button>
+            </div>
+          </div>
 
-              <div class="apple-radio-group">
-                <button type="button" class="apple-radio-row ${me.visibility === 'team' ? 'is-selected' : ''}" data-my-vis="team">
-                  <div>
-                    <div class="rr-title">${state.lang === 'zh' ? '允许同团队成员的 R1 识别我（默认）' : 'Allow teammates’ R1 units to recognize me (Default)'}</div>
-                    <div class="rr-desc">${state.lang === 'zh' ? '桌边讨论时多台 R1 自动去重合并，按设置整理到常用工具。' : 'Multi-R1 desk talks deduplicate and sync cleanly to your tools.'}</div>
-                  </div>
-                  <span class="rr-check">✓</span>
-                </button>
-                <button type="button" class="apple-radio-row ${me.visibility === 'self' ? 'is-selected' : ''}" data-my-vis="self">
-                  <div>
-                    <div class="rr-title">${esc(selfOptionTitle)}</div>
-                    <div class="rr-desc">${esc(selfOptionDesc)}</div>
-                  </div>
-                  <span class="rr-check">✓</span>
-                </button>
-                <button type="button" class="apple-radio-row ${me.visibility === 'pause30' ? 'is-selected' : ''}" data-my-vis="pause30">
-                  <div>
-                    <div class="rr-title">${state.lang === 'zh' ? '临时暂停识别 30 分钟' : 'Pause voice recognition for 30 minutes'}</div>
-                    <div class="rr-desc">${state.lang === 'zh' ? '午休或私密谈话时一键暂停，30 分钟内全团队 R1 忽略你的声音，到期自动恢复。' : 'All workspace R1 units ignore your voice for 30 minutes.'}</div>
-                  </div>
-                  <span class="rr-check">✓</span>
-                </button>
+          ${dev && state.micInputMode !== 'mac' ? `
+            <div class="apple-section-label">
+              <span>${L('Rutta Bar R1 硬件状态', 'Rutta Bar R1 Hardware')}</span>
+              <div class="apple-seg">
+                <button type="button" class="apple-seg-btn ${state.hwPhotoMode === 'finish' ? 'is-active' : ''}" data-hw-photo="finish">${L('机身', '3D')}</button>
+                <button type="button" class="apple-seg-btn ${state.hwPhotoMode === 'switch' ? 'is-active' : ''}" data-hw-photo="switch">${L('滑键', 'Switch')}</button>
+                <button type="button" class="apple-seg-btn ${state.hwPhotoMode === 'closed' ? 'is-active' : ''}" data-hw-photo="closed">${L('合盖', 'Closed')}</button>
               </div>
+            </div>
+            <div class="apple-card apple-card-pad">
+              ${hwVisualHTML}
+            </div>
+          ` : ''}
 
-              <div class="apple-section-label" style="margin-top:2px;">
-                <span>${state.lang === 'zh' ? '本机隐私与内容存储' : 'Local Privacy & Storage'}</span>
+          <div class="apple-section-label">
+            <span>${L('声纹与本机隐私', 'Voiceprint & Local Data')}</span>
+          </div>
+          <div class="prop-group">
+            <div class="prop-row">
+              <span>${esc(t('visLabel'))}</span>
+              <div class="apple-seg">
+                <button type="button" class="apple-seg-btn ${me.visibility === 'team' ? 'is-active' : ''}" data-my-vis="team">${t('visTeam')}</button>
+                <button type="button" class="apple-seg-btn ${me.visibility === 'self' ? 'is-active' : ''}" data-my-vis="self">${esc(selfVisShort(me))}</button>
+                <button type="button" class="apple-seg-btn ${me.visibility === 'pause30' ? 'is-active' : ''}" data-my-vis="pause30">${t('visPause')}</button>
               </div>
-
-              <div class="prop-group">
-                <div class="prop-row">
-                  <span>${state.lang === 'zh' ? '个人声纹样本' : 'Personal voiceprint'}</span>
-                  <span style="display:inline-flex;align-items:center;gap:10px;">
-                    <span class="mini-sig">${(me.bars || [48, 72, 60, 82, 54, 76, 62]).map((h) => `<span style="height:${Math.round(h * 0.16)}px;"></span>`).join('')}</span>
-                    <button type="button" class="btn btn-default btn-sm" id="btn-recalibrate-self">${state.lang === 'zh' ? '重新校准' : 'Recalibrate'}</button>
-                  </span>
-                </div>
-                <div class="prop-row">
-                  <span>${state.lang === 'zh' ? '本机内容保留时间' : 'Local Mac retention'}</span>
-                  <div class="apple-seg">
-                    ${cacheOpts.map((co) => `<button type="button" class="apple-seg-btn ${state.localAudioCache === co.k ? 'is-active' : ''}" data-cache-opt="${co.k}">${esc(co.l)}</button>`).join('')}
-                  </div>
-                </div>
-                <div class="prop-row">
-                  <span>${state.lang === 'zh' ? '今天自动过滤访客与杂音' : 'Unmatched voices & noise filtered today'}</span>
-                  <span style="font-family:var(--mono);color:var(--ink);">${state.filteredNoiseToday} ${state.lang === 'zh' ? '段 · 未保存' : 'dropped'}</span>
-                </div>
-                <div class="prop-row">
-                  <span>${state.lang === 'zh' ? '音频隐私保护' : 'Audio privacy'}</span>
-                  <span class="lock-pill">${ICONS.lock} ${state.lang === 'zh' ? '仅存本机 · 管理员不可听' : 'Local only · Blocked from Admins'}</span>
-                </div>
+            </div>
+            <div class="prop-row">
+              <span>${L('个人声纹校准', 'Personal Voiceprint')}</span>
+              <button type="button" class="btn btn-default btn-sm" id="btn-recalibrate-self">${L('重新校准', 'Recalibrate')}</button>
+            </div>
+            <div class="prop-row">
+              <span>${L('本机原声留存周期', 'Local Audio Retention')}</span>
+              <div class="apple-seg">
+                ${cacheOpts.map((co) => `<button type="button" class="apple-seg-btn ${state.localAudioCache === co.k ? 'is-active' : ''}" data-cache-opt="${co.k}">${esc(co.l)}</button>`).join('')}
               </div>
+            </div>
+            <div class="prop-row">
+              <div>
+                <div style="font-weight:580;color:var(--ink);">${L('批量导出本机记录（零锁定）', 'Export All Local Captures')}</div>
+                <div style="font-size:11.5px;color:var(--label-3);">${L('随时导出全部记录为标准 Markdown，不设付费墙', 'Download all transcripts as plain Markdown anytime')}</div>
+              </div>
+              <button type="button" class="btn btn-default btn-sm" id="btn-export-all-md">${ICONS.download}<span>${L('导出全部 .md', 'Export All .md')}</span></button>
             </div>
           </div>
         </div>
@@ -4840,7 +4774,7 @@
                     <strong style="color:#1F1E1B;">New Chat</strong>
                     <span style="font-size:10.5px;">Claude 3.7 Sonnet ▾</span>
                   </div>
-                  <div class="rc-user-msg ld-anim-1">${L('刚才和 Sam 聊给 Acme 报的早鸟价是多少来着？另外昨天白板拍板 Q4 上线改到哪天了？', 'What early-access quote did Sam and I agree on for Acme? Also, what date did we move the Q4 launch to yesterday?')}</div>
+                  <div class="rc-user-msg ld-anim-1">${L('刚才和 Sam 聊给 Acme 发的本机安全说明包含哪些重点？另外昨天白板拍板 Q4 上线改到哪天了？', 'What local security points did Sam and I promise Acme? Also, what date did we move the Q4 launch to yesterday?')}</div>
                   <div class="rc-ai-msg ld-anim-2">
                     <span style="width:20px;height:20px;flex-shrink:0;margin-top:1px;">${BRAND_SVGS.claude}</span>
                     <div style="min-width:0;flex:1;">
@@ -4849,13 +4783,13 @@
                           <span>${L('已调用本机 Rutta R1 · 查到 2 条原话', 'Queried local Rutta R1 · 2 quotes found')}</span>
                           <span style="color:#15803D;font-family:var(--mono);font-size:10px;">12 ms</span>
                         </div>
-                        <div class="rc-tool-hit">${L('<strong>今天 11:15（工位旁）</strong>：10 台 R1 按 $79/台，首 3 个月 $7.20/人/月，0 预付', '<strong>Today 11:15 (Desk)</strong>: 10× R1 at $79/unit, $7.20/member/mo for 3 mo, $0 upfront')}</div>
+                        <div class="rc-tool-hit">${L('<strong>今天 11:15（工位旁）</strong>：原声 100% 留存本机 Mac、零截屏；先发 Mac 端试用，下周二 15:00 对齐', '<strong>Today 11:15 (Desk)</strong>: 100% local Mac audio, zero screenshots; start with Mac app trial & sync Tue 3 PM')}</div>
                         <div class="rc-tool-hit">${L('<strong>昨天 16:40（白板前）</strong>：等硬件小批压测，Q4 上线由 12 月 3 日顺延至 12 月 10 日', '<strong>Yesterday 16:40 (Whiteboard)</strong>: Wait for pilot batch stress test — Q4 launch moved Dec 3 → Dec 10')}</div>
                       </div>
                       <div class="ld-anim-3" style="line-height:1.6;">
                         ${L(
-                          '根据你本机 R1 的两段沟通记录：<br>• <strong>Acme 报价</strong>：10 台 R1 早鸟价 <strong>$79/台</strong> + 团队版首 3 月 <strong>$7.20/人/月</strong>；<br>• <strong>Q4 上线日期</strong>：已从 12 月 3 日顺延至 <strong>12 月 10 日</strong>。',
-                          'From your local R1 discussions:<br>• <strong>Acme Quote</strong>: 10× R1 at <strong>$79/unit</strong> + <strong>$7.20/member/mo</strong> for the first 3 months;<br>• <strong>Q4 Launch</strong>: Moved from Dec 3 to <strong>Dec 10</strong>.'
+                          '根据你本机 R1 的两段沟通记录：<br>• <strong>Acme 跟进</strong>：发本机隐私架构说明（零云端音频、零截屏）并安排下周二 15:00 对齐；<br>• <strong>Q4 上线日期</strong>：已从 12 月 3 日顺延至 <strong>12 月 10 日</strong>。',
+                          'From your local R1 discussions:<br>• <strong>Acme Follow-up</strong>: Send the local-only audio & zero-screenshot spec and meet Tuesday at 3 PM;<br>• <strong>Q4 Launch</strong>: Moved from Dec 3 to <strong>Dec 10</strong>.'
                         )}
                       </div>
                     </div>
@@ -5024,14 +4958,14 @@
       }
 
       return {
-        sceneTime: L('11:15 · 工位旁 45 秒站立对话（销售报价跟进）', '11:15 · 45s stand-up chat about a customer quote'),
+        sceneTime: L('11:15 · 工位旁 45 秒站立对话（试点方案跟进）', '11:15 · 45s stand-up chat about a customer pilot'),
         spokenHTML: L(
-          '“行，今晚我把 <span class="ld-hl-amber">10 台 R1 早鸟报价（$79/台 + 首 3 月 $7.20/人）</span> 发邮件给 Acme 的 <span class="ld-hl">Sarah</span>，别忘了写上 0 预付和 18 个月质保。”',
-          '“I’ll send <span class="ld-hl">Sarah</span> at Acme the <span class="ld-hl-amber">10× R1 early-access quote ($79/unit + $7.20/member/mo)</span> tonight — make sure to note $0 upfront and 18-mo warranty.”'
+          '“行，今晚我把 <span class="ld-hl-amber">本地音频安全白皮书和 3 个月 Mac 软件试点方案</span> 发邮件给 Acme 的 <span class="ld-hl">Sarah</span>，顺便约下周二过一遍部署。”',
+          '“I’ll send <span class="ld-hl">Sarah</span> at Acme our <span class="ld-hl-amber">local-audio security brief and 3-month Mac pilot plan</span> tonight and book Tuesday for a walkthrough.”'
         ),
         extracts: [
           L('匹配通讯录：sarah@acme-design.io', 'Matched contact: sarah@acme-design.io'),
-          L('按原话准确填入报价数字与早鸟条款', 'Fills exact spoken pricing & early-access terms'),
+          L('按原话填入本机安全隔离说明与试点范围', 'Fills exact local-security terms & pilot scope'),
           L('严格仅存 Gmail 草稿箱，绝不代发邮件', 'Saved strictly as a Gmail Draft — never auto-sent')
         ],
         relatedAssetId: 'asset-gmail-nudge',
@@ -5069,12 +5003,12 @@
                     <span style="font-size:10px;color:#047857;font-weight:600;">via Rutta R1</span>
                   </div>
                   <div class="rg-cw-line"><span style="width:42px;">To</span><span class="rg-chip">Sarah Chen &lt;sarah@acme-design.io&gt;</span></div>
-                  <div class="rg-cw-line"><span style="width:42px;">Subject</span><strong style="color:#202124;">Updated Rutta Bar R1 Early-Access Quote (10 units)</strong></div>
+                  <div class="rg-cw-line"><span style="width:42px;">Subject</span><strong style="color:#202124;">Rutta Bar Local Security Brief & 3-Month Mac Pilot</strong></div>
                   <div class="rg-cw-body">
                     Hi Sarah,<br>
-                    Following up on our chat — here is the early-access quote for Acme:<br>
-                    • <strong>10× Rutta Bar R1</strong> at <strong>$79/unit</strong> (1 complimentary unit included)<br>
-                    • Team plan at <strong>$7.20/member/mo</strong> for first 3 months ($0 upfront, 18-mo warranty)
+                    Following up on our chat — here is the local-audio brief for Acme:<br>
+                    • <strong>Mac App Pilot</strong>: Start free with Mac built-in mic (raw audio stays 100% on-Mac)<br>
+                    • <strong>R1 Hardware</strong>: Currently in design — your team is queued for early design pilots
                   </div>
                   <div class="rg-cw-foot">
                     <div style="display:flex;align-items:center;gap:8px;">
@@ -5312,12 +5246,12 @@
       return {
         sceneTime: L('15:04 · 挂断 Acme 客户 Zoom 后 3 分钟桌边真话复盘', '15:04 · 3-minute candid desk debrief after Acme Zoom'),
         spokenHTML: L(
-          '“刚电话里客户没直说，其实 Acme 根本不是嫌 $79 贵，真正卡点是 <span class="ld-hl-amber">IT 安全部担忧云端录音外泄</span>。我们 <span class="ld-hl">今晚发本地安全白皮书，周四再演示 15 分钟</span>。”',
-          '“Acme isn’t pushing back on $79/unit — the real blocker is <span class="ld-hl-amber">InfoSec banning cloud audio</span>. Let’s <span class="ld-hl">send the local security whitepaper tonight and book a 15m demo Thursday</span>.”'
+          '“刚电话里客户没直说，其实 Acme 真正卡点是 <span class="ld-hl-amber">IT 安全部担忧云端录音外泄</span>。我们 <span class="ld-hl">今晚发本地安全白皮书，周四再演示 15 分钟</span>。”',
+          '“What Acme didn’t say on Zoom is their real blocker: <span class="ld-hl-amber">InfoSec bans cloud audio uploads</span>. Let’s <span class="ld-hl">send the local security brief tonight and book a 15m demo Thursday</span>.”'
         ),
         extracts: focusNext
-          ? [L('精准识别下一步推进动作并刷新 Next Step 字段', 'Extracts the agreed follow-up and updates Next Step'), L('合同金额 $2,950 严格只读锁定，绝不改动', 'Deal Amount ($2,950) stays strictly read-only'), L('省去销售会后手动翻 CRM 填字段', 'Zero manual CRM data entry after calls')]
-          : [L('Zoom 挂断后，24h R1 自动接住桌边真实复盘', '24h R1 catches candid post-call insights right after Zoom ends'), L('按客户名自动匹配商机：Acme Corp (10 units)', 'Matches existing Deal: Acme Corp (10 units)'), L('直接写入 Notes 时间线备注，不遗漏真实卡点', 'Logs blocker directly into Deal Notes')],
+          ? [L('精准识别下一步推进动作并刷新 Next Step 字段', 'Extracts the agreed follow-up and updates Next Step'), L('商机金额严格只读锁定，绝不改动', 'Deal Amount stays strictly read-only'), L('省去销售会后手动翻 CRM 填字段', 'Zero manual CRM data entry after calls')]
+          : [L('Zoom 挂断后，24h R1 自动接住桌边真实复盘', '24h R1 catches candid post-call insights right after Zoom ends'), L('按客户名自动匹配商机：Acme Corp 试点', 'Matches existing Deal: Acme Corp Pilot'), L('直接写入 Notes 时间线备注，不遗漏真实卡点', 'Logs blocker directly into Deal Notes')],
         relatedAssetId: 'asset-hubspot-debrief',
         appMockHTML: `
           <div class="real-app-win real-hubspot">
@@ -5335,11 +5269,11 @@
                 <div class="rh-prop"><small>STAGE</small><strong>Security Review</strong></div>
                 <div class="rh-prop">
                   <small>${L('AMOUNT (只读保护)', 'AMOUNT (READ-ONLY)')}</small>
-                  <strong>${L('$2,950 · 锁定不改', '$2,950 · Locked')}</strong>
+                  <strong>${L('只读锁定 · 绝不改动', 'Read-only · Locked')}</strong>
                 </div>
                 <div class="rh-prop is-updated ld-anim-2">
                   <small style="color:#047857;">${L('NEXT STEP · 已更新', 'NEXT STEP · UPDATED')}</small>
-                  ${focusNext ? `<span style="font-size:10px;color:#6B7280;text-decoration:line-through;">${L('等待客户回复早鸟报价', 'Awaiting reply on early-access quote')}</span>` : ''}
+                  ${focusNext ? `<span style="font-size:10px;color:#6B7280;text-decoration:line-through;">${L('等待客户回复试点方案', 'Awaiting reply on pilot scope')}</span>` : ''}
                   <strong style="color:#065F46;line-height:1.45;">${L('今晚发本地安全架构白皮书，周四 15m 技术验证', 'Send local security whitepaper tonight; 15m tech demo Thu')}</strong>
                 </div>
               </aside>
@@ -5822,14 +5756,14 @@
           appId: 'gmail',
           appName: L('Gmail & 日历', 'Gmail & Calendar'),
           routeId: 'rt-gmail-draft',
-          pillLabel: L('Gmail · 报价草稿', 'Gmail · Quote Draft'),
-          scene: L('模拟场景 · 工位旁口头答应发报价', 'Scenario · Verbal promise at your desk'),
-          spoken: L('“行，今晚我把 10 台 R1 早鸟报价（$79/台 + 首 3 月 $7.20/人）发邮件给 Acme 的 Sarah，顺手约下周二下午三点。”', '“I’ll send Sarah at Acme the 10× R1 quote ($79/unit + $7.20/member/mo) tonight and hold Tuesday 3 PM on our calendar.”'),
+          pillLabel: L('Gmail · 试点草稿', 'Gmail · Follow-up Draft'),
+          scene: L('模拟场景 · 工位旁口头答应发资料', 'Scenario · Verbal promise at your desk'),
+          spoken: L('“行，今晚我把本地安全说明和 3 个月 Mac 试点方案发邮件给 Acme 的 Sarah，顺手约下周二对齐。”', '“I’ll send Sarah at Acme our local-audio brief and 3-month Mac pilot plan tonight and hold Tuesday on our calendar.”'),
           destTitle: L('Gmail 草稿箱 + Google Calendar 预占', 'Gmail Draft + Google Calendar Hold'),
           rows: [
             { k: L('草稿收件人', 'Recipient'), v: 'Sarah Chen <sarah@acme-design.io>' },
-            { k: L('准确报价', 'Pricing'), v: L('10× R1 ($79/台) + 首 3 月 $7.20/人', '10× R1 ($79/unit) + $7.20/member/mo (3 mo)') },
-            { k: L('日历预占', 'Calendar'), v: L('下周二 15:00 – 15:30（待你确认）', 'Tue 15:00 – 15:30 (Tentative hold)') }
+            { k: L('试点方案', 'Pilot Plan'), v: L('Mac 软件免费试点 · 原声 100% 留本机', 'Mac app pilot · 100% local Mac audio') },
+            { k: L('日历预占', 'Calendar'), v: L('下周二 16:00 – 16:30（已避开冲突）', 'Tue 16:00 – 16:30 (Conflict cleared)') }
           ],
           safety: L('仅停留在草稿箱等你亲自核对点击发送，绝不代发邮件', 'Saved strictly in Drafts for your review — never auto-sent')
         },
@@ -5859,7 +5793,7 @@
           rows: [
             { k: L('真实卡点', 'Blocker'), v: L('IT InfoSec 要求原声 100% 留存本机 Mac', 'InfoSec requires 100% local Mac audio') },
             { k: L('下一步动作', 'Next Step'), v: L('今晚发白皮书，周四 15m 技术验证', 'Send whitepaper tonight; Thu 15m tech demo') },
-            { k: L('合同金额', 'Amount'), v: L('$2,950 · 严格只读保护，绝不改动', '$2,950 · Read-only, never modified') }
+            { k: L('商机金额', 'Amount'), v: L('严格只读保护，绝不改动', 'Read-only, never modified') }
           ],
           safety: L('只写备注与下一步，绝不修改合同金额或删除商机', 'Notes & Next Step only — deal amounts stay locked')
         }
@@ -6698,6 +6632,7 @@
     });
     $('#cw-close')?.addEventListener('click', () => { $('#connect-wizard-modal').hidden = true; });
     $('#pp-close')?.addEventListener('click', () => { $('#prompt-pair-modal').hidden = true; });
+    $('#ad-close')?.addEventListener('click', () => { $('#app-detail-modal').hidden = true; });
 
     // Stack Picker Modal
     $('#stack-close')?.addEventListener('click', () => { $('#stack-modal').hidden = true; });
@@ -6814,6 +6749,9 @@
       if (!e.target.closest('#hw-quick-popover') && !e.target.closest('#hw-quick-btn')) {
         $('#hw-quick-popover').hidden = true;
       }
+      if (!e.target.closest('.apple-more-wrap')) {
+        $$('.apple-more-menu').forEach((m) => { m.hidden = true; });
+      }
     });
 
     document.addEventListener('keydown', (e) => {
@@ -6832,12 +6770,15 @@
         $('#playbook-preview-modal').hidden = true;
         $('#prompt-pair-modal').hidden = true;
         $('#connect-wizard-modal').hidden = true;
+        $('#app-detail-modal').hidden = true;
+        $$('.apple-more-menu').forEach((m) => { m.hidden = true; });
         $('#stack-modal').hidden = true;
         $('#enroll-modal').hidden = true;
         $('#delete-modal').hidden = true;
         $('#hw-quick-popover').hidden = true;
         $('#menubar-popover').hidden = true;
         $('#account-menu').hidden = true;
+        $$('.apple-more-menu').forEach((m) => { m.hidden = true; });
       }
     });
   }
