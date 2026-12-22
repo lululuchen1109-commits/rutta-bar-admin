@@ -9,15 +9,24 @@ window.createInitialRuttaState = function () {
     // 'maya'  -> Founder / Project Lead + Workspace Admin (Silver R1)
     // 'chloe' -> Growth & Content (Voiceprint-only seat, no personal R1)
     currentAccountId: 'leo',
-    // Default First Screen: 'hub' (High-Tech Orbital Distribution Arc Stage)
-    // Member: 'hub' | 'assets' (24h Ambient Timeline) | 'my-r1'
+    // Default First Screen (Day-30 Real Software): 'today' (Captures + Audio + Tailored Dispatch)
+    // Member: 'today' | 'agent' | 'apps' | 'my-r1'
     // Admin : + 'overview' | 'members' | 'devices' | 'governance'
-    activeTab: 'hub',
+    activeTab: 'today',
     selectedHubApp: 'claude',
-    hubInspectorMode: 'live', // 'live' | 'routes'
+    hubInspectorMode: 'live',
     liveFlowPulse: false,
     connectingAppId: null,
-    timelineDay: 'today', // 'today' | 'week'
+    timelineDay: 'today',
+    todayFilter: 'all', // 'all' | 'pending' | 'prompt' | 'session' | 'private'
+    todaySearch: '',
+    captureMode: 'ambient', // 'ambient' | 'prompt' | 'session'
+    isRecordingLive: false,
+    liveRecSec: 0,
+    btStereoLock: true, // Keep AirPods/Bluetooth headphones in A2DP Stereo (never drop to HFP Mono!)
+    micInputMode: 'r1', // 'r1' | 'mac' (works standalone with Mac mic OR USB-C R1!)
+    speakerAliases: {}, // inline diarization fix map: memberId -> custom label
+    confirmedDeliveries: {}, // assetId:appId -> true
 
     // V28: Clean Separation of Workspace Shared Pipelines vs Per-Account Isolated Personal State
     workspaceConnectors: {
@@ -172,10 +181,10 @@ window.createInitialRuttaState = function () {
     // Team sync guardrail: 'auto-grace' (silent auto-deliver + 5m pullback) | 'confirm-first'
     deliveryPolicy: 'auto-grace',
 
-    // View 1: 24h Voice Assets & Where It Landed
-    assetFilter: 'all', // 'all' | 'delivered' | 'nudge' | 'private'
+    // View 1: Today Captures & Tailored Dispatch
+    assetFilter: 'all',
     assetSearch: '',
-    selectedAssetId: 'asset-claude-pos',
+    selectedAssetId: 'asset-quick-codex',
     editingAssetId: null,
     editDraft: null,
     speakerFilterId: null,
@@ -829,10 +838,62 @@ window.createInitialRuttaState = function () {
       ]
     },
 
-    // 24h Continuous Voice Assets (Authentic Data Source Ledger + Real Embedded Destination Cards!)
+    // 24h Continuous Voice Assets (Quick Prompts + Long Sessions + Desk Debriefs)
     assets: [
       {
+        id: 'asset-quick-codex',
+        captureKind: 'prompt',
+        timelineDay: 'today',
+        hourPos: 15.30,
+        dayGroup: { zh: '今天 · 今日记录', en: 'Today' },
+        visibility: 'private',
+        playbookId: 'pb-dev-mcp',
+        stitchedSpan: { zh: '快速口述 14 秒 · 本机 STT · 蓝牙耳机保持立体声', en: '14s Quick Prompt · Local STT · Headphones kept in Stereo' },
+        capturedBars: ['bar-midnight'],
+        when: { zh: '15:18', en: '15:18' },
+        dateFull: { zh: '今天 15:18 · 快速口述', en: 'Today 15:18 · Quick Prompt' },
+        duration: '00:14',
+        durationSec: 14,
+        pinPct: 50,
+        pinLabel: { zh: '00:07 重连退避指令', en: '00:07 Backoff prompt' },
+        shortTitle: { zh: '给 Codex：把 WebSocket 退避上限改成 15s 并补单测', en: 'Codex Prompt: Cap WebSocket backoff at 15s + unit test' },
+        title: { zh: '给 Codex 的短指令：重构 WebSocket 重连退避至 15 秒上限并补单元测试', en: 'Quick Prompt for Codex: Cap WebSocket retry backoff at 15s & add unit tests' },
+        keyFact: {
+          kicker: { zh: '快速口述 · 12ms 本机 MCP 直达 Codex', en: 'QUICK PROMPT · 12MS LOCAL MCP TO CODEX' },
+          before: { zh: '60s 固定重试窗口', en: '60s fixed retry' },
+          after: { zh: '3s / 7s / 15s 阶梯上限 + 单测', en: '3s / 7s / 15s backoff + unit tests' },
+          whyNot: { zh: '未用蓝牙耳机麦：继续用星光色 R1 拾音，AirPods 听歌全程保持立体声', en: 'Kept AirPods on stereo A2DP by routing input through Starlight R1' },
+          note: { zh: '对着合盖 Mac 随口说 14 秒，已按纯净提示词格式写入本机 Codex 上下文，随时一键复制。', en: '14s spoken prompt with MacBook lid closed — cleaned and mounted in local Codex MCP.' }
+        },
+        participants: [
+          { memberId: 'leo', sharePct: 100 }
+        ],
+        deliveries: [
+          {
+            appId: 'codex',
+            appName: 'Codex',
+            badge: { zh: '已挂载本机 MCP · 15:18', en: 'Mounted Local MCP · 15:18' },
+            destTitle: '~/.codex/mcp.json · @rutta-r1',
+            bodyLines: [
+              { zh: 'Prompt：将 syncClient.ts 的 WebSocket 断线重连从 60s 固定退避改为 3s → 7s → 15s 阶梯上限，并补充弱网切换单元测试。', en: 'Prompt: Update syncClient.ts WebSocket reconnect from fixed 60s to 3s → 7s → 15s capped backoff, and add offline/wake unit tests.' },
+              { zh: '边界：仅传这条口述指令文字，绝不读取或上传你的源码仓库。', en: 'Boundary: Text prompt only — zero source repository upload.' }
+            ],
+            promptHint: { zh: '已在 Codex 就绪，直接粘贴或引用 @rutta-r1 执行', en: 'Ready in Codex — paste or cite @rutta-r1' },
+            ctaLabel: { zh: '复制指令给 Codex', en: 'Copy for Codex' }
+          }
+        ],
+        nudge: null,
+        auditLogs: [
+          { time: '15:18', actorId: 'leo', zh: '快捷键 ⌘⇧Space 触发 14 秒快速口述（输入：星光色 R1，输出：AirPods 立体声未降级）', en: '14s Quick Prompt via ⌘⇧Space (Input: Starlight R1 · Output: Stereo A2DP locked)' },
+          { time: '15:18', actorId: null, zh: '本机转写完成，仅存 Leo 本机并开放给本机 Codex MCP', en: 'Transcribed locally and mounted to Leo’s local Codex MCP' }
+        ],
+        transcript: [
+          { sec: 2, ts: '00:02', speakerId: 'leo', zh: 'Codex，把 syncClient 里的 WebSocket 断线重连退避改成 3 秒、7 秒、上限 15 秒，顺便补一个合盖唤醒重连的单元测试。', en: 'Codex, refactor syncClient WebSocket reconnect backoff to 3s, 7s, 15s cap, and add a lid-wake reconnect unit test.' }
+        ]
+      },
+      {
         id: 'asset-claude-pos',
+        captureKind: 'session',
         timelineDay: 'today',
         hourPos: 14.33,
         stitchFromHour: 10.25,

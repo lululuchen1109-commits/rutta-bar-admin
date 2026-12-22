@@ -16,25 +16,31 @@
       state.onboardingOpen = false;
     } else if (roleParam === 'chloe') {
       state.currentAccountId = 'chloe';
-      state.activeTab = 'hub';
+      state.activeTab = 'today';
       state.selectedAssetId = 'asset-notion-shift';
       state.timelineDay = 'week';
       state.onboardingOpen = false;
     } else if (roleParam === 'maya' || roleParam === 'leo') {
       state.currentAccountId = roleParam;
-      state.activeTab = 'hub';
-      state.selectedAssetId = 'asset-claude-pos';
+      state.activeTab = 'today';
+      state.selectedAssetId = roleParam === 'leo' ? 'asset-quick-codex' : 'asset-hubspot-debrief';
     }
     const tabParam = params.get('tab');
     if (tabParam === 'subscribe') {
       state.activeTab = 'apps';
       state.onboardingOpen = false;
       autoOpenSubscribeSheet = true;
-    } else if (['hub', 'agent', 'apps', 'assets', 'my-r1', 'overview', 'members', 'devices', 'governance'].includes(tabParam)) {
+    } else if (['hub', 'today', 'assets'].includes(tabParam)) {
+      state.activeTab = 'today';
+      state.onboardingOpen = false;
+    } else if (['agent', 'apps', 'my-r1', 'overview', 'members', 'devices', 'governance'].includes(tabParam)) {
       state.activeTab = tabParam;
       state.onboardingOpen = false;
     }
-    if (params.get('skip') === '1' || params.get('onboarding') === '0') {
+    if (params.get('first') === '1' || params.get('onboarding') === '1') {
+      state.onboardingOpen = true;
+      state.onboardingStep = 1;
+    } else if (params.get('skip') === '1' || params.get('onboarding') === '0') {
       state.onboardingOpen = false;
     }
   } catch (_) {}
@@ -88,7 +94,10 @@
     playCircle: '<svg width="11.5" height="11.5" viewBox="0 0 16 16" fill="currentColor"><path d="M5.2 3.4l8 4.6-8 4.6V3.4z"/></svg>',
     agent: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2v11.6M4.8 5v6M11.2 5v6M2.2 7.2v1.6M13.8 7.2v1.6"/></svg>',
     send: '<svg width="13.5" height="13.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12.6V3.4M4 7.4L8 3.4l4 4"/></svg>',
-    refresh: '<svg width="12.5" height="12.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.8 8a5.2 5.2 0 101.4-3.6L2.5 6"/><path d="M2.5 2.8V6h3.2"/></svg>'
+    refresh: '<svg width="12.5" height="12.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.8 8a5.2 5.2 0 101.4-3.6L2.5 6"/><path d="M2.5 2.8V6h3.2"/></svg>',
+    download: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.6v7.4M5 7.4L8 10.4l3-3M2.8 12.8h10.4"/></svg>',
+    headphones: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.8 9.2V8a5.2 5.2 0 0110.4 0v1.2"/><rect x="2.2" y="8.8" width="2.5" height="4.2" rx="1"/><rect x="11.3" y="8.8" width="2.5" height="4.2" rx="1"/></svg>',
+    mic: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><rect x="5.8" y="2.2" width="4.4" height="7.2" rx="2.2"/><path d="M3.6 7.8a4.4 4.4 0 008.8 0M8 12.2v1.8"/></svg>'
   };
 
   /* Authentic Official Vector Brand SVGs (Zero Letter-in-a-Box Low-Fi Icons!) */
@@ -653,9 +662,9 @@
 
     const m = memberById(accountId);
     if (preferredTab) {
-      state.activeTab = preferredTab;
+      state.activeTab = preferredTab === 'hub' || preferredTab === 'assets' ? 'today' : preferredTab;
     } else if (!m?.isAdmin && ['overview', 'members', 'devices', 'governance'].includes(state.activeTab)) {
-      state.activeTab = 'hub';
+      state.activeTab = 'today';
     }
     if (!getUserAppPool().includes(state.selectedHubApp)) {
       state.selectedHubApp = 'claude';
@@ -842,16 +851,15 @@
       ? (state.lang === 'zh' ? r1StateMeta(dev.state).shortZh : r1StateMeta(dev.state).shortEn)
       : (me.visibility === 'self' ? selfVisShort(me) : (state.lang === 'zh' ? '声纹' : 'Voice'));
 
-    // V41 Clean 5-Item Personal Navigation (Sync Hub + Zen Agent + Apps & Sync + Discussions + My R1)
+    // V42 Real-Software Day-30 Navigation (Strict Frequency Order: Today -> Agent -> Apps & Sync -> Audio & Privacy)
     const appPool = getUserAppPool();
     const pendingAppsCount = getConnectablePendingApps().length;
-    const liveHubCount = getLiveOrbitalCount();
+    const pendingDraftCount = visAssets.filter((a) => Boolean(a.nudge)).length;
     const workItems = [
-      { id: 'hub', icon: ICONS.spark, label: t('navHub'), count: `${liveHubCount}/${appPool.length}`, unread: pendingAppsCount > 0 },
+      { id: 'today', icon: ICONS.assets, label: t('navToday'), count: pendingDraftCount > 0 ? L(`${pendingDraftCount} 待核`, `${pendingDraftCount} draft`) : visAssets.length, unread: pendingDraftCount > 0 },
       { id: 'agent', icon: ICONS.agent, label: t('navAgent'), count: 'MCP' },
       { id: 'apps', icon: ICONS.playbooks, label: t('navApps'), count: pendingAppsCount > 0 ? (state.lang === 'zh' ? `${pendingAppsCount} 待连` : `${pendingAppsCount} new`) : `${getConnectedApps().length}/${appPool.length}`, unread: pendingAppsCount > 0 },
-      { id: 'assets', icon: ICONS.assets, label: t('navAssets'), count: visAssets.length },
-      { id: 'my-r1', icon: ICONS.r1, label: t('navMyR1'), count: r1StatusShort }
+      { id: 'my-r1', icon: ICONS.r1, label: t('navMyR1'), count: state.micInputMode === 'mac' ? 'Mac' : r1StatusShort }
     ];
 
     const adminItems = [
@@ -932,8 +940,48 @@
       $('#mbp-open-latest', mpLatest)?.addEventListener('click', () => {
         $('#menubar-popover').hidden = true;
         state.selectedAssetId = latestFeed.assetId;
-        state.activeTab = 'assets';
+        state.activeTab = 'today';
         renderAll();
+      });
+    }
+
+    // V42 Sidebar Live Audio & Bluetooth Stereo Lock Strip (Real macOS Voice Utility Essential!)
+    const sbAudio = $('#sb-audio-strip');
+    if (sbAudio) {
+      const isMutedNow = Boolean(dev && dev.state === 'muted');
+      const useMacMic = state.micInputMode === 'mac' || !dev;
+      const inputTitle = isMutedNow
+        ? L('物理静音中', 'Hardware Muted')
+        : useMacMic
+          ? L('输入：Mac 内置麦', 'In: Mac Mic')
+          : L(`输入：${finishLabel(dev.finish)} R1`, `In: ${finishLabel(dev.finish)} R1`);
+      const stereoSub = state.btStereoLock
+        ? L('耳机立体声锁定 · 零截屏', 'Stereo Locked · Local')
+        : L('未锁定蓝牙输出', 'BT Stereo Unlocked');
+      sbAudio.innerHTML = `
+        <button type="button" class="sba-main" id="btn-sb-open-audio">
+          <span class="led-dot ${isMutedNow ? 'is-muted' : 'is-ready'}"></span>
+          <span class="sba-text">
+            <strong>${esc(inputTitle)}</strong>
+            <small>${esc(stereoSub)}</small>
+          </span>
+        </button>
+        <button type="button" class="sba-mute-btn ${isMutedNow ? 'is-muted' : ''}" id="btn-sb-quick-mute" title="${L('切换静音 / 暂停', 'Toggle mute')}">
+          ${ICONS.mic}
+        </button>
+      `;
+      $('#btn-sb-open-audio', sbAudio)?.addEventListener('click', () => {
+        state.activeTab = 'my-r1';
+        renderAll();
+      });
+      $('#btn-sb-quick-mute', sbAudio)?.addEventListener('click', () => {
+        if (dev) {
+          setDevicePhysicalState(dev, dev.state === 'muted' ? 'online' : 'muted');
+        } else {
+          me.visibility = me.visibility === 'pause30' ? 'team' : 'pause30';
+          renderAll();
+          showToast(me.visibility === 'pause30' ? L('已暂停声纹 30 分钟', 'Voice paused 30m') : L('已恢复声纹识别', 'Voice resumed'));
+        }
       });
     }
 
@@ -1913,6 +1961,691 @@
   }
 
   /* =====================================================================
+   * V42 DEFAULT HOME (DAY-30 REAL SOFTWARE): 今日记录与分发 (TODAY)
+   * Zero flashy orbital demo — pure macOS efficiency:
+   * Quick Prompt + Long Session + 24h Ambient | Lightweight R1/Stereo Bar |
+   * Left Chronological Feed + Right Audio, Transcript, Export & Tailored Dispatch
+   * ===================================================================== */
+  let liveRecTimer = null;
+
+  function stopLiveSessionCapture(saveClip = true) {
+    if (liveRecTimer) { clearInterval(liveRecTimer); liveRecTimer = null; }
+    const elapsed = Math.max(4, state.liveRecSec || 4);
+    state.isRecordingLive = false;
+    state.liveRecSec = 0;
+    if (saveClip) {
+      const me = signedInMember();
+      const newId = `asset-live-${Date.now().toString(36)}`;
+      const durStr = formatSec(elapsed);
+      state.assets.unshift({
+        id: newId,
+        captureKind: 'session',
+        timelineDay: 'today',
+        hourPos: 15.35,
+        dayGroup: { zh: '今天 · 今日记录', en: 'Today' },
+        visibility: 'private',
+        playbookId: 'pb-claude',
+        stitchedSpan: { zh: `刚刚录制 ${durStr} · 本机落盘 · 耳机保持立体声`, en: `Recorded ${durStr} · Saved locally · Stereo locked` },
+        capturedBars: me?.deviceId ? [me.deviceId] : [],
+        when: { zh: '刚刚', en: 'Just now' },
+        dateFull: { zh: '今天 刚刚 · 长会话录制', en: 'Today Just now · Long Session' },
+        duration: durStr,
+        durationSec: elapsed,
+        pinPct: 50,
+        pinLabel: { zh: '00:02 刚保存', en: '00:02 Saved' },
+        shortTitle: { zh: '新录制会话：产品迭代思路整理', en: 'New Session: Product Iteration Notes' },
+        title: { zh: '刚刚录制的工作思路：先做实日常录音与导出，再强化跨 App 分发', en: 'Fresh Session: Nail daily capture & export first, then deepen per-app dispatch' },
+        keyFact: {
+          kicker: { zh: '刚保存在本机 Mac · 确认后再发往团队工具', en: 'SAVED LOCALLY ON MAC · CONFIRM BEFORE TEAM APPS' },
+          before: { zh: '刚录完的口述思路', en: 'Raw spoken session' },
+          after: { zh: '已整理摘要并待你确认分发', en: 'Structured summary ready for dispatch' },
+          whyNot: { zh: '本机实时落盘缓冲，绝不因网络波动或崩溃丢失录音', en: 'Written directly to local disk buffer — zero cloud-outage loss' },
+          note: { zh: '原始录音已加密保存在本机 Mac，你可以直接导出 Markdown、问 Agent，或一键同步到 Claude / Notion。', en: 'Raw audio saved locally on Mac. Export .md, ask Agent, or dispatch to Claude/Notion anytime.' }
+        },
+        participants: [{ memberId: me.id, sharePct: 100 }],
+        deliveries: [
+          {
+            appId: 'claude',
+            appName: 'Claude',
+            badge: { zh: '待确认草稿', en: 'Draft Ready' },
+            destTitle: 'Project · R1 Product Core',
+            bodyLines: [
+              { zh: '已提炼本次会话的核心决策与待办，确认后写入 Claude 项目背景。', en: 'Extracted key decisions & follow-ups — confirm to sync to Claude Project.' }
+            ],
+            ctaLabel: { zh: '确认写入 Claude', en: 'Sync to Claude' }
+          }
+        ],
+        nudge: null,
+        auditLogs: [
+          { time: L('刚刚', 'Just now'), actorId: me.id, zh: `完成 ${durStr} 本机会话录制（输入：${state.micInputMode === 'mac' ? 'Mac 内置麦' : '星光色 R1'}，耳机保持立体声）`, en: `Saved ${durStr} local session (Input: ${state.micInputMode === 'mac' ? 'Mac Mic' : 'Starlight R1'}, Stereo locked)` }
+        ],
+        transcript: [
+          { sec: 1, ts: '00:01', speakerId: me.id, zh: '把今天录音软件首屏直接做成真实工作流：左边看所有口述和长讨论，右边直接听原声、导出 Markdown、确认草稿。', en: 'Make the home screen a real daily workspace: chronological captures on the left, audio, Markdown export & tailored drafts on the right.' }
+        ]
+      });
+      state.selectedAssetId = newId;
+      state.todayFilter = 'all';
+      showToast(L(`已保存 ${durStr} 会话到本机今日记录`, `Saved ${durStr} session locally to Today`));
+    }
+    renderAll();
+  }
+
+  function triggerQuickPromptCapture() {
+    if (state.isRecordingLive) { stopLiveSessionCapture(true); return; }
+    const me = signedInMember();
+    playSwitchClick(false);
+    const newId = `asset-prompt-${Date.now().toString(36)}`;
+    state.assets.unshift({
+      id: newId,
+      captureKind: 'prompt',
+      timelineDay: 'today',
+      hourPos: 15.38,
+      dayGroup: { zh: '今天 · 今日记录', en: 'Today' },
+      visibility: 'private',
+      playbookId: 'pb-dev-mcp',
+      stitchedSpan: { zh: '快速口述 9 秒 · 本机 STT · 耳机立体声未降级', en: '9s Quick Prompt · Local STT · Stereo A2DP Kept' },
+      capturedBars: me?.deviceId ? [me.deviceId] : [],
+      when: { zh: '刚刚', en: 'Just now' },
+      dateFull: { zh: '今天 刚刚 · 快速口述', en: 'Today Just now · Quick Prompt' },
+      duration: '00:09',
+      durationSec: 9,
+      pinPct: 50,
+      pinLabel: { zh: '00:04 短指令', en: '00:04 Prompt' },
+      shortTitle: { zh: '给 Claude：把今天 3 条客户反馈整理成发版清单', en: 'Claude Prompt: Turn today’s 3 user notes into a release list' },
+      title: { zh: '快速口述：结合今天讨论，帮我列一份 3 项以内的高优改动清单', en: 'Quick Prompt: Summarize today’s discussions into a top-3 release checklist' },
+      keyFact: {
+        kicker: { zh: '快速口述 · 已自动去口癖并就绪', en: 'QUICK PROMPT · CLEANED LOCALLY' },
+        before: { zh: '口述原始语音 (9s)', en: 'Raw voice (9s)' },
+        after: { zh: '可直接粘贴或 MCP 直连 Claude / Codex', en: 'Ready to copy or mount via Claude / Codex MCP' },
+        whyNot: { zh: '零云端截屏、不抢蓝牙耳机麦，9 秒完成本机转写', en: 'Zero screen capture, headphones stayed stereo — transcribed locally in 9s' },
+        note: { zh: '已整理为干净提示词，点击右侧按钮一键复制或直接交给 Agent 执行。', en: 'Cleaned into a crisp prompt — copy in 1 click or hand straight to Agent.' }
+      },
+      participants: [{ memberId: me.id, sharePct: 100 }],
+      deliveries: [
+        {
+          appId: 'claude',
+          appName: 'Claude',
+          badge: { zh: '已就绪 · 12ms 本机 MCP', en: 'Ready · 12ms Local MCP' },
+          destTitle: 'mcp://localhost:41730 · Quick Prompt',
+          bodyLines: [
+            { zh: '结合我今天与 Maya 和 Sam 的讨论，整理一份不超过 3 项的本周优先发版清单，并附每项的否决方案。', en: 'Using my talks today with Maya and Sam, draft a concise top-3 release checklist including what we ruled out.' }
+          ],
+          ctaLabel: { zh: '复制给 Claude / Codex', en: 'Copy for Claude / Codex' }
+        }
+      ],
+      nudge: null,
+      auditLogs: [
+        { time: L('刚刚', 'Just now'), actorId: me.id, zh: '触发快速口述（9 秒），本机转写完成且未切换蓝牙耳机音质', en: 'Captured 9s Quick Prompt locally with Bluetooth stereo preserved' }
+      ],
+      transcript: [
+        { sec: 1, ts: '00:01', speakerId: me.id, zh: '帮我结合今天和 Maya 还有 Sam 聊的重点，列一个三条以内的本周优先发版清单，写上我们排除了什么方案。', en: 'Using my talks with Maya and Sam today, make a top-3 release checklist and note what we ruled out.' }
+      ]
+    });
+    state.selectedAssetId = newId;
+    state.todayFilter = 'all';
+    renderAll();
+    showToast(L('⚡ 快速口述已保存并复制就绪（耳机保持立体声）', '⚡ Quick Prompt saved locally (headphones stayed stereo)'));
+  }
+
+  function downloadTextFile(filename, content) {
+    try {
+      const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (_) {}
+  }
+
+  function formatAssetMarkdown(asset) {
+    const title = pick(asset.title);
+    const when = pick(asset.dateFull);
+    const note = pick(asset.keyFact?.note || '');
+    const whyNot = asset.keyFact?.whyNot ? `\n> **${L('否决方案 / 依据', 'Why not B')}**: ${pick(asset.keyFact.whyNot)}\n` : '';
+    const txLines = (asset.transcript || []).map((tr) => {
+      const spk = memberById(tr.speakerId);
+      const spkName = state.speakerAliases?.[tr.speakerId] || spk?.name || tr.speakerId;
+      return `- **[${pick(tr.ts)}] ${spkName}**: ${pick(tr)}`;
+    }).join('\n');
+    return `# ${title}\n\n- **${L('时间', 'Time')}**: ${when}\n- **${L('时长', 'Duration')}**: ${asset.duration}\n\n## ${L('摘要', 'Summary')}\n${note}\n${whyNot}\n## ${L('原文记录', 'Transcript')}\n${txLines}\n`;
+  }
+
+  function exportAllLocalMarkdown() {
+    const vis = visibleAssetsForCurrentUser();
+    const md = vis.map(formatAssetMarkdown).join('\n---\n\n');
+    downloadTextFile(`rutta-bar-local-export-${new Date().toISOString().slice(0, 10)}.md`, md);
+    showToast(L(`已导出全部 ${vis.length} 条本机记录为 Markdown（无锁定）`, `Exported all ${vis.length} local captures as Markdown`));
+  }
+
+  function renderTodayView(root) {
+    const me = signedInMember();
+    const dev = myDevice();
+    const isMuted = Boolean(dev && dev.state === 'muted');
+    const useMacMic = state.micInputMode === 'mac' || !dev;
+    const vis = visibleAssetsForCurrentUser();
+    const filter = state.todayFilter || 'all';
+    const q = (state.todaySearch || '').trim().toLowerCase();
+
+    const matchesFilter = (a) => {
+      if (filter === 'pending' && !a.nudge) return false;
+      if (filter === 'prompt' && a.captureKind !== 'prompt') return false;
+      if (filter === 'session' && a.captureKind === 'prompt') return false;
+      if (filter === 'private' && a.visibility !== 'private') return false;
+      if (q) {
+        const hay = [
+          pick(a.title), pick(a.shortTitle), pick(a.keyFact?.note || ''),
+          ...(a.transcript || []).map((tr) => pick(tr)),
+          ...(a.deliveries || []).map((d) => d.appName)
+        ].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    };
+
+    const filtered = vis.filter(matchesFilter);
+    const todayRows = filtered.filter((a) => (a.timelineDay || 'today') === 'today').sort((a, b) => (b.hourPos || 0) - (a.hourPos || 0));
+    const weekRows = filtered.filter((a) => (a.timelineDay || 'today') !== 'today');
+
+    if (!filtered.some((a) => a.id === state.selectedAssetId)) {
+      state.selectedAssetId = filtered[0]?.id || vis[0]?.id || null;
+    }
+    const asset = vis.find((a) => a.id === state.selectedAssetId) || filtered[0] || null;
+    const isEditing = Boolean(asset && state.editingAssetId === asset.id && state.editDraft);
+
+    const APP_ARCH = {
+      claude: L('MCP 上下文', 'MCP Context'),
+      codex: L('编程 MCP', 'Dev MCP'),
+      linear: L('任务状态', 'Issue Sync'),
+      notion: L('原位更新', 'In-Place'),
+      hubspot: L('金额锁定', 'Amount Lock'),
+      gmail: L('仅存草稿', 'Drafts Only'),
+      gcal: L('暂定占位', 'Tentative Hold'),
+      slack: L('3 行简讯', '3-Line Digest'),
+      apple: L('0ms 本机', '0ms Local')
+    };
+
+    const renderFeedRow = (a) => {
+      const sel = asset && a.id === asset.id;
+      const isPrompt = a.captureKind === 'prompt';
+      const isPriv = a.visibility === 'private';
+      const hasNudge = Boolean(a.nudge);
+      const spkNames = (a.participants || []).map((p) => {
+        const m = memberById(p.memberId);
+        return (state.speakerAliases?.[p.memberId] || m?.name || p.memberId).split(' ')[0];
+      }).join(' · ');
+      const appBadges = (a.deliveries || []).slice(0, 3).map((d) => renderToolMark(d.appId, 'sm')).join('');
+      return `
+        <button type="button" class="td-feed-item ${sel ? 'is-active' : ''}" data-select-asset="${esc(a.id)}">
+          <div class="tdf-top">
+            <span class="tdf-time">${esc(pick(a.when))}</span>
+            <span class="tdf-kind ${isPrompt ? 'is-prompt' : isPriv ? 'is-priv' : ''}">
+              ${isPrompt ? L('⚡ 口述', '⚡ Prompt') : isPriv ? L('私密', 'Private') : L('会话', 'Session')}
+            </span>
+            <span class="tdf-status ${hasNudge ? 'is-pending' : isPriv ? 'is-priv' : 'is-ok'}">
+              ${hasNudge ? L('● 待确认', '● Draft') : isPriv ? L('仅本机', 'Local') : L('✓ 已同步', '✓ Synced')}
+            </span>
+          </div>
+          <div class="tdf-title">${esc(pick(a.shortTitle))}</div>
+          <div class="tdf-meta">
+            <span>${esc(spkNames)} · ${esc(a.duration)}</span>
+            <span class="tdf-icons">${appBadges || (hasNudge ? renderToolMark('gmail', 'sm') : '')}</span>
+          </div>
+        </button>
+      `;
+    };
+
+    // Lightweight Top R1 & Stereo Protection Bar (Zero Orbital Animation!)
+    const statusStripHTML = state.isRecordingLive ? `
+      <div class="today-status-strip is-recording">
+        <div class="tss-left">
+          <span class="led-dot is-working"></span>
+          <strong>${L('正在本机录制会话', 'Recording Session Locally')} · <code id="live-rec-clock">${formatSec(state.liveRecSec)}</code></strong>
+          <span class="tss-sep">·</span>
+          <span>${L('磁盘实时落盘防丢失', 'Buffered to local disk')}</span>
+          <span class="tss-sep">·</span>
+          <span>${state.btStereoLock ? L('🎧 耳机保持立体声 (A2DP)', '🎧 Headphones kept Stereo') : L('音频输入活跃', 'Input active')}</span>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-stop-live-rec">${L('结束并整理', 'Stop & Save')}</button>
+      </div>
+    ` : `
+      <div class="today-status-strip">
+        <div class="tss-left">
+          ${!useMacMic && dev
+            ? `<img class="tss-r1-thumb" src="${isMuted ? 'assets/switch-photo-mute.webp' : heroFinishPhoto(dev.finish)}" alt="R1">`
+            : `<span class="tss-mic-ico">${ICONS.mic}</span>`}
+          <span class="led-dot ${isMuted ? 'is-muted' : 'is-ready'}"></span>
+          <strong>${isMuted ? L('R1 物理静音中', 'R1 Hardware Muted') : useMacMic ? L('Mac 内置麦克风 · 就绪', 'Mac Built-in Mic · Ready') : L(`${finishLabel(dev.finish)} R1 · USB-C 24h`, `${finishLabel(dev.finish)} R1 · USB-C 24h`)}</strong>
+          <span class="tss-sep">·</span>
+          <button type="button" class="tss-pill ${state.btStereoLock ? 'is-on' : ''}" id="btn-tss-stereo" title="${L('输入走独立麦，蓝牙耳机锁定立体声输出不降单声道', 'Keep Bluetooth headphones in A2DP stereo while speaking')}">
+            ${ICONS.headphones}<span>${state.btStereoLock ? L('蓝牙耳机立体声锁定 (A2DP)', 'BT Stereo Locked (A2DP)') : L('蓝牙立体声未锁', 'BT Stereo Off')}</span>
+          </button>
+          <span class="tss-sep">·</span>
+          <span class="tss-trust">${ICONS.shield}<span>${L('零截屏 · 原声留本机', 'No screenshots · Local audio')}</span></span>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-tss-pullback5m">${t('mbpPullbackBtn')}</button>
+      </div>
+    `;
+
+    // Build Right Detail Column
+    let detailHTML = '';
+    if (asset) {
+      const canEdit = canEditAsset(asset);
+      const canAudio = canAccessRawAudio(asset);
+      const showAllTx = state.expandedTranscriptAssetId === asset.id;
+      const resolvePoolId = (appId) => (appId === 'gcal' ? 'gmail' : appId === 'linear' ? 'codex' : appId);
+      const visibleDeliveries = (asset.deliveries || []).filter((d) => isTeamApp(resolvePoolId(d.appId)) || canEdit);
+
+      const scopeTag = asset.captureKind === 'prompt'
+        ? `<span class="tag tag-teal">⚡ ${L('快速口述', 'Quick Prompt')}</span>`
+        : asset.visibility === 'private'
+          ? `<span class="tag tag-neutral">${ICONS.lock} ${L('仅自己可见', 'Private')}</span>`
+          : `<span class="tag tag-green">${L('团队共享', 'Team Shared')}</span>`;
+
+      const spkSummary = (asset.participants || []).map((p) => {
+        const m = memberById(p.memberId);
+        return state.speakerAliases?.[p.memberId] || m?.name || p.memberId;
+      }).join(' · ');
+
+      const editBoxHTML = isEditing ? `
+        <div class="inline-edit-box">
+          <div class="ie-head">${ICONS.edit} ${L('修改摘要（保存后自动同步）', 'Edit Summary')}</div>
+          <label class="ie-field"><span>${L('标题', 'Title')}</span><input type="text" id="ie-title" value="${esc(state.editDraft.title)}"></label>
+          <label class="ie-field"><span>${L('核心结论', 'Summary')}</span><input type="text" id="ie-note" value="${esc(state.editDraft.note)}"></label>
+          <div class="ie-actions">
+            <button type="button" class="btn btn-default btn-sm" id="btn-ie-cancel">${t('cancel')}</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-ie-save">${L('保存', 'Save')}</button>
+          </div>
+        </div>
+      ` : '';
+
+      // Compact Audio + Collapsible Transcript
+      let audioHTML = '';
+      if (!canAudio) {
+        audioHTML = `
+          <div class="td-audio-locked">
+            ${ICONS.lock}<span>${L(`原声仅保存在在场同事本机 Mac（当前账号 ${me.name} 仅查看共享摘要）`, `Raw audio stays on attendees’ Macs (${me.name} sees shared summary only)`)}</span>
+          </div>
+        `;
+      } else if (state.localAudioCache === 'text-only') {
+        audioHTML = `
+          <div class="td-audio-locked">
+            ${ICONS.shield}<span>${L('已设为「仅留文字」，未在本机保存音频文件', 'Text Only retention — no local audio clip stored')}</span>
+          </div>
+        `;
+      } else {
+        const heights = [18, 34, 48, 26, 62, 76, 42, 30, 68, 84, 52, 38, 66, 78, 44, 28, 56, 70, 88, 46, 36, 60, 74, 50, 32, 64, 80, 48, 28, 58, 72, 44, 34, 66, 78, 50];
+        const barColors = asset.participants.map((p) => memberById(p.memberId)?.color || '#2F95A0');
+        const barsHTML = heights.map((h, i) => {
+          const c = barColors[i % barColors.length];
+          const played = (i / heights.length) * 100 < quotePlayPct;
+          return `<span style="height:${Math.round(h * 0.30)}px;background:${c};" class="${played ? 'is-played' : ''}" data-seek-bar="${Math.round((i / heights.length) * 100)}"></span>`;
+        }).join('');
+        audioHTML = `
+          <div class="td-audio-bar">
+            <button type="button" class="audio-play" id="btn-audio-play" aria-label="Play/Pause">${playingAssetId === asset.id ? ICONS.pause : ICONS.play}</button>
+            <div class="audio-bars" id="audio-bars">${barsHTML}</div>
+            <span class="audio-time" id="audio-time-label">${formatSec((quotePlayPct / 100) * asset.durationSec)} / ${esc(asset.duration)}</span>
+            <button type="button" class="speed-pill" id="btn-speed">${state.playbackSpeed}x</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-td-dl-audio" title="${L('导出本机原声 (.m4a)', 'Export local .m4a')}">${ICONS.download}<span>.m4a</span></button>
+          </div>
+        `;
+      }
+
+      const txBlockHTML = canAudio && (asset.transcript || []).length ? `
+        <div class="td-tx-section">
+          <div class="td-tx-head">
+            <button type="button" class="tl-disclosure-btn ${showAllTx ? 'is-open' : ''}" id="btn-toggle-tx">
+              <span>${showAllTx
+                ? L(`收起原文 (${asset.transcript.length} 段) ▴`, `Hide transcript (${asset.transcript.length}) ▴`)
+                : L(`展开完整原文 (${asset.transcript.length} 段) ▾`, `Show full transcript (${asset.transcript.length}) ▾`)}</span>
+            </button>
+            ${showAllTx ? `<span style="font-size:11px;color:var(--label-3);">${L('点说话人名可直接修正标签', 'Click any speaker name to fix label')}</span>` : ''}
+          </div>
+          ${showAllTx ? `
+            <div class="transcript-list" style="margin-top:8px;">
+              ${asset.transcript.map((tr, idx) => {
+                const spk = memberById(tr.speakerId);
+                const spkLabel = state.speakerAliases?.[tr.speakerId] || spk?.name || tr.speakerId;
+                return `
+                  <div class="tx-turn ${idx === activeTurnIdx ? 'is-active' : ''}" data-jump-sec="${tr.sec}" data-turn-idx="${idx}">
+                    <div class="tx-head">
+                      <span class="tx-spk">
+                        ${renderAvatar(spk, 'sm')}
+                        <button type="button" class="tx-rename-btn" data-rename-spk="${esc(tr.speakerId)}" style="color:${spk?.color || 'var(--ink)'};" title="${L('修正说话人姓名', 'Fix speaker label')}">${esc(spkLabel)}</button>
+                      </span>
+                      <span class="tx-ts">${esc(pick(tr.ts))}</span>
+                    </div>
+                    <div class="tx-body">${esc(pick(tr))}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
+        </div>
+      ` : '';
+
+      // Differentiated App Dispatch Cards
+      let dispatchHTML = '';
+      if (asset.nudge && canEdit) {
+        const slotResolved = state.gcalSlot === '16:00';
+        dispatchHTML = `
+          <div class="td-dispatch-card is-pending">
+            <div class="td-dc-head">
+              <div style="display:flex;align-items:center;gap:8px;">
+                ${renderToolMark('gmail', 'sm')}
+                <strong>Gmail & Google Calendar</strong>
+                <span class="asc-arch-pill">${L('仅存草稿 & 暂定占位', 'Drafts & Hold')}</span>
+              </div>
+              <span class="tag tag-amber">${L('待你确认', 'Needs review')}</span>
+            </div>
+            <div class="td-dc-body">
+              <div class="td-dc-title">${esc(pick(asset.nudge.title))}</div>
+              <div class="td-dc-desc">${esc(pick(asset.nudge.desc))}</div>
+              <div class="td-conflict-row ${slotResolved ? 'is-ok' : ''}">
+                <span>${slotResolved ? L('✓ 日历冲突已避开：下周二 16:00 – 16:30（不发外部邀请）', '✓ Conflict cleared: Tue 16:00 – 16:30 (private hold)') : L('检测到冲突：下周二 15:00 已有「设计评审」', 'Conflict: Tue 15:00 overlaps Design Review')}</span>
+                <button type="button" class="btn btn-default btn-sm" id="btn-td-resolve-slot">${slotResolved ? L('恢复 15:00', 'Reset') : L('改为 16:00', 'Use 16:00')}</button>
+              </div>
+            </div>
+            <div class="td-dc-foot">
+              <span class="ag-dc-guard">${ICONS.lock}<span>${L('仅存入 Gmail 草稿箱，绝不代发邮件', 'Saves to Gmail Drafts only — never auto-sends')}</span></span>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-activate-nudge">${esc(pick(asset.nudge.cta))}</button>
+            </div>
+          </div>
+        `;
+      } else if (visibleDeliveries.length > 0) {
+        dispatchHTML = visibleDeliveries.map((d) => {
+          const poolId = resolvePoolId(d.appId);
+          const isActive = isAppConnected(poolId) && getActiveRouteCount(poolId) > 0;
+          const dKey = `${asset.id}:${d.appId}`;
+          const isConfirmed = Boolean(state.confirmedDeliveries?.[dKey]);
+          const firstLine = pick(d.bodyLines[0] || { zh: '', en: '' });
+          const destTitleTxt = pick(d.destTitle);
+          return `
+            <div class="td-dispatch-card ${isConfirmed ? 'is-confirmed' : ''}">
+              <div class="td-dc-head">
+                <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                  ${renderToolMark(d.appId, 'sm')}
+                  <strong style="font-size:13px;">${esc(d.appName)}</strong>
+                  <span class="asc-arch-pill">${esc(APP_ARCH[d.appId] || L('定向分发', 'Tailored'))}</span>
+                </div>
+                <span class="tag ${isActive || isConfirmed ? 'tag-green' : 'tag-amber'}">✓ ${esc(isConfirmed ? L('已确认同步', 'Confirmed') : pick(d.badge))}</span>
+              </div>
+              <div class="td-dc-body">
+                <div class="td-dc-dest">${esc(destTitleTxt)}</div>
+                <div class="td-dc-desc">${esc(firstLine)}</div>
+                ${d.promptHint ? `<div class="td-dc-hint">${esc(pick(d.promptHint))}</div>` : ''}
+              </div>
+              <div class="td-dc-foot">
+                <button type="button" class="btn btn-ghost btn-sm" data-td-preview="${esc(poolId)}">${ICONS.playCircle}<span>${L('看目标效果', 'Preview')}</span></button>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  ${['claude', 'codex'].includes(d.appId)
+                    ? `<button type="button" class="btn btn-default btn-sm" data-td-copy-body="${esc(firstLine)}">${ICONS.copy}<span>${L('复制内容', 'Copy')}</span></button>`
+                    : ''}
+                  <button type="button" class="btn ${isConfirmed ? 'btn-default' : 'btn-primary'} btn-sm" data-td-open-ext="${esc(dKey)}" data-appname="${esc(d.appName)}" data-dest="${esc(destTitleTxt)}">${esc(pick(d.ctaLabel))}</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        dispatchHTML = `
+          <div class="td-dispatch-empty">
+            <span>${ICONS.lock} ${L('仅保存在你的本机 Mac，未外发任何团队工具。', 'Stored privately on your Mac — not sent to any team app.')}</span>
+            <button type="button" class="btn btn-default btn-sm" id="btn-td-ask-agent-empty">${ICONS.agent}<span>${L('让 Agent 整理分发', 'Draft with Agent')}</span></button>
+          </div>
+        `;
+      }
+
+      detailHTML = `
+        <div class="td-detail-inner">
+          <div class="td-detail-topbar">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              ${scopeTag}
+              <span class="doc-byline">${esc(pick(asset.dateFull))} · ${esc(spkSummary)} · ${esc(asset.duration)}</span>
+            </div>
+            <div class="td-detail-actions">
+              <button type="button" class="btn btn-default btn-sm" id="btn-td-export-md" title="${L('下载 Markdown 文件', 'Export Markdown')}">${ICONS.download}<span>.md</span></button>
+              <button type="button" class="btn btn-default btn-sm" id="btn-td-copy-all">${ICONS.copy}<span>${L('复制', 'Copy')}</span></button>
+              <button type="button" class="btn btn-default btn-sm" id="btn-td-ask-agent">${ICONS.agent}<span>${L('问 Agent', 'Ask Agent')}</span></button>
+              ${canEdit ? `<button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-edit">${ICONS.edit}<span>${isEditing ? L('收起', 'Close') : L('修改', 'Edit')}</span></button>` : ''}
+              ${canEdit ? `<button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-priv">${asset.visibility === 'private' ? L('共享', 'Share') : L('转私密', 'Private')}</button>` : ''}
+            </div>
+          </div>
+
+          <div class="td-headline-block">
+            <h1>${esc(pick(asset.title))}</h1>
+            ${!isEditing && asset.keyFact ? `<p>${esc(pick(asset.keyFact.note))}</p>` : ''}
+            ${!isEditing && asset.keyFact?.whyNot ? `<div class="ag-whynot-line" style="margin-top:8px;">${esc(pick(asset.keyFact.whyNot))}</div>` : ''}
+          </div>
+
+          ${editBoxHTML}
+          ${audioHTML}
+          ${txBlockHTML}
+
+          <div class="td-dispatch-section">
+            <div class="td-dispatch-head">
+              <strong>${L('分发到各 App', 'Dispatch to Apps')}</strong>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-td-manage-apps">${L('管理分发规则 →', 'Manage Apps →')}</button>
+            </div>
+            <div class="td-dispatch-list">${dispatchHTML}</div>
+          </div>
+        </div>
+      `;
+    } else {
+      detailHTML = `<div class="td-empty-pane">${L('没有匹配的记录，试试清空筛选条件。', 'No matching captures — try clearing filters.')}</div>`;
+    }
+
+    root.innerHTML = `
+      <header class="pane-bar">
+        <div class="pb-title">
+          <span>${esc(t('navToday'))}</span>
+          <span class="pb-meta">${L(`${vis.length} 条本机记录 · 原声绝不上云`, `${vis.length} local captures · Raw audio stays on Mac`)}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:7px;">
+          <button type="button" class="btn btn-default btn-sm" id="btn-quick-prompt" title="⌘⇧Space">
+            ${ICONS.bolt}<span>${L('快速口述', 'Quick Prompt')}</span>
+          </button>
+          <button type="button" class="btn ${state.isRecordingLive ? 'btn-danger' : 'btn-primary'} btn-sm" id="btn-toggle-session">
+            <span class="rec-dot ${state.isRecordingLive ? 'is-live' : ''}"></span>
+            <span>${state.isRecordingLive ? L(`停止 ${formatSec(state.liveRecSec)}`, `Stop ${formatSec(state.liveRecSec)}`) : L('长会话录制', 'Start Session')}</span>
+          </button>
+          ${renderHardwareCapsuleHTML()}
+        </div>
+      </header>
+
+      <div class="today-workspace">
+        ${statusStripHTML}
+        <div class="today-split">
+          <aside class="today-feed-col">
+            <div class="td-feed-controls">
+              <div class="td-search-box">
+                ${ICONS.search}
+                <input type="text" id="td-search-input" value="${esc(state.todaySearch || '')}" placeholder="${L('搜索原话、人名或 App…', 'Search transcripts, people, apps…')}">
+              </div>
+              <div class="td-filter-row">
+                ${[
+                  ['all', L('全部', 'All')],
+                  ['pending', L('待核对', 'Drafts')],
+                  ['prompt', L('⚡ 口述', '⚡ Prompts')],
+                  ['session', L('会话', 'Sessions')],
+                  ['private', L('私密', 'Private')]
+                ].map(([k, lbl]) => `<button type="button" class="td-fchip ${filter === k ? 'is-active' : ''}" data-td-filter="${k}">${lbl}</button>`).join('')}
+              </div>
+            </div>
+
+            <div class="td-feed-scroll">
+              ${todayRows.length ? `<div class="td-group-label">${L('今天', 'Today')} · ${todayRows.length}</div>${todayRows.map(renderFeedRow).join('')}` : ''}
+              ${weekRows.length ? `<div class="td-group-label">${L('本周', 'This Week')} · ${weekRows.length}</div>${weekRows.map(renderFeedRow).join('')}` : ''}
+              ${!filtered.length ? `<div class="td-feed-empty">${L('暂无匹配记录', 'No captures found')}</div>` : ''}
+            </div>
+          </aside>
+
+          <section class="today-detail-col">${detailHTML}</section>
+        </div>
+      </div>
+    `;
+
+    wireHardwareCapsule(root);
+
+    // Top Capture Controls
+    $('#btn-quick-prompt', root)?.addEventListener('click', triggerQuickPromptCapture);
+    $('#btn-toggle-session', root)?.addEventListener('click', () => {
+      if (state.isRecordingLive) {
+        stopLiveSessionCapture(true);
+      } else {
+        playSwitchClick(false);
+        state.isRecordingLive = true;
+        state.liveRecSec = 1;
+        renderView();
+        liveRecTimer = setInterval(() => {
+          state.liveRecSec += 1;
+          const ck = $('#live-rec-clock');
+          if (ck) ck.textContent = formatSec(state.liveRecSec);
+          const btn = $('#btn-toggle-session span:last-child');
+          if (btn) btn.textContent = L(`停止 ${formatSec(state.liveRecSec)}`, `Stop ${formatSec(state.liveRecSec)}`);
+        }, 1000);
+      }
+    });
+    $('#btn-stop-live-rec', root)?.addEventListener('click', () => stopLiveSessionCapture(true));
+
+    // Status Strip Controls
+    $('#btn-tss-stereo', root)?.addEventListener('click', () => {
+      state.btStereoLock = !state.btStereoLock;
+      renderAll();
+      showToast(state.btStereoLock
+        ? L('已锁定蓝牙耳机立体声输出 (A2DP)，说话绝不降单声道', 'Bluetooth Stereo Lock ON — headphones stay A2DP while speaking')
+        : L('已关闭蓝牙立体声锁定', 'Bluetooth Stereo Lock off'));
+    });
+    $('#btn-tss-pullback5m', root)?.addEventListener('click', pullbackRecent5mToPrivate);
+
+    // Feed Search & Filter
+    $('#td-search-input', root)?.addEventListener('input', (e) => {
+      state.todaySearch = e.target.value;
+      renderView();
+      const inp = $('#td-search-input');
+      if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+    });
+    $$('[data-td-filter]', root).forEach((b) => b.addEventListener('click', () => {
+      state.todayFilter = b.dataset.tdFilter;
+      renderView();
+    }));
+    $$('[data-select-asset]', root).forEach((b) => b.addEventListener('click', () => {
+      stopPlayback();
+      quotePlayPct = 0;
+      state.selectedAssetId = b.dataset.selectAsset;
+      state.editingAssetId = null;
+      state.editDraft = null;
+      renderView();
+    }));
+
+    // Detail Actions
+    if (asset) {
+      $('#btn-td-export-md', root)?.addEventListener('click', () => {
+        downloadTextFile(`${asset.id}.md`, formatAssetMarkdown(asset));
+        showToast(L('已导出 Markdown 文件到本机', 'Exported Markdown file locally'));
+      });
+      $('#btn-td-copy-all', root)?.addEventListener('click', () => {
+        navigator.clipboard?.writeText(formatAssetMarkdown(asset)).catch(() => {});
+        showToast(L('已复制完整摘要与原文', 'Copied summary & transcript'));
+      });
+      $('#btn-td-ask-agent', root)?.addEventListener('click', () => {
+        state.agentScope = asset.id;
+        state.activeTab = 'agent';
+        renderAll();
+      });
+      $('#btn-td-ask-agent-empty', root)?.addEventListener('click', () => {
+        state.agentScope = asset.id;
+        state.activeTab = 'agent';
+        renderAll();
+      });
+      $('#btn-td-manage-apps', root)?.addEventListener('click', () => {
+        state.activeTab = 'apps';
+        renderAll();
+      });
+      $('#btn-td-dl-audio', root)?.addEventListener('click', () => {
+        showToast(L(`已定位本机原声：~/Rutta Bar/Audio/${asset.id}.m4a`, `Located local clip: ~/Rutta Bar/Audio/${asset.id}.m4a`));
+      });
+      $('#btn-audio-play', root)?.addEventListener('click', () => {
+        if (playingAssetId === asset.id) { stopPlayback(); updatePlaybackDOM(asset); }
+        else { if (quotePlayPct >= 99) quotePlayPct = 0; startPlayback(asset); }
+      });
+      $$('[data-seek-bar]', root).forEach((sp) => sp.addEventListener('click', () => {
+        quotePlayPct = Number(sp.dataset.seekBar);
+        updatePlaybackDOM(asset);
+      }));
+      $('#btn-speed', root)?.addEventListener('click', () => {
+        const speeds = [1, 1.25, 1.5, 2];
+        state.playbackSpeed = speeds[(speeds.indexOf(state.playbackSpeed) + 1) % speeds.length];
+        renderView();
+      });
+      $('#btn-toggle-tx', root)?.addEventListener('click', () => {
+        state.expandedTranscriptAssetId = state.expandedTranscriptAssetId === asset.id ? null : asset.id;
+        renderView();
+      });
+      $$('[data-rename-spk]', root).forEach((btn) => btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const sid = btn.dataset.renameSpk;
+        const cur = state.speakerAliases?.[sid] || memberById(sid)?.name || sid;
+        const next = window.prompt(L('修正说话人名称（本机即时更新）', 'Rename speaker label (updates locally)'), cur);
+        if (next && next.trim()) {
+          if (!state.speakerAliases) state.speakerAliases = {};
+          state.speakerAliases[sid] = next.trim();
+          renderView();
+          showToast(L(`已将说话人更新为「${next.trim()}」`, `Speaker updated to "${next.trim()}"`));
+        }
+      }));
+      $('#btn-toggle-edit', root)?.addEventListener('click', () => {
+        if (isEditing) { state.editingAssetId = null; state.editDraft = null; }
+        else {
+          state.editingAssetId = asset.id;
+          state.editDraft = { title: pick(asset.title), note: pick(asset.keyFact?.note || '') };
+        }
+        renderView();
+      });
+      $('#btn-ie-cancel', root)?.addEventListener('click', () => { state.editingAssetId = null; state.editDraft = null; renderView(); });
+      $('#btn-ie-save', root)?.addEventListener('click', () => {
+        const nt = $('#ie-title', root)?.value.trim();
+        const nn = $('#ie-note', root)?.value.trim();
+        if (nt) asset.title = { zh: nt, en: nt };
+        if (nn && asset.keyFact) asset.keyFact.note = { zh: nn, en: nn };
+        state.editingAssetId = null;
+        state.editDraft = null;
+        renderView();
+        showToast(L('已更新本机摘要', 'Summary updated locally'));
+      });
+      $('#btn-toggle-priv', root)?.addEventListener('click', () => {
+        asset.visibility = asset.visibility === 'private' ? 'team' : 'private';
+        renderAll();
+        showToast(asset.visibility === 'private'
+          ? L('已转为仅自己可见，不会外发团队工具', 'Marked private — kept strictly on your Mac')
+          : L('已恢复团队共享范围', 'Shared with team scope'));
+      });
+      $('#btn-td-resolve-slot', root)?.addEventListener('click', () => {
+        state.gcalSlot = state.gcalSlot === '16:00' ? '15:00' : '16:00';
+        renderView();
+        showToast(state.gcalSlot === '16:00' ? L('已避开冲突，改为周二 16:00', 'Conflict cleared — switched to Tue 16:00') : L('已恢复周二 15:00', 'Reset to Tue 15:00'));
+      });
+      $('#btn-activate-nudge', root)?.addEventListener('click', () => activateGmailNudgeForAsset(asset));
+      $$('[data-td-preview]', root).forEach((b) => b.addEventListener('click', () => openWorkflowLivePreview(b.dataset.tdPreview)));
+      $$('[data-td-copy-body]', root).forEach((b) => b.addEventListener('click', () => {
+        navigator.clipboard?.writeText(b.dataset.tdCopyBody || '').catch(() => {});
+        showToast(L('已复制到剪贴板', 'Copied to clipboard'));
+      }));
+      $$('[data-td-open-ext]', root).forEach((b) => b.addEventListener('click', () => {
+        const k = b.dataset.tdOpenExt;
+        if (!state.confirmedDeliveries) state.confirmedDeliveries = {};
+        state.confirmedDeliveries[k] = true;
+        renderView();
+        showToast(L(`已确认并打开 ${b.dataset.appname} → ${b.dataset.dest}`, `Confirmed & opened ${b.dataset.appname} → ${b.dataset.dest}`));
+      }));
+    }
+  }
+
+  /* =====================================================================
    * VIEW 1.5 (V41 NEW): ZEN AGENT — CALM, GROUNDED & DIFFERENTIATED DRAFTS
    * Inspired by Ambi clarity: single centered column, minimal prose,
    * preview-before-commit per-app cards & local MCP continuity.
@@ -2259,7 +2992,7 @@
             </div>
             <div style="display:flex;align-items:center;gap:6px;">
               ${msgs.length ? `<button type="button" class="btn btn-ghost btn-sm" id="btn-ag-reset">${ICONS.refresh}<span>${L('新对话', 'Clear')}</span></button>` : ''}
-              <button type="button" class="btn btn-ghost btn-sm" id="btn-ag-go-hub">${L('← 同步中心', '← Sync Hub')}</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-ag-go-hub">${L('← 今日记录', '← Today')}</button>
             </div>
           </div>
 
@@ -2295,7 +3028,7 @@
       renderView();
     });
     $('#btn-ag-go-hub', root)?.addEventListener('click', () => {
-      state.activeTab = 'hub';
+      state.activeTab = 'today';
       renderAll();
     });
     $$('[data-ag-quick]', root).forEach((b) => b.addEventListener('click', () => submitAgentPrompt(b.dataset.agQuick)));
@@ -2309,7 +3042,7 @@
         state.selectedAssetId = target.id;
         state.timelineDay = target.timelineDay || 'today';
       }
-      state.activeTab = 'assets';
+      state.activeTab = 'today';
       renderAll();
     }));
     $$('[data-ag-copy-md]', root).forEach((b) => b.addEventListener('click', () => {
@@ -3299,6 +4032,36 @@
           <div class="two-col-section">
             <div style="display:flex;flex-direction:column;gap:12px;">
               <div class="apple-section-label">
+                <span>${L('音频输入与蓝牙立体声保护', 'Audio Input & Bluetooth Stereo Lock')}</span>
+              </div>
+              <div class="prop-group">
+                <div class="prop-row">
+                  <div>
+                    <div style="font-weight:580;color:var(--ink);">${L('录音输入源', 'Microphone Input')}</div>
+                    <div style="font-size:11px;color:var(--label-3);">${L('独立 Mac 麦可直接免费试用，插上 R1 解锁合盖 24h 收录', 'Start with Mac built-in mic; plug in R1 for 24h lid-closed capture')}</div>
+                  </div>
+                  <div class="apple-seg">
+                    <button type="button" class="apple-seg-btn ${state.micInputMode === 'mac' || !dev ? 'is-active' : ''}" data-mic-mode="mac">${L('Mac 内置麦', 'Mac Mic')}</button>
+                    <button type="button" class="apple-seg-btn ${state.micInputMode === 'r1' && dev ? 'is-active' : ''}" data-mic-mode="r1" ${dev ? '' : 'disabled'}>${dev ? `${finishLabel(dev.finish)} R1` : 'R1'}</button>
+                  </div>
+                </div>
+                <div class="prop-row">
+                  <div>
+                    <div style="font-weight:580;color:var(--ink);">${L('锁定蓝牙耳机立体声输出 (A2DP)', 'Lock Bluetooth Headphones in Stereo (A2DP)')}</div>
+                    <div style="font-size:11px;color:var(--label-3);">${L('口述或会话时绝不占用 AirPods / 蓝牙麦，听歌音质绝不降成单声道', 'Never switches AirPods to low-bitrate HFP mono while speaking')}</div>
+                  </div>
+                  <button type="button" class="switch" id="sw-bt-stereo" role="switch" aria-checked="${state.btStereoLock}"></button>
+                </div>
+                <div class="prop-row">
+                  <div>
+                    <div style="font-weight:580;color:var(--ink);">${L('零数据锁定 · 批量导出本机记录', 'Zero Lock-In · Batch Export Local Captures')}</div>
+                    <div style="font-size:11px;color:var(--label-3);">${L('随时一键导出所有可见记录为标准 Markdown，不设付费墙', 'Export all your transcripts as plain Markdown anytime — no paywall')}</div>
+                  </div>
+                  <button type="button" class="btn btn-default btn-sm" id="btn-export-all-md">${ICONS.download}<span>${L('导出全部 .md', 'Export All .md')}</span></button>
+                </div>
+              </div>
+
+              <div class="apple-section-label" style="margin-top:2px;">
                 <span>${state.lang === 'zh' ? 'Rutta Bar R1 24h 硬件实况' : 'Rutta Bar R1 24h Hardware'}</span>
                 ${dev ? `
                   <div class="apple-seg">
@@ -3423,6 +4186,17 @@
     wireHardwareCapsule(root);
 
     $$('[data-hw-photo]', root).forEach((b) => b.addEventListener('click', () => { state.hwPhotoMode = b.dataset.hwPhoto; renderView(); }));
+    $$('[data-mic-mode]', root).forEach((b) => b.addEventListener('click', () => {
+      state.micInputMode = b.dataset.micMode;
+      renderAll();
+      showToast(state.micInputMode === 'mac' ? L('已切换为 Mac 内置麦克风（独立软件模式）', 'Switched input to Mac Built-in Mic') : L('已切换为 Rutta Bar R1 USB-C 输入', 'Switched input to Rutta Bar R1'));
+    }));
+    $('#sw-bt-stereo', root)?.addEventListener('click', () => {
+      state.btStereoLock = !state.btStereoLock;
+      renderAll();
+      showToast(state.btStereoLock ? L('已锁定蓝牙耳机立体声 (A2DP)', 'Bluetooth Stereo Lock ON') : L('已关闭蓝牙立体声锁定', 'Bluetooth Stereo Lock OFF'));
+    });
+    $('#btn-export-all-md', root)?.addEventListener('click', exportAllLocalMarkdown);
     $$('[data-r1-state]', root).forEach((b) => b.addEventListener('click', () => { if (dev) setDevicePhysicalState(dev, b.dataset.r1State); }));
     $('#sw-usb-mic', root)?.addEventListener('click', () => { state.usbCallMicMode = !state.usbCallMicMode; saveStateToProfile(); renderView(); });
     $$('[data-r1-nc]', root).forEach((b) => b.addEventListener('click', () => { state.noiseCancel = b.dataset.r1Nc; saveStateToProfile(); renderView(); }));
@@ -4872,26 +5646,20 @@
       const pool = getUserAppPool();
       pool.forEach((id) => setAppConnected(id, false, { silentBanner: true }));
       saveStateToProfile();
-      state.activeTab = 'assets';
-      state.timelineDay = 'today';
+      state.activeTab = 'today';
       renderAll();
       showToast(state.lang === 'zh'
-        ? '已开启纯本机模式：原声仅保存在你的 Mac 24h 时间轴，随时可在「App 与工作流」按需连接'
-        : 'Local-only mode active — voice stays on your Mac 24h Timeline; connect apps anytime');
+        ? '已进入纯本机录音模式：原声仅保存在你的 Mac，随时可导出或连接 App'
+        : 'Local-only mode active — captures stay on your Mac; export or connect apps anytime');
       return;
     }
 
     saveStateToProfile();
-    const activeNodes = getUserAppPool().filter((id) => getActiveRouteCount(id) > 0);
-    if (activeNodes.length > 0 && !activeNodes.includes(state.selectedHubApp)) {
-      state.selectedHubApp = activeNodes[0];
-      saveStateToProfile();
-    }
-    state.activeTab = 'hub';
+    state.activeTab = 'today';
     renderAll();
     showToast(state.lang === 'zh'
-      ? '开箱完成！平时合上窗口正常办公即可，R1 会在后台 24h 静默整理同步'
-      : 'All set! Close this window and work normally — R1 runs quietly 24/7');
+      ? '首次配置完成！随时按 ⌘⇧Space 快速口述，或让 Rutta 在后台静默记录'
+      : 'Setup complete! Press ⌘⇧Space for quick prompts or let Rutta capture quietly');
   }
 
   function renderOnboarding() {
@@ -4947,8 +5715,8 @@
 
       body.innerHTML = `
         <div class="ob-head">
-          <h2 id="ob-heading">${L('欢迎插上 Rutta Bar R1 · 30 秒完成首次开箱', 'Welcome to Rutta Bar R1 · 30-Second Setup')}</h2>
-          <p>${L('先花 3 秒让 R1 记住你的声音。以后办公室旁人闲聊和键盘声都会自动过滤，只接住你自己的工作对话。', 'Take 3 seconds so R1 learns your voiceprint. Ambient office chatter and keyboard clicks are filtered out automatically.')}</p>
+          <h2 id="ob-heading">${L('欢迎使用 Rutta Bar · 先确认音频输入与隐私底线', 'Welcome to Rutta Bar · Audio & Privacy First')}</h2>
+          <p>${L('零截屏、原声只留本机 Mac、绝不抢占你的蓝牙耳机麦克风。先选好输入源，再录 3 秒声纹过滤旁人杂音：', 'Zero screenshots, raw audio stays on your Mac, and your Bluetooth headphones never drop to mono:')}</p>
         </div>
 
         <div class="ob-s1-grid">
@@ -4956,17 +5724,20 @@
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
               <span style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:rgba(255,255,255,0.88);">
                 <span class="led-dot is-ready"></span>
-                <span>${dev ? L(`已连接 ${finishLabel(dev.finish)} R1`, `${finishLabel(dev.finish)} R1 Connected`) : L('已接入团队会议室 R1', 'Connected to Team Room R1')}</span>
+                <span>${state.micInputMode === 'mac' ? L('Mac 内置麦克风（免硬件）', 'Mac Built-in Mic (No Hardware)') : L(`已连接 ${finishLabel(dev?.finish || 'starlight')} R1`, `${finishLabel(dev?.finish || 'starlight')} R1 Ready`)}</span>
               </span>
-              <span style="font-family:var(--mono);font-size:10px;color:rgba(255,255,255,0.50);letter-spacing:0.04em;">USB-C · 24H</span>
+              <div style="display:inline-flex;gap:4px;">
+                <button type="button" class="ob-mic-pill ${state.micInputMode === 'mac' ? 'is-on' : ''}" data-ob-mic="mac">Mac</button>
+                <button type="button" class="ob-mic-pill ${state.micInputMode !== 'mac' ? 'is-on' : ''}" data-ob-mic="r1">R1</button>
+              </div>
             </div>
             <div class="ob-hw-visual">
               <img src="${heroFinishPhoto(dev?.finish || 'starlight')}" alt="Rutta Bar R1">
             </div>
             <div class="ob-hw-facts">
-              <div class="ob-hw-fact">${ICONS.shield}<span>${L('原声 100% 留存本机 Mac，绝不上传云端', 'Raw audio stays 100% on your Mac — never uploaded')}</span></div>
-              <div class="ob-hw-fact">${ICONS.check}<span>${L('旁人与键盘声自动忽略，只听你的声纹', 'Ignores bystanders and keyboards — matches only opt-in voices')}</span></div>
-              <div class="ob-hw-fact">${ICONS.lock}<span>${L('拨动机身侧面橙标滑键，硬件级物理断电', 'Slide the orange side switch for a true hardware mic cutoff')}</span></div>
+              <div class="ob-hw-fact">${ICONS.headphones}<span>${L('蓝牙耳机立体声锁定 (A2DP)：听歌说话两不误', 'Bluetooth Stereo Locked (A2DP): never drops to mono')}</span></div>
+              <div class="ob-hw-fact">${ICONS.shield}<span>${L('绝不截屏 · 原声留本机 Mac · 绝不训练模型', 'Zero screenshots · Raw audio stays on Mac · Never trains AI')}</span></div>
+              <div class="ob-hw-fact">${ICONS.lock}<span>${L('支持快速口述 (⌘⇧Space) 与长会话录制，随时导出 .md', 'Supports quick prompts + long sessions, free .md export')}</span></div>
             </div>
           </div>
 
@@ -4999,11 +5770,16 @@
       `;
 
       footer.innerHTML = `
-        <span style="font-size:11.5px;color:var(--label-3);">${L('随时可在侧边栏「我的 R1 与隐私」里重新校准或关闭', 'Recalibrate or disable anytime in My R1 & Privacy')}</span>
+        <span style="font-size:11.5px;color:var(--label-3);">${L('随时可在侧边栏「音频与隐私」里重新校准或切换输入源', 'Switch mics or recalibrate anytime in Audio & Privacy')}</span>
         <button type="button" class="btn btn-primary" id="btn-ob-next-1">
           ${vState === 'done' ? L('下一步：10 秒看 R1 怎么干活 →', 'Next: See R1 in Action →') : L('稍后再录，先看 R1 怎么干活 →', 'Skip for Now, See R1 Work →')}
         </button>
       `;
+
+      $$('[data-ob-mic]', body).forEach((b) => b.addEventListener('click', () => {
+        state.micInputMode = b.dataset.obMic;
+        renderOnboarding();
+      }));
 
       $('#btn-ob-voice-sample', body)?.addEventListener('click', () => {
         if (obVoiceTimer) clearTimeout(obVoiceTimer);
@@ -5739,9 +6515,21 @@
 
     if (shotId === 'shotHubArc') {
       state.currentAccountId = 'leo';
-      state.activeTab = 'hub';
-      state.selectedHubApp = 'claude';
-      state.hubInspectorMode = 'live';
+      state.activeTab = 'today';
+      state.todayFilter = 'all';
+      state.selectedAssetId = 'asset-claude-pos';
+    } else if (shotId === 'shotFirstRun') {
+      state.currentAccountId = 'leo';
+      state.onboardingStep = 1;
+      state.onboardingOpen = true;
+      renderAll();
+      renderOnboarding();
+      return;
+    } else if (shotId === 'shotQuickPrompt') {
+      state.currentAccountId = 'leo';
+      state.activeTab = 'today';
+      state.todayFilter = 'all';
+      state.selectedAssetId = 'asset-quick-codex';
     } else if (shotId === 'shotAgent') {
       state.currentAccountId = 'leo';
       state.activeTab = 'agent';
@@ -5753,62 +6541,23 @@
       state.currentAccountId = 'leo';
       state.activeTab = 'apps';
       state.appsFilter = 'all';
-    } else if (shotId === 'shotNotionCrud') {
-      state.currentAccountId = 'leo';
-      state.activeTab = 'hub';
-      state.selectedHubApp = 'notion';
-      state.hubInspectorMode = 'routes';
-      state.assistExpanded = true;
-      state.ruleCompilerInput = L(
-        '以后我和同事聊到的客户吐槽，不要进待办，直接记进 Notion「用户原声库」并标出紧急度',
-        'Log customer feedback from desk chats into Notion Voice of Customer DB with priority instead of Tasks'
-      );
-      state.compiledRuleDraft = compileNaturalRule(state.ruleCompilerInput);
     } else if (shotId === 'shotHubNudge') {
       state.currentAccountId = 'leo';
-      state.activeTab = 'hub';
-      state.selectedHubApp = 'gmail';
-      state.hubInspectorMode = 'live';
-    } else if (shotId === 'shotTimeline24h') {
-      state.currentAccountId = 'leo';
-      state.activeTab = 'assets';
-      state.timelineDay = 'today';
-      state.selectedAssetId = 'asset-claude-pos';
+      state.activeTab = 'today';
+      state.todayFilter = 'all';
+      state.selectedAssetId = 'asset-gmail-nudge';
     } else if (shotId === 'shotHubspot') {
       state.currentAccountId = 'leo';
-      state.activeTab = 'assets';
-      state.timelineDay = 'today';
+      state.activeTab = 'today';
+      state.todayFilter = 'all';
       state.selectedAssetId = 'asset-hubspot-debrief';
-    } else if (shotId === 'shotSolo') {
-      state.currentAccountId = 'leo';
-      state.activeTab = 'assets';
-      state.timelineDay = 'today';
-      state.selectedAssetId = 'asset-private-solo';
     } else if (shotId === 'shotMyR1') {
       state.currentAccountId = 'leo';
       state.activeTab = 'my-r1';
       state.hwPhotoMode = 'finish';
-      const d = deviceById('bar-midnight');
-      if (d) d.state = 'muted';
-      playSwitchClick(true);
     } else if (shotId === 'shotAdminFlow') {
       state.currentAccountId = 'maya';
       state.activeTab = 'overview';
-    } else if (shotId === 'shotBanner') {
-      state.currentAccountId = 'leo';
-      state.activeTab = 'hub';
-      state.selectedHubApp = 'claude';
-      renderAll();
-      showAmbientBanner({
-        kicker: state.lang === 'zh' ? 'Rutta R1 · 刚刚沿圆弧静默送达' : 'Rutta R1 · Silently Delivered',
-        title: state.lang === 'zh' ? '刚与 Maya 的讨论已注入 Claude 项目记忆' : 'Sync with Maya injected into Claude Project',
-        desc: state.lang === 'zh' ? '已合并今天 10:15 与 14:20 两段讨论并更新到 Notion 待办，打开 Claude 就能接着聊。' : 'Combined 10:15 + 14:20 discussions into Claude Project & Notion.',
-        secondaryLabel: state.lang === 'zh' ? '转为私密' : 'Make Private',
-        onSecondary: pullbackRecent5mToPrivate,
-        primaryLabel: state.lang === 'zh' ? '在 Claude 中继续 ↗' : 'Open Claude ↗',
-        onPrimary: () => showToast(state.lang === 'zh' ? '正在唤起 Claude Desktop · Project「R1 Product Core」' : 'Opening Claude Desktop')
-      });
-      return;
     }
     renderAll();
   }
@@ -5824,16 +6573,18 @@
     const sameTab = lastRenderedTab === state.activeTab;
     const prevScroll = sameTab ? ($('.scroll-y', root)?.scrollTop || 0) : 0;
 
-    if (state.activeTab === 'hub') renderHubView(root);
+    if (state.activeTab === 'today' || state.activeTab === 'hub' || state.activeTab === 'assets') {
+      state.activeTab = 'today';
+      renderTodayView(root);
+    }
     else if (state.activeTab === 'agent') renderAgentView(root);
     else if (state.activeTab === 'apps') renderAppsView(root);
-    else if (state.activeTab === 'assets') renderAssetsView(root);
     else if (state.activeTab === 'my-r1') renderMyR1View(root);
     else if (state.activeTab === 'overview' && isAdmin()) renderOverviewView(root);
     else if (state.activeTab === 'members' && isAdmin()) renderMembersView(root);
     else if (state.activeTab === 'devices' && isAdmin()) renderDevicesView(root);
     else if (state.activeTab === 'governance' && isAdmin()) renderGovernanceView(root);
-    else { state.activeTab = 'hub'; renderHubView(root); }
+    else { state.activeTab = 'today'; renderTodayView(root); }
 
     lastRenderedTab = state.activeTab;
     if (sameTab && prevScroll > 0) {

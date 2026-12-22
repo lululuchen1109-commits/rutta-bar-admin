@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rutta Bar · 自动同步工作台</title>
+  <title>Rutta Bar · 今日记录与分发</title>
   <link rel="icon" type="image/svg+xml" href="assets/monogram.svg">
-  <link rel="stylesheet" href="styles.css?v=41">
+  <link rel="stylesheet" href="styles.css?v=42">
 </head>
 <body class="has-menubar">
   <!-- Authentic macOS Top Menu Bar (Primary Lightweight 24h Ambient Entry) -->
@@ -85,8 +85,10 @@
 
         <nav class="sb-nav" id="rail-nav" aria-label="Primary"></nav>
 
-        <!-- Bottom Profile + Account Switcher -->
+        <!-- Bottom Live Audio Stereo Strip + Profile Switcher -->
         <div class="sb-footer">
+          <div class="sb-audio-strip" id="sb-audio-strip"></div>
+
           <div class="sb-profile-wrap">
             <button type="button" class="sb-profile-btn" id="account-switcher-btn" aria-expanded="false">
               <span id="sb-acc-avatar"></span>
@@ -110,11 +112,11 @@
             </div>
             <span class="concept-mark" data-i18n="simBadge">bar.rutta.io</span>
             <div class="sb-util-actions">
-              <button type="button" class="shots-trigger" id="btn-replay-onboarding" data-i18n-title="onboardingBtnTitle" title="体验新用户首次插上 R1 的 3 步引导">
-                <span data-i18n="onboardingBtn">开箱</span>
+              <button type="button" class="shots-trigger" id="btn-replay-onboarding" data-i18n-title="onboardingBtnTitle" title="体验新用户第一次打开的 3 步引导">
+                <span data-i18n="onboardingBtn">首次上手</span>
               </button>
-              <button type="button" class="shots-trigger" id="director-trigger" data-i18n-title="directorBtnTitle" title="核心分镜 (D)">
-                <span data-i18n="directorBtn">分镜</span>
+              <button type="button" class="shots-trigger" id="director-trigger" data-i18n-title="directorBtnTitle" title="体验场景 (D)">
+                <span data-i18n="directorBtn">场景</span>
               </button>
             </div>
           </div>
@@ -333,48 +335,40 @@
     </div>
     <div class="dp-items">
       <button type="button" class="dp-row" data-shot="shotHubArc">
-        <span class="dp-key" data-i18n="shotHubKey">同步</span>
-        <div><strong data-i18n="shotHubTitle">首屏 · 同步中心（7 大常用工具）</strong><small data-i18n="shotHubDesc">星光色 R1 为核，查看语音差异化同步到各 App</small></div>
+        <span class="dp-key" data-i18n="shotHubKey">日常</span>
+        <div><strong data-i18n="shotHubTitle">老用户首屏 · 今日记录与分发</strong><small data-i18n="shotHubDesc">直达最近口述与桌边讨论，回放原声、核对草稿并一键导出</small></div>
+      </button>
+      <button type="button" class="dp-row" data-shot="shotFirstRun">
+        <span class="dp-key" data-i18n="shotFirstKey">首次</span>
+        <div><strong data-i18n="shotFirstTitle">新用户第 1 次打开 · 3 步首次上手</strong><small data-i18n="shotFirstDesc">选麦 + 蓝牙立体声锁定 + 零截屏承诺 → 试说一句 → 选 App</small></div>
+      </button>
+      <button type="button" class="dp-row" data-shot="shotQuickPrompt">
+        <span class="dp-key" data-i18n="shotQuickKey">口述</span>
+        <div><strong data-i18n="shotQuickTitle">快速口述 → Codex 本地 MCP 指令</strong><small data-i18n="shotQuickDesc">14 秒短指令直达 Codex，蓝牙耳机听歌不降单声道</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="shotAgent">
         <span class="dp-key" data-i18n="shotAgentKey">Agent</span>
-        <div><strong data-i18n="shotAgentTitle">Agent · 问今日讨论并直接出草稿</strong><small data-i18n="shotAgentDesc">追问否决原因、生成 HubSpot/Gmail/Claude 草稿并一键确认</small></div>
+        <div><strong data-i18n="shotAgentTitle">Agent · 问今日讨论并生成草稿</strong><small data-i18n="shotAgentDesc">追问否决原因、生成 HubSpot/Gmail/Calendar 草稿并逐项确认</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="shotConnectWizard">
-        <span class="dp-key" data-i18n="shotAppsKey">连App</span>
-        <div><strong data-i18n="shotAppsTitle">App 与同步 · 个人工具与团队共享分层管理</strong><small data-i18n="shotAppsDesc">一键连接常用工具、让 AI 自动接入或查看真实效果演示</small></div>
-      </button>
-      <button type="button" class="dp-row" data-shot="shotNotionCrud">
-        <span class="dp-key" data-i18n="shotRuleKey">规则</span>
-        <div><strong data-i18n="shotRuleTitle">自定义同步规则 · 一句话告诉 R1</strong><small data-i18n="shotRuleDesc">支持口语交代同步习惯并预览实际写入卡片</small></div>
+        <span class="dp-key" data-i18n="shotAppsKey">分发</span>
+        <div><strong data-i18n="shotAppsTitle">App 与分发 · 4 类差异化规则 + 语音订阅</strong><small data-i18n="shotAppsDesc">MCP 挂载、原位更新、草稿锁、本机直写与个人语音资产订阅</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="shotHubNudge">
         <span class="dp-key" data-i18n="shotGmailKey">草稿</span>
-        <div><strong data-i18n="shotGmailTitle">口头承诺提醒 · 一键生成 Gmail 报价草稿</strong><small data-i18n="shotGmailDesc">聚焦待连接的 Gmail，按刚才原话生成草稿绝不自动发信</small></div>
-      </button>
-      <button type="button" class="dp-row" data-shot="shotTimeline24h">
-        <span class="dp-key" data-i18n="shotTimelineKey">回顾</span>
-        <div><strong data-i18n="shotTimelineTitle">讨论回顾 · 全天 24h 时间轴</strong><small data-i18n="shotTimelineDesc">按时间回顾今天聊过的重点，确认每条同步去了哪个 App</small></div>
+        <div><strong data-i18n="shotGmailTitle">口头报价承诺 → Gmail 草稿 & 避开日历冲突</strong><small data-i18n="shotGmailDesc">自动识别 15:00 冲突并建议 16:00，仅存草稿绝不代发</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="shotHubspot">
         <span class="dp-key" data-i18n="shotHubspotKey">复盘</span>
-        <div><strong data-i18n="shotHubspotTitle">Zoom 挂断后 3m 桌边复盘 → HubSpot</strong><small data-i18n="shotHubspotDesc">通话结束后桌边聊出的真实卡点自动记入商机并同步 Slack</small></div>
-      </button>
-      <button type="button" class="dp-row" data-shot="shotSolo">
-        <span class="dp-key" data-i18n="shotSoloKey">私密</span>
-        <div><strong data-i18n="shotSoloTitle">独处随口想法 → Apple Notes（仅自己可见）</strong><small data-i18n="shotSoloDesc">100% 留在本机私密，自动归档进 Mac 备忘录与提醒事项</small></div>
+        <div><strong data-i18n="shotHubspotTitle">Zoom 挂断后 3m 桌边复盘 → HubSpot</strong><small data-i18n="shotHubspotDesc">绝不录通话对方，挂断后桌边实话自动记入商机（金额锁定）</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="shotMyR1">
-        <span class="dp-key" data-i18n="shotMyR1Key">硬件</span>
-        <div><strong data-i18n="shotMyR1Title">我的 R1 · 4 色真机与物理静音橙标</strong><small data-i18n="shotMyR1Desc">检查硬件灯光、物理静音滑键与声纹识别范围</small></div>
+        <span class="dp-key" data-i18n="shotMyR1Key">音频</span>
+        <div><strong data-i18n="shotMyR1Title">音频与隐私 · 蓝牙立体声锁定 & 星光色 R1</strong><small data-i18n="shotMyR1Desc">输入输出分离防降质、物理静音橙标与全量本机导出</small></div>
       </button>
       <button type="button" class="dp-row" data-shot="shotAdminFlow">
         <span class="dp-key" data-i18n="shotAdminKey">团队</span>
-        <div><strong data-i18n="shotAdminTitle">管理员 · 团队总览与隐私边界</strong><small data-i18n="shotAdminDesc">只查看团队共享同步状态与硬件在线，成员录音完全不可见</small></div>
-      </button>
-      <button type="button" class="dp-row" data-shot="shotBanner">
-        <span class="dp-key" data-i18n="shotBannerKey">通知</span>
-        <div><strong data-i18n="shotBannerTitle">触发桌面静默送达通知条</strong><small data-i18n="shotBannerDesc">体验后台自动同步后的右上角轻通知与 5 分钟转私密</small></div>
+        <div><strong data-i18n="shotAdminTitle">管理员 · 团队总览与隐私边界</strong><small data-i18n="shotAdminDesc">只看团队共享同步状态与硬件在线，成员录音完全不可见</small></div>
       </button>
     </div>
     <div class="dp-opts">
@@ -390,8 +384,8 @@
 
   <div class="toast-layer" id="toast-stack" aria-live="polite"></div>
 
-  <script src="i18n.js?v=41"></script>
-  <script src="data.js?v=41"></script>
-  <script src="app.js?v=41"></script>
+  <script src="i18n.js?v=42"></script>
+  <script src="data.js?v=42"></script>
+  <script src="app.js?v=42"></script>
 </body>
 </html>
