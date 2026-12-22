@@ -3352,6 +3352,15 @@
               : L(`一键授权打通 ${displayName}（授权 1 次，永久免操作）`, `One-click authorize ${displayName} (authorize once, hands-free forever)`)}</strong>
             <span class="ad-live-pill ${live ? 'is-live' : ''}">${live ? L('● 本机引擎直连', '● Local Engine Live') : L('交互预览', 'Preview')}</span>
           </div>
+          ${!live ? `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;margin-bottom:8px;border-radius:8px;background:#FFFBEB;border:0.5px solid rgba(217,119,6,0.28);font-size:11.5px;color:#92400E;">
+              <span>${L('如本机 Rutta 引擎已运行，点右侧重试直连（或切到本机地址免浏览器拦截）', 'Local engine running? Reconnect here or switch to 127.0.0.1:41730')}</span>
+              <div style="display:inline-flex;gap:5px;flex-shrink:0;">
+                <button type="button" class="btn btn-default btn-sm" id="btn-ad-probe-local" style="height:24px;font-size:11px;">${L('重试连接', 'Retry')}</button>
+                <a class="btn btn-primary btn-sm" href="http://127.0.0.1:41730/?role=${encodeURIComponent(state.currentAccountId)}&tab=apps&skip=1" style="height:24px;font-size:11px;text-decoration:none;display:inline-flex;align-items:center;">${L('本机直连 ↗', 'Local ↗')}</a>
+              </div>
+            </div>
+          ` : ''}
           <div class="ad-live-steps">
             <div class="ad-live-step ${s1Done ? 'is-done' : ''}" id="ad-step-1">
               <span class="ad-step-num">${s1Done ? '✓' : '1'}</span>
@@ -3459,6 +3468,16 @@
       renderAppDetailSheet();
     }));
 
+    $('#btn-ad-probe-local', body)?.addEventListener('click', async () => {
+      const ok = await window.RuttaLive?.probe({ interactive: true });
+      if (ok) {
+        renderAll();
+        renderAppDetailSheet();
+        showToast(L('● 已连上本机 Rutta 引擎，可执行真机一键授权', '● Connected to local Rutta engine'));
+      } else {
+        showToast(L('浏览器拦截了线上页访问本地端口，点右侧「本机直连 ↗」即可零拦截体验', 'Browser blocked loopback from HTTPS — click "Local ↗" for direct access'));
+      }
+    });
     $('#btn-ad-oneclick', act)?.addEventListener('click', async () => {
       const btn = $('#btn-ad-oneclick', act);
       if (btn) { btn.disabled = true; btn.textContent = L('正在自动打通连接…', 'Authorizing…'); }

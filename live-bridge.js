@@ -47,7 +47,8 @@
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
-      const res = await fetch(url, { ...opts, signal: ctrl.signal });
+      const extra = url.startsWith('http://127.0.0.1') ? { targetAddressSpace: 'loopback' } : {};
+      const res = await fetch(url, { ...extra, ...opts, signal: ctrl.signal });
       if (!res.ok) return null;
       return await res.json();
     } catch (_) {
@@ -110,12 +111,13 @@
     };
   }
 
-  async function probeEngine() {
+  async function probeEngine(opts = {}) {
     const host = window.location.hostname;
     const isLocalHost = host === '127.0.0.1' || host === 'localhost';
     const candidates = isLocalHost ? [''] : [DEFAULT_LOCAL];
+    const timeoutMs = opts.interactive ? 3000 : (isLocalHost ? 2000 : 1200);
     for (const prefix of candidates) {
-      const data = await fetchJson(`${prefix}/api/status`, {}, isLocalHost ? 2000 : 900);
+      const data = await fetchJson(`${prefix}/api/status`, {}, timeoutMs);
       if (data && data.clients && data.mcpEndpoint) {
         baseUrl = prefix;
         online = true;
@@ -194,7 +196,9 @@
     inFlightUploads += 1;
     setAmbientState('dispatching', '检测到停顿 · 本机 Whisper 离线转写并自动分发中（持续监听下一句）…');
     try {
+      const extra = baseUrl.startsWith('http://127.0.0.1') ? { targetAddressSpace: 'loopback' } : {};
       const res = await fetch(`${baseUrl}/api/voice-capture`, {
+        ...extra,
         method: 'POST',
         headers: { 'Content-Type': 'audio/wav' },
         body: wavBuf
@@ -366,7 +370,9 @@
     const rec = await recordShortWav(seconds);
     if (!rec.ok) return rec;
     const sid = speakerId || `spk_${Date.now().toString(36)}`;
+    const extra = baseUrl.startsWith('http://127.0.0.1') ? { targetAddressSpace: 'loopback' } : {};
     const res = await fetch(`${baseUrl}/api/voiceprints/enroll`, {
+      ...extra,
       method: 'POST',
       headers: {
         'Content-Type': 'audio/wav',
@@ -396,7 +402,9 @@
   async function processAudioFile(file) {
     if (!online || !file) return { ok: false, error: 'offline_or_no_file' };
     const buf = await file.arrayBuffer();
+    const extra = baseUrl.startsWith('http://127.0.0.1') ? { targetAddressSpace: 'loopback' } : {};
     const res = await fetch(`${baseUrl}/api/audio/process-file`, {
+      ...extra,
       method: 'POST',
       headers: {
         'Content-Type': 'application/octet-stream',
