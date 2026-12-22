@@ -46,6 +46,9 @@
   } catch (_) {}
 
   let audioCtx = null;
+  let liveAudioEl = null;
+  let liveInitialized = false;
+  let oneClickAuthInFlight = false;
   let sampleTimer = null;
   let micStream = null;
   let quotePlayTimer = null;
@@ -102,6 +105,7 @@
 
   /* Authentic Official Vector Brand SVGs (Zero Letter-in-a-Box Low-Fi Icons!) */
   const BRAND_SVGS = {
+    antigravity: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 3.8L18.8 19.2h-2.9l-1.5-3.6H9.6l-1.5 3.6H5.2L12 3.8zm0 5.3l-1.5 3.9h3L12 9.1z" fill="#FFFFFF"/><circle cx="17.8" cy="6.2" r="1.9" fill="#93C5FD"/></svg>',
     claude: '<svg viewBox="0 0 24 24" fill="none"><g stroke="#D97757" stroke-width="2.1" stroke-linecap="round"><path d="M12 2.8v18.4M2.8 12h18.4M5.5 5.5l13 13M18.5 5.5l-13 13"/><path d="M8.5 3.5l7 17M15.5 3.5l-7 17M3.5 8.5l17 7M20.5 8.5l-17 7" stroke-width="1.45" opacity="0.88"/></g><circle cx="12" cy="12" r="2.2" fill="#D97757"/></svg>',
     chatgpt: '<svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.2a3.7 3.7 0 013.6 2.8 3.7 3.7 0 012.7 5 3.7 3.7 0 01-1.6 4.7 3.7 3.7 0 01-4.7 1.1 3.7 3.7 0 01-4.7-1.1 3.7 3.7 0 01-1.6-4.7 3.7 3.7 0 012.7-5A3.7 3.7 0 0112 4.2z"/><circle cx="12" cy="12" r="2.6"/></svg>',
     gmail: '<svg viewBox="0 0 24 24" fill="none"><path d="M3.5 7.4v10.2c0 .9.7 1.6 1.6 1.6h2.1v-7.1l4.8 3.6 4.8-3.6v7.1h2.1c.9 0 1.6-.7 1.6-1.6V7.4c0-1.4-1.6-2.2-2.7-1.3L12 10.5 6.2 6.1C5.1 5.2 3.5 6 3.5 7.4z" fill="#EA4335"/><path d="M3.5 7.4v10.2c0 .9.7 1.6 1.6 1.6h2.1v-7.8L3.5 8.6V7.4z" fill="#4285F4"/><path d="M20.5 7.4v10.2c0 .9-.7 1.6-1.6 1.6h-2.1v-7.8l3.7-2.8V7.4z" fill="#34A853"/><path d="M16.8 11.4V6.9l1-.8c1.1-.9 2.7-.1 2.7 1.3v1.2l-3.7 2.8z" fill="#FBBC04"/><path d="M7.2 11.4V6.9l-1-.8C5.1 5.2 3.5 6 3.5 7.4v1.2l3.7 2.8z" fill="#C5221F"/></svg>',
@@ -173,10 +177,11 @@
   function isAdmin() { return Boolean(signedInMember()?.isAdmin); }
   function myDevice() { const m = signedInMember(); return m?.deviceId ? deviceById(m.deviceId) : null; }
 
-  /* ---------- V41 Unified 7-App Pool & Personal vs Workspace State Engine ---------- */
-  const UNIFIED_APP_POOL = ['claude', 'gmail', 'notion', 'hubspot', 'slack', 'apple', 'codex'];
+  /* ---------- V44 Unified 8-App Pool & Personal vs Workspace State Engine ---------- */
+  const UNIFIED_APP_POOL = ['antigravity', 'claude', 'gmail', 'notion', 'hubspot', 'slack', 'apple', 'codex'];
   const TEAM_APP_IDS = ['notion', 'hubspot', 'slack'];
-  const PERSONAL_APP_IDS = ['claude', 'gmail', 'apple', 'codex'];
+  const PERSONAL_APP_IDS = ['antigravity', 'claude', 'gmail', 'apple', 'codex'];
+  const liveEngine = () => (window.RuttaLive && window.RuttaLive.isOnline() ? window.RuttaLive : null);
 
   function isTeamApp(appId) { return TEAM_APP_IDS.includes(appId); }
 
@@ -205,7 +210,7 @@
     const uid = state.currentAccountId || 'leo';
     if (!state.userProfiles[uid]) {
       state.userProfiles[uid] = {
-        personalConnected: { claude: true, gmail: false, apple: Boolean(myDevice()), codex: false },
+        personalConnected: { antigravity: false, claude: true, gmail: false, apple: Boolean(myDevice()), codex: false },
         disabledRoutes: [],
         selectedHubApp: 'claude',
         localAudioCache: myDevice() ? '7d' : 'text-only',
@@ -507,6 +512,7 @@
     // 'team' assets visible to workspace members (raw audio still locked to participants!)
     // 'private' assets strictly visible ONLY to participants — completely invisible to Admins!
     return state.assets.filter((a) => {
+      if (a._isLiveLocal) return true;
       if (a.visibility === 'team') return true;
       return a.participants.some((p) => p.memberId === state.currentAccountId);
     });
@@ -521,10 +527,12 @@
   }
 
   function canAccessRawAudio(asset) {
+    if (asset._isLiveLocal) return true;
     return asset.participants.some((p) => p.memberId === state.currentAccountId);
   }
 
   function canEditAsset(asset) {
+    if (asset._isLiveLocal) return true;
     return asset.participants.some((p) => p.memberId === state.currentAccountId);
   }
 
@@ -897,7 +905,23 @@
     // Top macOS Menu Bar Status Sync (Honest for both Personal R1 & Voiceprint-Only Seats!)
     const mbDot = $('#mb-status-dot');
     const mbLabel = $('#mb-status-label');
-    if (!dev) {
+    const live = liveEngine();
+    if (live) {
+      const amb = live.getAmbientState();
+      if (amb.active && amb.mode === 'speaking') {
+        mbDot.className = 'led-dot is-speaking';
+        mbLabel.textContent = L('正在拾音 · 停顿 3.5s 自动分发', 'Listening · Auto-dispatching');
+      } else if (amb.active && amb.mode === 'dispatching') {
+        mbDot.className = 'led-dot is-speaking';
+        mbLabel.textContent = L('后台整理推送至 Antigravity…', 'Dispatching to Antigravity…');
+      } else if (amb.active) {
+        mbDot.className = 'led-dot is-ready';
+        mbLabel.textContent = L('24h 自动拾音中 · 零弹窗直连', '24h Auto-Capture · Live');
+      } else {
+        mbDot.className = 'led-dot is-off';
+        mbLabel.textContent = L('本机引擎在线 · 待开启 24h 拾音', 'Local Engine Ready · Mic Paused');
+      }
+    } else if (!dev) {
       mbDot.className = me.visibility === 'pause30' ? 'led-dot is-off' : 'led-dot is-ready';
       mbLabel.textContent = me.visibility === 'pause30'
         ? (state.lang === 'zh' ? '仅声纹参与 · 已暂停 30m' : 'Voice only · Paused 30m')
@@ -945,36 +969,72 @@
       });
     }
 
-    // V42 Sidebar Live Audio & Bluetooth Stereo Lock Strip (Real macOS Voice Utility Essential!)
+    // V44 Sidebar Live Audio & Bluetooth Stereo Lock Strip (Wired to REAL 24h Mac Mic when Local Engine is Live!)
     const sbAudio = $('#sb-audio-strip');
     if (sbAudio) {
-      const isMutedNow = Boolean(dev && dev.state === 'muted');
-      const useMacMic = state.micInputMode === 'mac' || !dev;
-      const inputTitle = isMutedNow
-        ? L('物理静音中', 'Hardware Muted')
-        : useMacMic
-          ? L('输入：Mac 内置麦', 'In: Mac Mic')
-          : L(`输入：${finishLabel(dev.finish)} R1`, `In: ${finishLabel(dev.finish)} R1`);
-      const stereoSub = state.btStereoLock
-        ? L('耳机立体声锁定 · 零截屏', 'Stereo Locked · Local')
-        : L('未锁定蓝牙输出', 'BT Stereo Unlocked');
+      const liveNow = liveEngine();
+      const amb = liveNow ? liveNow.getAmbientState() : null;
+      const isMutedNow = liveNow ? !amb.active : Boolean(dev && dev.state === 'muted');
+      const useMacMic = liveNow ? true : (state.micInputMode === 'mac' || !dev);
+      const ledCls = liveNow
+        ? (amb.active ? (amb.mode === 'speaking' || amb.mode === 'dispatching' ? 'is-speaking' : 'is-ready') : 'is-muted')
+        : (isMutedNow ? 'is-muted' : 'is-ready');
+      const inputTitle = liveNow
+        ? (amb.active
+            ? (amb.mode === 'speaking'
+                ? L('正在拾音 · 停顿自动发', 'Capturing · Auto-send')
+                : amb.mode === 'dispatching'
+                  ? L('后台 Whisper 推送中…', 'Whisper Dispatching…')
+                  : L('Mac 24h 自动拾音中', 'Mac 24h Auto-Capture'))
+            : L('待开启 24h 拾音', '24h Mic Paused'))
+        : isMutedNow
+          ? L('物理静音中', 'Hardware Muted')
+          : useMacMic
+            ? L('输入：Mac 内置麦', 'In: Mac Mic')
+            : L(`输入：${finishLabel(dev.finish)} R1`, `In: ${finishLabel(dev.finish)} R1`);
+      const stereoSub = liveNow
+        ? (amb.active ? L('说完停顿 3.5s 自动分发', 'Pause 3.5s to auto-push') : L('点右侧麦克风即可开启', 'Click mic to start'))
+        : state.btStereoLock
+          ? L('耳机立体声锁定 · 零截屏', 'Stereo Locked · Local')
+          : L('未锁定蓝牙输出', 'BT Stereo Unlocked');
       sbAudio.innerHTML = `
         <button type="button" class="sba-main" id="btn-sb-open-audio">
-          <span class="led-dot ${isMutedNow ? 'is-muted' : 'is-ready'}"></span>
+          <span class="led-dot ${ledCls}"></span>
           <span class="sba-text">
             <strong>${esc(inputTitle)}</strong>
             <small>${esc(stereoSub)}</small>
           </span>
         </button>
-        <button type="button" class="sba-mute-btn ${isMutedNow ? 'is-muted' : ''}" id="btn-sb-quick-mute" title="${L('切换静音 / 暂停', 'Toggle mute')}">
+        <button type="button" class="sba-mute-btn ${isMutedNow ? 'is-muted' : ''}" id="btn-sb-quick-mute" title="${liveNow ? L('开启/暂停 24h 自动拾音', 'Toggle 24h Auto-Capture') : L('切换静音 / 暂停', 'Toggle mute')}">
           ${ICONS.mic}
         </button>
       `;
       $('#btn-sb-open-audio', sbAudio)?.addEventListener('click', () => {
-        state.activeTab = 'my-r1';
-        renderAll();
+        if (liveNow && !amb.active) {
+          openAppDetailSheet('antigravity');
+        } else {
+          state.activeTab = 'my-r1';
+          renderAll();
+        }
       });
-      $('#btn-sb-quick-mute', sbAudio)?.addEventListener('click', () => {
+      $('#btn-sb-quick-mute', sbAudio)?.addEventListener('click', async () => {
+        if (liveNow) {
+          if (liveNow.getAmbientState().active) {
+            liveNow.stopAmbient();
+            playSwitchClick(true);
+            showToast(L('已暂停 24h 自动拾音', 'Paused 24h auto-capture'));
+          } else {
+            const res = await liveNow.startAmbient();
+            if (res.ok) {
+              playSwitchClick(false);
+              showToast(L('● 已开启 24h 自动拾音：直接开口说话，停顿 3.5 秒自动分发', '● 24h auto-capture live — pause 3.5s to auto-dispatch'));
+            } else {
+              showToast(L('请在浏览器弹窗中允许访问 Mac 麦克风', 'Please allow Mac microphone permission'));
+            }
+          }
+          syncChrome();
+          return;
+        }
         if (dev) {
           setDevicePhysicalState(dev, dev.state === 'muted' ? 'online' : 'muted');
         } else {
@@ -1009,6 +1069,10 @@
    * ===================================================================== */
   function stopPlayback() {
     if (quotePlayTimer) { clearInterval(quotePlayTimer); quotePlayTimer = null; }
+    if (liveAudioEl) {
+      try { liveAudioEl.pause(); liveAudioEl.src = ''; } catch (_) {}
+      liveAudioEl = null;
+    }
     playingAssetId = null;
   }
 
@@ -1038,6 +1102,32 @@
     stopPlayback();
     playingAssetId = asset.id;
     updatePlaybackDOM(asset);
+    if (asset.realAudioUrl) {
+      try {
+        liveAudioEl = new Audio(asset.realAudioUrl);
+        liveAudioEl.playbackRate = state.playbackSpeed || 1;
+        liveAudioEl.addEventListener('loadedmetadata', () => {
+          if (liveAudioEl && liveAudioEl.duration && quotePlayPct > 0 && quotePlayPct < 99) {
+            liveAudioEl.currentTime = (quotePlayPct / 100) * liveAudioEl.duration;
+          }
+        });
+        liveAudioEl.addEventListener('timeupdate', () => {
+          if (!liveAudioEl || !liveAudioEl.duration) return;
+          quotePlayPct = Math.min(100, (liveAudioEl.currentTime / liveAudioEl.duration) * 100);
+          updatePlaybackDOM(asset);
+        });
+        liveAudioEl.addEventListener('ended', () => {
+          quotePlayPct = 100;
+          stopPlayback();
+          updatePlaybackDOM(asset);
+        });
+        liveAudioEl.play().catch(() => {
+          stopPlayback();
+          updatePlaybackDOM(asset);
+        });
+        return;
+      } catch (_) {}
+    }
     quotePlayTimer = setInterval(() => {
       quotePlayPct += (1.3 * state.playbackSpeed);
       if (quotePlayPct >= 100) { quotePlayPct = 100; stopPlayback(); }
@@ -2157,6 +2247,7 @@
     const isEditing = Boolean(asset && state.editingAssetId === asset.id && state.editDraft);
 
     const APP_ARCH = {
+      antigravity: L('0 弹窗热推 + 白板', 'Zero-Popup Hook'),
       claude: L('MCP 上下文', 'MCP Context'),
       codex: L('编程 MCP', 'Dev MCP'),
       linear: L('任务状态', 'Issue Sync'),
@@ -2170,10 +2261,12 @@
 
     const renderFeedRow = (a) => {
       const sel = asset && a.id === asset.id;
+      const isLiveLocal = Boolean(a._isLiveLocal);
       const isPrompt = a.captureKind === 'prompt';
       const isPriv = a.visibility === 'private';
       const hasNudge = Boolean(a.nudge);
       const spkNames = (a.participants || []).map((p) => {
+        if (p.displayName) return p.displayName;
         const m = memberById(p.memberId);
         return (state.speakerAliases?.[p.memberId] || m?.name || p.memberId).split(' ')[0];
       }).join(' · ');
@@ -2182,11 +2275,11 @@
         <button type="button" class="td-feed-item ${sel ? 'is-active' : ''}" data-select-asset="${esc(a.id)}">
           <div class="tdf-top">
             <span class="tdf-time">${esc(pick(a.when))}</span>
-            <span class="tdf-kind ${isPrompt ? 'is-prompt' : isPriv ? 'is-priv' : ''}">
-              ${isPrompt ? L('⚡ 口述', '⚡ Prompt') : isPriv ? L('私密', 'Private') : L('会话', 'Session')}
+            <span class="tdf-kind ${isLiveLocal ? 'is-live-local' : isPrompt ? 'is-prompt' : isPriv ? 'is-priv' : ''}">
+              ${isLiveLocal ? L('● 本机实录', '● Live') : isPrompt ? L('⚡ 口述', '⚡ Prompt') : isPriv ? L('私密', 'Private') : L('会话', 'Session')}
             </span>
-            <span class="tdf-status ${hasNudge ? 'is-pending' : isPriv ? 'is-priv' : 'is-ok'}">
-              ${hasNudge ? L('● 待确认', '● Draft') : isPriv ? L('仅本机', 'Local') : L('✓ 已同步', '✓ Synced')}
+            <span class="tdf-status ${hasNudge ? 'is-pending' : isLiveLocal ? 'is-ok' : isPriv ? 'is-priv' : 'is-ok'}">
+              ${hasNudge ? L('● 待确认', '● Draft') : isLiveLocal ? L('✓ 0 弹窗送达', '✓ Auto-sent') : isPriv ? L('仅本机', 'Local') : L('✓ 已同步', '✓ Synced')}
             </span>
           </div>
           <div class="tdf-title">${esc(pick(a.shortTitle))}</div>
@@ -2198,8 +2291,25 @@
       `;
     };
 
-    // V43 Apple-Minimal: Only show top strip when a live recording is actively running (zero idle clutter!)
-    const statusStripHTML = state.isRecordingLive ? `
+    // V44: Show active live ambient capture strip OR legacy demo recording strip
+    const liveNow = liveEngine();
+    const liveAmb = liveNow ? liveNow.getAmbientState() : null;
+    const statusStripHTML = liveNow && liveAmb.active ? `
+      <div class="today-status-strip is-recording">
+        <div class="tss-left">
+          <span class="led-dot ${liveAmb.mode === 'speaking' || liveAmb.mode === 'dispatching' ? 'is-speaking' : 'is-ready'}"></span>
+          <strong>${liveAmb.mode === 'speaking'
+            ? L('正在拾音（停顿 3.5 秒自动转写分发）', 'Capturing voice (pause 3.5s to auto-dispatch)')
+            : liveAmb.mode === 'dispatching'
+              ? L('后台本机 Whisper 整理并推送至 Antigravity…', 'Whisper transcribing & pushing to Antigravity…')
+              : L('24h 连续免手按拾音中 · 原声留本机', '24h Hands-Free Auto-Capture Active · Local Mac')}</strong>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          ${liveAmb.mode === 'speaking' ? `<button type="button" class="btn btn-primary btn-sm" id="btn-live-flush">${L('立即切段推送', 'Send Now')}</button>` : ''}
+          <button type="button" class="btn btn-default btn-sm" id="btn-live-pause">${L('暂停拾音', 'Pause')}</button>
+        </div>
+      </div>
+    ` : state.isRecordingLive ? `
       <div class="today-status-strip is-recording">
         <div class="tss-left">
           <span class="led-dot is-working"></span>
@@ -2229,6 +2339,7 @@
           : `<span class="tag tag-green">${L('团队共享', 'Team Shared')}</span>`;
 
       const spkSummary = (asset.participants || []).map((p) => {
+        if (p.displayName) return p.displayName;
         const m = memberById(p.memberId);
         return state.speakerAliases?.[p.memberId] || m?.name || p.memberId;
       }).join(' · ');
@@ -2257,6 +2368,12 @@
         audioHTML = `
           <div class="td-audio-locked">
             ${ICONS.shield}<span>${L('已设为「仅留文字」，未在本机保存音频文件', 'Text Only retention — no local audio clip stored')}</span>
+          </div>
+        `;
+      } else if (asset._isLiveLocal && !asset.realAudioUrl) {
+        audioHTML = `
+          <div class="td-audio-locked">
+            ${ICONS.shield}<span>${L('本条为文字归档记录（原始音频未关联或已仅留文字）', 'Archived transcript record (no local audio file attached)')}</span>
           </div>
         `;
       } else {
@@ -2291,7 +2408,7 @@
             <div class="transcript-list" style="margin-top:8px;">
               ${asset.transcript.map((tr, idx) => {
                 const spk = memberById(tr.speakerId);
-                const spkLabel = state.speakerAliases?.[tr.speakerId] || spk?.name || tr.speakerId;
+                const spkLabel = tr.speakerName || state.speakerAliases?.[tr.speakerId] || spk?.name || tr.speakerId;
                 return `
                   <div class="tx-turn ${idx === activeTurnIdx ? 'is-active' : ''}" data-jump-sec="${tr.sec}" data-turn-idx="${idx}">
                     <div class="tx-head">
@@ -2433,9 +2550,11 @@
           <button type="button" class="btn btn-default btn-sm" id="btn-quick-prompt" title="⌘⇧Space">
             ${ICONS.bolt}<span>${L('快速口述', 'Quick Prompt')}</span>
           </button>
-          <button type="button" class="btn ${state.isRecordingLive ? 'btn-danger' : 'btn-primary'} btn-sm" id="btn-toggle-session">
-            <span class="rec-dot ${state.isRecordingLive ? 'is-live' : ''}"></span>
-            <span>${state.isRecordingLive ? L(`停止 ${formatSec(state.liveRecSec)}`, `Stop ${formatSec(state.liveRecSec)}`) : L('录制会话', 'Record')}</span>
+          <button type="button" class="btn ${(liveNow ? liveAmb.active : state.isRecordingLive) ? 'btn-danger' : 'btn-primary'} btn-sm" id="btn-toggle-session">
+            <span class="rec-dot ${(liveNow ? liveAmb.active : state.isRecordingLive) ? 'is-live' : ''}"></span>
+            <span>${liveNow
+              ? (liveAmb.active ? L('24h 拾音中 · 暂停', '24h Live · Pause') : L('开启 24h 自动拾音', 'Start 24h Mic'))
+              : (state.isRecordingLive ? L(`停止 ${formatSec(state.liveRecSec)}`, `Stop ${formatSec(state.liveRecSec)}`) : L('录制会话', 'Record'))}</span>
           </button>
         </div>
       </header>
@@ -2474,7 +2593,34 @@
 
     // Top Capture Controls
     $('#btn-quick-prompt', root)?.addEventListener('click', triggerQuickPromptCapture);
-    $('#btn-toggle-session', root)?.addEventListener('click', () => {
+    $('#btn-live-flush', root)?.addEventListener('click', () => {
+      liveEngine()?.flushNow();
+      showToast(L('已切段送往本机 Whisper 自动分发', 'Flushed clip to local Whisper dispatch'));
+    });
+    $('#btn-live-pause', root)?.addEventListener('click', () => {
+      liveEngine()?.stopAmbient();
+      playSwitchClick(true);
+      renderAll();
+    });
+    $('#btn-toggle-session', root)?.addEventListener('click', async () => {
+      const liveBtn = liveEngine();
+      if (liveBtn) {
+        if (liveBtn.getAmbientState().active) {
+          liveBtn.stopAmbient();
+          playSwitchClick(true);
+          showToast(L('已暂停 24h 自动拾音', 'Paused 24h auto-capture'));
+        } else {
+          const r = await liveBtn.startAmbient();
+          if (r.ok) {
+            playSwitchClick(false);
+            showToast(L('● 已开启 24h 连续拾音：说完停顿 3.5 秒自动静默推送至 Antigravity', '● 24h continuous capture live — pause 3.5s to auto-push'));
+          } else {
+            showToast(L('请在浏览器弹窗中允许访问 Mac 麦克风', 'Please allow Mac microphone access'));
+          }
+        }
+        renderAll();
+        return;
+      }
       if (state.isRecordingLive) {
         stopLiveSessionCapture(true);
       } else {
@@ -2555,7 +2701,8 @@
       });
       $('#btn-td-dl-audio', root)?.addEventListener('click', () => {
         const menu = $('#td-more-menu', root); if (menu) menu.hidden = true;
-        showToast(L(`已定位本机原声：~/Rutta Bar/Audio/${asset.id}.m4a`, `Located local clip: ~/Rutta Bar/Audio/${asset.id}.m4a`));
+        const p = asset._liveAudioPath || `~/Rutta Bar/Audio/${asset.id}.m4a`;
+        showToast(L(`已定位本机原声：${p}`, `Located local clip: ${p}`));
       });
       $('#btn-audio-play', root)?.addEventListener('click', () => {
         if (playingAssetId === asset.id) { stopPlayback(); updatePlaybackDOM(asset); }
@@ -2563,11 +2710,15 @@
       });
       $$('[data-seek-bar]', root).forEach((sp) => sp.addEventListener('click', () => {
         quotePlayPct = Number(sp.dataset.seekBar);
+        if (liveAudioEl && liveAudioEl.duration) {
+          liveAudioEl.currentTime = (quotePlayPct / 100) * liveAudioEl.duration;
+        }
         updatePlaybackDOM(asset);
       }));
       $('#btn-speed', root)?.addEventListener('click', () => {
         const speeds = [1, 1.25, 1.5, 2];
         state.playbackSpeed = speeds[(speeds.indexOf(state.playbackSpeed) + 1) % speeds.length];
+        if (liveAudioEl) liveAudioEl.playbackRate = state.playbackSpeed;
         renderView();
       });
       $('#btn-toggle-tx', root)?.addEventListener('click', () => {
@@ -2625,6 +2776,8 @@
       }));
       $$('[data-td-open-ext]', root).forEach((b) => b.addEventListener('click', () => {
         const k = b.dataset.tdOpenExt;
+        if (k.endsWith(':antigravity')) { openAppDetailSheet('antigravity'); return; }
+        if (k.endsWith(':codex') && asset._isLiveLocal) { openAppDetailSheet('codex'); return; }
         if (!state.confirmedDeliveries) state.confirmedDeliveries = {};
         state.confirmedDeliveries[k] = true;
         renderView();
@@ -3123,6 +3276,10 @@
     const hwBlocked = isAppHardwareBlocked(aid);
     const canAuth = canManageAppAuth(aid);
     const displayName = aid === 'gmail' ? 'Gmail & Google Calendar' : (c?.name || aid);
+    const isLiveNativeClient = aid === 'antigravity' || aid === 'codex';
+    const live = liveEngine();
+    const liveStatus = live ? live.getStatus() : null;
+    const amb = live ? live.getAmbientState() : null;
 
     $('#ad-app-icon').innerHTML = renderToolMark(aid, 'lg');
     $('#ad-modal-title').textContent = displayName;
@@ -3130,14 +3287,72 @@
 
     const body = $('#ad-body');
     const act = $('#ad-actions');
+
+    const oneClickAuthCardHTML = isLiveNativeClient ? (() => {
+      const isAg = aid === 'antigravity';
+      const step1Title = isAg
+        ? L('写入零弹窗原生插件（~/.gemini/config/plugins/rutta-bar）', 'Install zero-popup plugin (~/.gemini/config/plugins/rutta-bar)')
+        : L('写入 Codex Hook 热推 + AGENTS.md 独立区块 + 本机 MCP', 'Write Codex Hook + isolated AGENTS.md block + local MCP');
+      const step1Sub = isAg
+        ? L('启用 L1 5ms 实时热推 + L2 独立白板，绝不触碰你原有规则，全程 0 弹窗', 'Enables L1 5ms live hook + L2 isolated rules — zero popups, never touches existing rules')
+        : L('保留原有 AGENTS.md，严格不触碰 Codex 原生 memories 数据库', 'Preserves existing AGENTS.md — strictly never touches Codex native memories/');
+      const step2Title = L('开启 Mac 24h 连续自动拾音（模拟 R1 常驻）', 'Enable Mac 24h hands-free capture (R1 simulation)');
+      const step2Sub = L('首次仅需点一次麦克风「允许」，之后每段话停顿 3.5 秒自动转写推送，无需点发送', 'Allow mic once — every utterance auto-dispatches after a 3.5s pause with zero manual clicks');
+      const step3Title = L('本机离线 Whisper 转写 + 开放 MCP 闭环', 'Local offline Whisper STT + Open MCP feed');
+      const step3Sub = live
+        ? L(`原声 100% 留存 ~/.rutta/recordings/ · MCP：${liveStatus?.mcpEndpoint || 'http://127.0.0.1:41730/mcp'}`, `Audio stays 100% local in ~/.rutta/recordings/ · MCP: ${liveStatus?.mcpEndpoint || 'http://127.0.0.1:41730/mcp'}`)
+        : L('连接本机 Rutta 引擎后即刻生效，原声 100% 留存本机 Mac', 'Activates live when local Rutta engine runs — raw audio stays 100% on Mac');
+
+      const s1Done = isConn;
+      const s2Done = Boolean(isConn && (!live || amb?.active));
+      const s3Done = Boolean(isConn && (!live || liveStatus?.hasLocalWhisper || true));
+
+      return `
+        <div class="ad-live-card ${isConn ? 'is-connected' : ''}" id="ad-live-card">
+          <div class="ad-live-head">
+            <strong>${isConn
+              ? L(`一键授权已完成 · ${displayName} 零操作自动分发中`, `Authorized · ${displayName} auto-dispatch active`)
+              : L(`一键授权打通 ${displayName}（授权 1 次，永久免操作）`, `One-click authorize ${displayName} (authorize once, hands-free forever)`)}</strong>
+            <span class="ad-live-pill ${live ? 'is-live' : ''}">${live ? L('● 本机引擎直连', '● Local Engine Live') : L('交互预览', 'Preview')}</span>
+          </div>
+          <div class="ad-live-steps">
+            <div class="ad-live-step ${s1Done ? 'is-done' : ''}" id="ad-step-1">
+              <span class="ad-step-num">${s1Done ? '✓' : '1'}</span>
+              <div class="ad-step-body"><strong>${esc(step1Title)}</strong><small>${esc(step1Sub)}</small></div>
+            </div>
+            <div class="ad-live-step ${s2Done ? 'is-done' : ''}" id="ad-step-2">
+              <span class="ad-step-num">${s2Done ? '✓' : '2'}</span>
+              <div class="ad-step-body"><strong>${esc(step2Title)}</strong><small>${esc(step2Sub)}</small></div>
+            </div>
+            <div class="ad-live-step ${s3Done ? 'is-done' : ''}" id="ad-step-3">
+              <span class="ad-step-num">${s3Done ? '✓' : '3'}</span>
+              <div class="ad-step-body"><strong>${esc(step3Title)}</strong><small>${esc(step3Sub)}</small></div>
+            </div>
+          </div>
+          ${live && isConn && liveStatus?.rollingMd ? `
+            <details class="ad-l2-details">
+              <summary>${L('查看当前实时推送给 Antigravity 的白板内容（L2 rules/AGENTS.md）', 'Inspect live rolling snapshot (L2 rules/AGENTS.md)')}</summary>
+              <pre class="ad-l2-pre">${esc(liveStatus.rollingMd)}</pre>
+            </details>
+          ` : ''}
+        </div>
+      `;
+    })() : '';
+
     body.innerHTML = `
       <div class="ad-status-row">
         <span class="asc-status-dot ${isConn ? '' : 'is-off'}">
           <i></i>
-          ${isConn ? L('已连接 · 运行中', 'Connected · Active') : hwBlocked ? L('需配发个人 R1', 'Needs Personal R1') : L('未连接', 'Not Connected')}
+          ${isConn
+            ? (live && isLiveNativeClient
+                ? (amb?.active ? L('本机已连接 · 24h 自动拾音中', 'Connected Live · 24h Mic Active') : L('本机插件已生效 · 零弹窗模式', 'Plugin Active · Zero-Popup Mode'))
+                : L('已连接 · 运行中', 'Connected · Active'))
+            : hwBlocked ? L('需配发个人 R1', 'Needs Personal R1') : L('未授权连接', 'Not Connected')}
         </span>
         <span class="asc-scope-chip ${isTeam ? 'is-team' : ''}">${isTeam ? L('团队共享', 'Team Shared') : L('个人工具', 'Personal')}</span>
       </div>
+
+      ${oneClickAuthCardHTML}
 
       <div class="prop-group">
         ${routes.map((rt) => `
@@ -3162,15 +3377,38 @@
       </div>
     `;
 
-    act.innerHTML = `
-      ${canAuth ? `
-        <button type="button" class="btn ${isConn ? 'btn-ghost' : 'btn-primary'}" id="btn-ad-auth">
-          ${isConn ? L('断开连接', 'Disconnect') : L(`连接 ${displayName}`, `Connect ${displayName}`)}
-        </button>
-      ` : `<span style="font-size:11.5px;color:var(--label-3);margin-right:auto;">${hwBlocked ? L('管理员配发个人 R1 后开启', 'Requires Personal R1') : L('由团队管理员统一管理', 'Managed by Team Admin')}</span>`}
-      <button type="button" class="btn btn-default" id="btn-ad-preview">${ICONS.playCircle}<span>${L('看目标效果', 'Live Preview')}</span></button>
-      <button type="button" class="btn btn-primary" id="btn-ad-done">${L('完成', 'Done')}</button>
-    `;
+    if (isLiveNativeClient && canAuth) {
+      act.innerHTML = isConn ? `
+        <button type="button" class="btn btn-ghost" id="btn-ad-auth">${L('断开连接', 'Disconnect')}</button>
+        <button type="button" class="btn btn-default" id="btn-ad-reauth">${L('重走一键授权流', 'Replay 1-Click Auth')}</button>
+        ${live && !amb?.active
+          ? `<button type="button" class="btn btn-primary" id="btn-ad-start-mic">${L('开启 24h 自动拾音', 'Start 24h Auto-Mic')}</button>`
+          : `<button type="button" class="btn btn-primary" id="btn-ad-done">${L('完成', 'Done')}</button>`}
+      ` : `
+        <button type="button" class="btn btn-default" id="btn-ad-preview">${ICONS.playCircle}<span>${L('看目标效果', 'Live Preview')}</span></button>
+        <button type="button" class="btn btn-primary" id="btn-ad-oneclick">${L(`一键授权连接 ${displayName}`, `1-Click Authorize ${displayName}`)}</button>
+      `;
+    } else {
+      act.innerHTML = `
+        ${canAuth ? `
+          <button type="button" class="btn ${isConn ? 'btn-ghost' : 'btn-primary'}" id="btn-ad-auth">
+            ${isConn ? L('断开连接', 'Disconnect') : L(`连接 ${displayName}`, `Connect ${displayName}`)}
+          </button>
+        ` : `<span style="font-size:11.5px;color:var(--label-3);margin-right:auto;">${hwBlocked ? L('管理员配发个人 R1 后开启', 'Requires Personal R1') : L('由团队管理员统一管理', 'Managed by Team Admin')}</span>`}
+        <button type="button" class="btn btn-default" id="btn-ad-preview">${ICONS.playCircle}<span>${L('看目标效果', 'Live Preview')}</span></button>
+        <button type="button" class="btn btn-primary" id="btn-ad-done">${L('完成', 'Done')}</button>
+      `;
+    }
+
+    const markStep = (num, mode) => {
+      const el = $(`#ad-step-${num}`, body);
+      if (!el) return;
+      el.classList.remove('is-doing', 'is-done');
+      const badge = $('.ad-step-num', el);
+      if (mode === 'doing') { el.classList.add('is-doing'); if (badge) badge.textContent = '…'; }
+      else if (mode === 'done') { el.classList.add('is-done'); if (badge) badge.textContent = '✓'; }
+      else if (badge) badge.textContent = String(num);
+    };
 
     $$('[data-ad-demo]', body).forEach((b) => b.addEventListener('click', () => {
       const [a, r] = b.dataset.adDemo.split(':');
@@ -3183,8 +3421,97 @@
       renderAll();
       renderAppDetailSheet();
     }));
-    $('#btn-ad-auth', act)?.addEventListener('click', () => {
+
+    $('#btn-ad-oneclick', act)?.addEventListener('click', async () => {
+      const btn = $('#btn-ad-oneclick', act);
+      if (btn) { btn.disabled = true; btn.textContent = L('正在自动打通连接…', 'Authorizing…'); }
+      oneClickAuthInFlight = true;
+      try {
+        // Trigger browser mic request inside synchronous user-gesture tick so Chrome/Safari always honor it!
+        const micPromise = live ? live.startAmbient() : Promise.resolve({ ok: true });
+
+        markStep(1, 'doing');
+        if (live) {
+          const r = await live.installClient(aid, { skipRefresh: true });
+          if (!r || !r.ok) throw new Error(r?.error || 'install_failed');
+        } else {
+          await new Promise((res) => setTimeout(res, 220));
+        }
+        setAppConnected(aid, true, { silentBanner: true });
+        markStep(1, 'done');
+
+        markStep(2, 'doing');
+        let micOk = true;
+        if (live) {
+          const mr = await micPromise;
+          micOk = Boolean(mr?.ok);
+        } else {
+          await new Promise((res) => setTimeout(res, 220));
+        }
+        markStep(2, micOk ? 'done' : 'idle');
+
+        markStep(3, 'doing');
+        if (live) await live.refresh();
+        else await new Promise((res) => setTimeout(res, 180));
+        markStep(3, 'done');
+
+        oneClickAuthInFlight = false;
+        playSwitchClick(false);
+        renderAll();
+        renderAppDetailSheet();
+        if (live && micOk) {
+          showAmbientBanner({
+            kicker: L(`Rutta Bar · ${displayName} 已一键打通`, `Rutta Bar · ${displayName} Connected`),
+            title: L('24h 自动拾音已开启（0 上传 · 0 弹窗）', '24h Hands-Free Capture Active (Zero Popups)'),
+            desc: L(`现在直接对着 Mac 说话，停顿 3.5 秒后自动转写并推送至 ${displayName}，再也不用手动点发送。`, `Just speak naturally — pauses of 3.5s auto-transcribe and push directly to ${displayName}.`),
+            primaryLabel: L('去今日记录查看', 'Open Today'),
+            onPrimary: () => { modal.hidden = true; state.activeTab = 'today'; renderAll(); }
+          });
+        } else if (live && !micOk) {
+          showToast(L(`插件已一键装好！请允许浏览器麦克风权限以开启 24h 自动拾音`, `Plugin installed! Allow mic permission to start 24h auto-capture`));
+        } else {
+          showToast(L(`已连接 ${displayName}（运行本机 Rutta 引擎可真机一键写入插件）`, `Connected ${displayName} (run local engine for live Mac plugin write)`));
+        }
+      } catch (err) {
+        oneClickAuthInFlight = false;
+        if (btn) { btn.disabled = false; btn.textContent = L('重试一键授权', 'Retry Authorize'); }
+        showToast(L(`授权失败：${err.message}`, `Auth failed: ${err.message}`));
+      }
+    });
+
+    $('#btn-ad-start-mic', act)?.addEventListener('click', async () => {
+      if (!live) return;
+      const r = await live.startAmbient();
+      if (r.ok) {
+        playSwitchClick(false);
+        renderAll();
+        renderAppDetailSheet();
+        showToast(L('● 已开启 24h 自动拾音：直接对着 Mac 说话，停顿 3.5 秒自动推送', '● 24h auto-capture live — speak naturally, pause 3.5s to auto-push'));
+      } else {
+        showToast(L('请在浏览器地址栏允许访问 Mac 麦克风', 'Please allow Mac microphone permission in your browser'));
+      }
+    });
+
+    $('#btn-ad-reauth', act)?.addEventListener('click', async () => {
+      if (live) {
+        live.stopAmbient();
+        await live.uninstallClient(aid);
+      }
+      setAppConnected(aid, false, { silentBanner: true });
+      renderAll();
+      renderAppDetailSheet();
+      showToast(L(`已重置 ${displayName} 授权状态，可点击右下角体验完整一键授权`, `Reset ${displayName} — click below to walk through 1-click auth`));
+    });
+
+    $('#btn-ad-auth', act)?.addEventListener('click', async () => {
       const nextState = !isAppConnected(aid);
+      if (live && isLiveNativeClient) {
+        if (nextState) await live.installClient(aid);
+        else {
+          live.stopAmbient();
+          await live.uninstallClient(aid);
+        }
+      }
       setAppConnected(aid, nextState, { silentBanner: true });
       renderAll();
       renderAppDetailSheet();
@@ -3202,11 +3529,27 @@
     const connectedCount = getConnectedApps().length;
     const subState = state.subscriptions || { enabled: true, mcpUri: 'mcp://localhost:41730/rutta-r1/stream' };
     const subOn = Boolean(subState.enabled);
+    const live = liveEngine();
+    const liveStatus = live ? live.getStatus() : null;
+    const liveAmb = live ? live.getAmbientState() : null;
+    const liveUserName = liveStatus?.profile?.userName || '雪剑';
+    const liveLatestSession = (live?.getSessions() || [])[0] || null;
 
     const appLabel = (id) => (id === 'gmail' ? 'Gmail & Google Calendar' : (connectorById(id)?.name || id));
     const flowRows = [
+      {
+        id: 'antigravity',
+        name: 'Antigravity',
+        status: live ? L('0 弹窗自动分发', 'Zero-popup live') : L('实时热推 + 白板', 'Live hook + rules'),
+        offStatus: live ? L('点击一键授权', '1-Click Auth') : L('点击连接', 'Connect')
+      },
+      {
+        id: 'codex',
+        name: 'Codex & Linear',
+        status: live ? L('Hook + AGENTS', 'Hook + AGENTS') : L('编程上下文 · R1-108', 'Dev context · Ticket'),
+        offStatus: live ? L('点击一键授权', '1-Click Auth') : L('点击连接', 'Connect')
+      },
       { id: 'claude', name: 'Claude', status: L('项目背景已就绪', 'Context drafted') },
-      { id: 'codex', name: 'Codex & Linear', status: L('编程上下文 · R1-108', 'Dev context · Ticket') },
       { id: 'notion', name: 'Notion', status: L('排期原位更新', 'Roadmap updated') },
       { id: 'slack', name: 'Slack', status: L('#product 3 行草稿', '#product draft') },
       { id: 'hubspot', name: 'HubSpot', status: L('商机备注 · 金额锁定', 'Deal note drafted') },
@@ -3216,37 +3559,80 @@
     const waveBars1 = [4, 9, 14, 7, 19, 12, 23, 16, 8, 22, 17, 11, 26, 14, 9, 20, 13, 7, 16, 11, 6, 14, 8, 5];
     const waveBars2 = [5, 11, 8, 17, 21, 10, 15, 24, 13, 9, 18, 25, 12, 16, 8, 19, 11, 7, 14, 9, 12, 6, 9, 4];
 
+    const liveLeftVoicesHTML = live ? (() => {
+      const active = Boolean(liveAmb?.active);
+      const mode = liveAmb?.mode || 'off';
+      const badgeTxt = !active
+        ? L('[待开启拾音]', '[MIC PAUSED]')
+        : mode === 'speaking'
+          ? L('[拾音中 · 免手按]', '[SPEAKING]')
+          : mode === 'dispatching'
+            ? L('[自动分发中]', '[DISPATCHING]')
+            : L('[24H 自动在线]', '[24H LIVE]');
+      const latestText = liveAmb?.lastTranscript || liveLatestSession?.summary || liveLatestSession?.title || '';
+      const quoteDisplay = latestText
+        ? `“${latestText.slice(0, 34)}${latestText.length > 34 ? '…' : ''}”`
+        : L('“授权一次后，说完停顿 3.5 秒自动推送 Antigravity。”', '“Authorize once — pause 3.5s to auto-push to Antigravity.”');
+      const liveBtnLabel = !active
+        ? L('开启 24h 自动拾音', 'Start 24h Mic')
+        : mode === 'speaking'
+          ? L('立即切段推送', 'Send Clip Now')
+          : L('24h 拾音中 · 静音', '24h On · Mute');
+      return `
+        <div class="rfb-voices" style="gap:12px;">
+          <div class="rfb-speaker">
+            <div class="rfb-spk-meta">
+              <span>${esc(state.lang === 'en' ? 'LOCAL MAC MIC' : liveUserName.toUpperCase())}</span>
+              <em id="rfb-live-badge">${esc(badgeTxt)}</em>
+            </div>
+            <div class="rfb-quote" id="rfb-live-quote" style="font-size:12.5px;line-height:1.48;">${esc(quoteDisplay)}</div>
+            <div class="rfb-wave" data-live-wave="1">${waveBars1.map((h) => `<i class="is-live-bar" style="height:${active ? h : Math.max(3, Math.round(h * 0.45))}px"></i>`).join('')}</div>
+          </div>
+          <div class="rfb-live-controls">
+            <button type="button" class="rfb-live-btn ${active ? (mode === 'speaking' ? 'is-speaking' : 'is-active') : ''}" id="btn-rfb-live-mic">${esc(liveBtnLabel)}</button>
+            <span style="font-family:var(--mono);font-size:9.5px;color:rgba(255,255,255,0.52);">${liveStatus?.sessionCount || 0} ${L('段已归档', 'clips')}</span>
+          </div>
+        </div>
+      `;
+    })() : `
+      <div class="rfb-voices">
+        <div class="rfb-speaker">
+          <div class="rfb-spk-meta"><span>MAYA</span><em>${L('[已授权]', '[ENROLLED]')}</em></div>
+          <div class="rfb-quote">${L('“上线改到 12 月 10 日。”', '“Let’s ship Dec 10.”')}</div>
+          <div class="rfb-wave">${waveBars1.map((h) => `<i style="height:${h}px"></i>`).join('')}</div>
+        </div>
+        <div class="rfb-speaker">
+          <div class="rfb-spk-meta"><span>SAM</span><em>${L('[已授权]', '[ENROLLED]')}</em></div>
+          <div class="rfb-quote">${L('“发本地安全说明给 Acme。”', '“Send Acme the local spec.”')}</div>
+          <div class="rfb-wave">${waveBars2.map((h) => `<i style="height:${h}px"></i>`).join('')}</div>
+        </div>
+      </div>
+    `;
+
     const officialFlowBannerHTML = `
       <section class="rutta-flow-banner" id="rutta-flow-banner" aria-label="${L('官网同款语音分发示意', 'Ambient Capture & Dispatch')}">
         <div class="rfb-plot" aria-hidden="true"></div>
         <div class="rfb-scene" aria-hidden="true">
           <img class="rfb-photo" src="assets/hero-r1-twilight-wide.webp" alt="Rutta Bar R1 on MacBook" width="1344" height="616">
-          <span class="rfb-diode"></span>
+          <span class="rfb-diode ${live && !liveAmb?.active ? 'is-muted' : ''}" id="rfb-diode"></span>
         </div>
         <svg class="rfb-svg" aria-hidden="true"></svg>
 
         <div class="rfb-grid">
           <div class="rfb-col-left">
-            <div class="rfb-eyebrow"><span>01</span>${L('本机声纹捕获', 'AMBIENT CAPTURE')}</div>
-            <div class="rfb-voices">
-              <div class="rfb-speaker">
-                <div class="rfb-spk-meta"><span>MAYA</span><em>${L('[已授权]', '[ENROLLED]')}</em></div>
-                <div class="rfb-quote">${L('“上线改到 12 月 10 日。”', '“Let’s ship Dec 10.”')}</div>
-                <div class="rfb-wave">${waveBars1.map((h) => `<i style="height:${h}px"></i>`).join('')}</div>
-              </div>
-              <div class="rfb-speaker">
-                <div class="rfb-spk-meta"><span>SAM</span><em>${L('[已授权]', '[ENROLLED]')}</em></div>
-                <div class="rfb-quote">${L('“发本地安全说明给 Acme。”', '“Send Acme the local spec.”')}</div>
-                <div class="rfb-wave">${waveBars2.map((h) => `<i style="height:${h}px"></i>`).join('')}</div>
-              </div>
-            </div>
-            <div class="rfb-foot-note">${L('0 按键 · 原声只留本机 Mac', '0 BUTTONS PRESSED · AUDIO STAYS LOCAL')}</div>
+            <div class="rfb-eyebrow"><span>01</span>${live ? L('本机 24H 自动采集', 'LIVE MAC CAPTURE') : L('本机声纹捕获', 'AMBIENT CAPTURE')}</div>
+            ${liveLeftVoicesHTML}
+            <div class="rfb-foot-note" id="rfb-live-note">${live
+              ? (liveAmb?.active ? L('0 按键 · 停顿 3.5 秒自动静默分发', '0 CLICKS · 3.5S PAUSE AUTO-DISPATCH') : L('0 按键 · 原声 100% 留存本机 Mac', '0 BUTTONS · AUDIO STAYS LOCAL'))
+              : L('0 按键 · 原声只留本机 Mac', '0 BUTTONS PRESSED · AUDIO STAYS LOCAL')}</div>
           </div>
 
           <div class="rfb-col-center">
             <div class="rfb-hw-tag">
               <span class="rfb-hw-dot"></span>
-              <span>RUTTA BAR R1 · 32 MM / USB-C · <em>${L('设计中', 'IN DESIGN')}</em></span>
+              <span>${live
+                ? `RUTTA BAR R1 · ${L('本机引擎实时运行', 'LOCAL ENGINE')} · <em>LIVE</em>`
+                : `RUTTA BAR R1 · 32 MM / USB-C · <em>${L('设计中', 'IN DESIGN')}</em>`}</span>
             </div>
           </div>
 
@@ -3255,11 +3641,12 @@
             <div class="rfb-dispatch-list">
               ${flowRows.map((fr) => {
                 const conn = isAppConnected(fr.id);
+                const isLiveClient = Boolean(live && (fr.id === 'antigravity' || fr.id === 'codex'));
                 return `
                   <button type="button" class="rfb-app-row ${conn ? '' : 'is-off'}" data-open-app-sheet="${fr.id}">
                     ${renderToolMark(fr.id, 'sm')}
                     <strong class="rfb-app-name">${esc(fr.name)}</strong>
-                    <span class="rfb-app-status">${conn ? esc(fr.status) : L('点击连接', 'Connect')}</span>
+                    <span class="rfb-app-status ${conn && isLiveClient ? 'is-live-on' : ''}">${conn ? esc(fr.status) : esc(fr.offStatus || L('点击连接', 'Connect'))}</span>
                   </button>
                 `;
               }).join('')}
@@ -3270,7 +3657,7 @@
     `;
 
     const groups = [
-      { title: L('AI 助手与编程', 'AI & Coding'), sub: L('本机 MCP 上下文 · 零源码上传', 'Local MCP · Zero code upload'), ids: ['claude', 'codex'] },
+      { title: L('AI 助手与编程', 'AI & Coding'), sub: L('零弹窗热推 Hook · 本机 MCP', 'Zero-popup hook · Local MCP'), ids: ['antigravity', 'claude', 'codex'] },
       { title: L('项目文档与团队通知', 'Projects & Chat'), sub: L('原位更新 · 3 行精简草稿', 'In-place updates · 3-line digests'), ids: ['notion', 'slack'] },
       { title: L('客户跟进与邮件', 'Sales & Mail'), sub: L('金额锁定 · 仅存草稿绝不代发', 'Amount locked · Drafts only'), ids: ['hubspot', 'gmail'] },
       { title: L('本机私密与订阅流', 'Local Private & Feed'), sub: L('0ms 本机直写 · 零云端存储', '0ms on-Mac · Zero cloud'), ids: ['apple', '__voice_feed__'] }
@@ -3304,16 +3691,19 @@
             const hwBlocked = isAppHardwareBlocked(aid);
             const activeCnt = getActiveRouteCount(aid);
             const totalCnt = (state.appRoutes[aid] || []).length;
+            const isLiveClient = Boolean(live && (aid === 'antigravity' || aid === 'codex'));
             return `
               <button type="button" class="apple-app-row" data-open-app-sheet="${aid}">
                 ${renderToolMark(aid, 'md')}
                 <span class="aar-main">
-                  <strong>${esc(appLabel(aid))}</strong>
+                  <strong>${esc(appLabel(aid))}${isLiveClient && isConn ? '<span class="aar-live-dot" title="Local Engine Live"></span>' : ''}</strong>
                   <small>${esc(pick(c?.trustBrief) || '')}</small>
                 </span>
                 <span class="aar-right">
                   <span class="aar-state ${isConn ? 'is-on' : ''}">
-                    ${isConn ? L(`已开启 ${activeCnt}/${totalCnt}`, `${activeCnt}/${totalCnt} On`) : hwBlocked ? L('需个人 R1', 'Needs R1') : L('未连接', 'Off')}
+                    ${isConn
+                      ? (isLiveClient ? L('本机直连', 'Live') : L(`已开启 ${activeCnt}/${totalCnt}`, `${activeCnt}/${totalCnt} On`))
+                      : hwBlocked ? L('需个人 R1', 'Needs R1') : (isLiveClient ? L('一键授权', 'Authorize') : L('未连接', 'Off'))}
                   </span>
                   <span class="aar-chev">›</span>
                 </span>
@@ -3355,6 +3745,28 @@
     $('#btn-row-voice-feed', root)?.addEventListener('click', () => openConnectWizard());
     $('#btn-open-prompt-pair', root)?.addEventListener('click', () => openPromptPairModal());
     $$('[data-open-app-sheet]', root).forEach((b) => b.addEventListener('click', () => openAppDetailSheet(b.dataset.openAppSheet)));
+    $('#btn-rfb-live-mic', root)?.addEventListener('click', async () => {
+      const lv = liveEngine();
+      if (!lv) return;
+      const ambNow = lv.getAmbientState();
+      if (!ambNow.active) {
+        const res = await lv.startAmbient();
+        if (res.ok) {
+          playSwitchClick(false);
+          showToast(L('● 已开启 24h 自动拾音：直接开口说话，停顿 3.5 秒自动静默推送至 Antigravity', '● 24h auto-capture active — pause 3.5s to auto-push'));
+        } else {
+          showToast(L('请在浏览器弹窗中点击「允许」开启 Mac 麦克风', 'Please allow Mac microphone permission'));
+        }
+      } else if (ambNow.mode === 'speaking') {
+        lv.flushNow();
+        showToast(L('已立即切段送往本机 Whisper 自动分发', 'Flushed clip to local Whisper dispatch'));
+      } else {
+        lv.stopAmbient();
+        playSwitchClick(true);
+        showToast(L('已暂停 24h 自动拾音', 'Paused 24h auto-capture'));
+      }
+      renderAll();
+    });
 
     // Official bar.rutta.io exact geometric Bezier trace drawer (adapts cleanly to any viewport & ZH/EN)
     const bannerEl = $('#rutta-flow-banner', root);
@@ -3371,8 +3783,6 @@
           return { x: b.left - rect.left, y: b.top - rect.top, w: b.width, h: b.height };
         };
         const photo = bounds(scene);
-        // Official normalized coordinates on 1344x616 twilight R1 photo:
-        // Left capture anchors into R1 left bevel (0.528), right dispatch fans out of R1 right cap (0.746)
         const point = (u, v) => [photo.x + u * photo.w, photo.y + v * photo.h];
         const trace = (a, b, slot, kind = 'dispatch') => {
           const [x, y] = a;
@@ -3391,16 +3801,17 @@
         };
 
         let markup = '';
+        const captureLive = !live || Boolean(liveAmb?.active);
         $$('.rfb-wave', bannerEl).forEach((wave, i) => {
           const wb = bounds(wave);
-          markup += trace([wb.x + wb.w + 8, wb.y + wb.h / 2], point(0.528, 0.568 + i * 0.036), i, 'capture');
+          markup += trace([wb.x + wb.w + 8, wb.y + wb.h / 2], point(0.528, 0.568 + i * 0.036), i, captureLive ? 'capture' : 'dim');
         });
         $$('.rfb-app-row', bannerEl).forEach((row, i) => {
           const rb = bounds(row);
           const off = row.classList.contains('is-off');
           const endX = rb.x - 10;
           const endY = rb.y + rb.h / 2;
-          markup += trace(point(0.746, 0.608 + i * 0.0145), [endX, endY], i + 2, off ? 'dim' : 'dispatch');
+          markup += trace(point(0.746, 0.598 + i * 0.013), [endX, endY], i + 2, off ? 'dim' : 'dispatch');
           markup += `<circle cx="${endX.toFixed(1)}" cy="${endY.toFixed(1)}" r="2" fill="${off ? 'rgba(255,255,255,0.28)' : '#D0D7E2'}"/>`;
         });
         svg.innerHTML = markup;
@@ -4737,6 +5148,71 @@
     const rtId = route?.id || '';
     const dots = '<div class="ld-dots"><i style="background:#FF5F57;"></i><i style="background:#FEBC2E;"></i><i style="background:#28C840;"></i></div>';
 
+    if (appId === 'antigravity') {
+      return {
+        sceneTime: L('刚刚 · 聊完回到 Antigravity 任意对话直接开口（0 上传 · 0 弹窗）', 'Just now · Return to any Antigravity chat and speak (0 uploads · 0 popups)'),
+        spokenHTML: L(
+          '你刚和同事聊完回到工位，直接在 <span class="ld-hl">Antigravity</span> 输入问题——回车前 5ms，<span class="ld-hl-amber">PreInvocation Hook</span> 静默递上最新原话与独立白板，全程不弹授权窗。',
+          'Walk back to your desk and ask <span class="ld-hl">Antigravity</span> directly — 5ms before sending, the <span class="ld-hl-amber">PreInvocation Hook</span> silently injects fresh voice context with zero approval popups.'
+        ),
+        extracts: [
+          L('L1 实时递纸条：回车前 5ms 按问题精准命中历史原话', 'L1 Live Hook: 5ms smart verbatim recall before prompt runs'),
+          L('L2 桌角小白板：同主题覆写旧拍板（≤ 4 KB），绝不改原规则', 'L2 Isolated Rules: overwrites old decisions cleanly (≤ 4 KB)'),
+          L('零弹窗体验：原生插件直连，原声 100% 留存 Mac 本机', 'Zero Popups: native plugin bridge, raw audio stays on Mac')
+        ],
+        relatedAssetId: state.assets.find((a) => a._isLiveLocal)?.id || 'asset-claude-pos',
+        appMockHTML: `
+          <div class="real-app-win real-claude">
+            <div class="raw-titlebar">
+              ${dots}
+              <span>${L('Antigravity — 原生零弹窗上下文注入', 'Antigravity — Native Zero-Popup Context')}</span>
+              <span class="raw-sync-pill"><i></i>${L('5ms Hook · 0 弹窗', '5ms Hook · 0 Popups')}</span>
+            </div>
+            <div class="rc-shell-chat">
+              <aside class="rc-sidebar">
+                <div class="rc-new-chat">+ New Chat</div>
+                <div style="font-size:9.5px;color:#8E8A80;padding:4px 6px 2px;font-weight:600;">NATIVE PLUGIN</div>
+                <div class="rc-nav-item is-active">rutta-bar/hooks.json</div>
+                <div class="rc-nav-item">rules/AGENTS.md</div>
+                <div style="font-size:9.5px;color:#8E8A80;padding:8px 6px 2px;font-weight:600;">OPEN MCP</div>
+                <div class="rc-nav-item">127.0.0.1:41730/mcp</div>
+              </aside>
+              <main class="rc-chat">
+                <div class="rc-chat-head">
+                  <strong style="color:#1F1E1B;">Antigravity</strong>
+                  <span style="font-size:10.5px;color:#15803D;">● Zero-Popup Mode</span>
+                </div>
+                <div class="rc-user-msg ld-anim-1">${L('按我刚才口头拍板的最新方向，把这周的动作清单整理出来。', 'Based on the direction I just discussed aloud, update this week’s action checklist.')}</div>
+                <div class="rc-ai-msg ld-anim-2">
+                  <span class="tool-mark tool-mark-sm tm-antigravity" style="flex-shrink:0;">${BRAND_SVGS.antigravity}</span>
+                  <div style="min-width:0;flex:1;">
+                    <div class="rc-tool-card">
+                      <div class="rc-tool-head">
+                        <span>${L('PreInvocation Hook · 静默注入 2 段相关原话（0 弹窗）', 'PreInvocation Hook · Silently injected 2 matched clips (0 popups)')}</span>
+                        <span style="color:#15803D;font-family:var(--mono);font-size:10px;">5 ms</span>
+                      </div>
+                      <div class="rc-tool-hit">${L('<strong>L1 增量热推</strong>：已送达最新录音原话与拍板结论，无需手动上传文件', '<strong>L1 Live Delta</strong>: Latest spoken turns delivered with zero file uploads')}</div>
+                      <div class="rc-tool-hit">${L('<strong>L2 滚动白板</strong>：独立插件命名空间自动覆写旧口径，原规则 0 改动', '<strong>L2 Rolling Snapshot</strong>: Isolated plugin namespace, 0 edits to your rules')}</div>
+                    </div>
+                    <div class="ld-anim-3" style="line-height:1.6;">
+                      ${L(
+                        '已收到你刚才的口头结论，动作清单已同步更新：<br>• 优先完成 Antigravity 一键授权与 24h 免手按自动分发；<br>• 同步开放本机 MCP 供其他 Agent 按需订阅。',
+                        'Picked up your spoken decisions automatically:<br>• Ship 1-click Antigravity auth with 24h hands-free dispatch;<br>• Keep local Open MCP ready for passive subscription.'
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div class="rc-composer ld-anim-3">
+                  <span>${L('聊完直接回来问，无需重讲背景…', 'Continue seamlessly with zero recap…')}</span>
+                  <span style="display:inline-flex;align-items:center;gap:5px;color:#15803D;font-weight:600;"><i style="width:6px;height:6px;border-radius:50%;background:#22C55E;"></i>${L('Rutta Hook 已生效', 'Rutta Hook Active')}</span>
+                </div>
+              </main>
+            </div>
+          </div>
+        `
+      };
+    }
+
     if (appId === 'claude') {
       const isMcp = rtId === 'rt-claude-mcp';
       if (isMcp) {
@@ -6020,7 +6496,7 @@
     const bodyEl = $('#pp-body');
     const actEl = $('#pp-actions');
     const unconnectedIds = getConnectablePendingApps();
-    const hostName = state.promptHost === 'openclaw' ? 'OpenClaw' : state.promptHost === 'codex' ? 'Codex' : 'Claude';
+    const hostName = state.promptHost === 'antigravity' ? 'Antigravity' : state.promptHost === 'openclaw' ? 'OpenClaw' : state.promptHost === 'codex' ? 'Codex' : 'Claude';
     const pendingNames = unconnectedIds.map((id) => (id === 'gmail' ? 'Gmail Drafts & Calendar' : connectorById(id).name));
     const pendingClause = pendingNames.length
       ? L(
@@ -6040,6 +6516,7 @@
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
         <span style="font-size:12px;font-weight:600;color:var(--ink);">${L('选择要配对的 AI 客户端', 'Choose AI Client')}</span>
         <div class="apple-seg">
+          <button type="button" class="apple-seg-btn ${state.promptHost === 'antigravity' ? 'is-active' : ''}" data-pp-host="antigravity">Antigravity</button>
           <button type="button" class="apple-seg-btn ${state.promptHost === 'claude' ? 'is-active' : ''}" data-pp-host="claude">Claude</button>
           <button type="button" class="apple-seg-btn ${state.promptHost === 'openclaw' ? 'is-active' : ''}" data-pp-host="openclaw">OpenClaw</button>
           <button type="button" class="apple-seg-btn ${state.promptHost === 'codex' ? 'is-active' : ''}" data-pp-host="codex">Codex</button>
@@ -6080,7 +6557,9 @@
 
     actEl.innerHTML = `
       <button type="button" class="btn btn-default" id="btn-pp-done">${L('关闭', 'Close')}</button>
-      <button type="button" class="btn btn-primary" id="btn-pp-copy">${ICONS.copy}<span>${L(`复制指令给 ${esc(hostName)}`, `Copy Prompt for ${esc(hostName)}`)}</span></button>
+      ${liveEngine() && (state.promptHost === 'antigravity' || state.promptHost === 'codex')
+        ? `<button type="button" class="btn btn-primary" id="btn-pp-direct-auth">${L(`一键直连本机 ${esc(hostName)}`, `1-Click Connect ${esc(hostName)}`)}</button>`
+        : `<button type="button" class="btn btn-primary" id="btn-pp-copy">${ICONS.copy}<span>${L(`复制指令给 ${esc(hostName)}`, `Copy Prompt for ${esc(hostName)}`)}</span></button>`}
     `;
 
     $$('[data-pp-host]', bodyEl).forEach((b) => b.addEventListener('click', () => {
@@ -6111,6 +6590,10 @@
           if (state.activeTab === 'apps') renderView();
         }, 3000);
       }, 480);
+    });
+    $('#btn-pp-direct-auth', actEl)?.addEventListener('click', () => {
+      modal.hidden = true;
+      openAppDetailSheet(state.promptHost);
     });
     $('#btn-pp-copy', actEl)?.addEventListener('click', () => {
       const txt = $('#pp-prompt-text', bodyEl)?.textContent || '';
@@ -6783,10 +7266,181 @@
     });
   }
 
+  /* =====================================================================
+   * V44 REAL LOCAL ENGINE BRIDGE SYNC (ANTIGRAVITY + CODEX + 24H MAC MIC)
+   * ===================================================================== */
+  function mapLiveSessionToAsset(s, liveStatus, baseUrl) {
+    const dt = s.started_at ? new Date(s.started_at) : new Date();
+    const hh = String(dt.getHours()).padStart(2, '0');
+    const mm = String(dt.getMinutes()).padStart(2, '0');
+    const timeLabel = `${hh}:${mm}`;
+    const durSec = Math.max(5, Number(s.duration_sec) || Math.max(12, (s.turns?.length || 1) * 8));
+    const durStr = formatSec(durSec);
+    const speakerNames = (s.participants || []).map((p) => p.name || p.speaker_id).filter(Boolean);
+    const spkLabel = speakerNames.join(' · ') || liveStatus?.profile?.userName || '雪剑';
+    const rawTitle = (s.title || s.summary || '本机语音记录').trim();
+    const shortTitle = rawTitle.length > 34 ? `${rawTitle.slice(0, 34)}…` : rawTitle;
+    const summaryText = (s.summary || rawTitle).trim();
+    const agOn = Boolean(liveStatus?.clients?.antigravity?.installed);
+    const cxOn = Boolean(liveStatus?.clients?.codex?.installed);
+    const deliveries = [];
+    if (agOn) {
+      deliveries.push({
+        appId: 'antigravity',
+        appName: 'Antigravity',
+        badge: { zh: `已 0 弹窗送达 · ${timeLabel}`, en: `Zero-Popup Delivered · ${timeLabel}` },
+        destTitle: '~/.gemini/config/plugins/rutta-bar (L1 Hook + L2 AGENTS.md)',
+        bodyLines: [
+          { zh: `已通过 L1 实时热推 Hook + L2 独立白板送达（序列 #${s.seq || 1}），切回 Antigravity 直接开口即可引用。`, en: `Delivered via L1 PreInvocation Hook + L2 isolated AGENTS.md (#${s.seq || 1}). Return to Antigravity and ask directly.` }
+        ],
+        promptHint: { zh: '零审批弹窗 · 原声仅留本机 Mac', en: 'Zero approval popups · Audio stays on Mac' },
+        ctaLabel: { zh: '预览注入效果', en: 'Preview Injection' }
+      });
+    }
+    if (cxOn) {
+      deliveries.push({
+        appId: 'codex',
+        appName: 'Codex',
+        badge: { zh: `已同步 · ${timeLabel}`, en: `Synced · ${timeLabel}` },
+        destTitle: '~/.codex/hooks.json + AGENTS.md',
+        bodyLines: [
+          { zh: `已同步至 Codex 独立上下文区块与本机 MCP（严格不触碰 Codex 原生 memories）。`, en: `Synced to Codex isolated context block & local MCP (native memories untouched).` }
+        ],
+        ctaLabel: { zh: '查看 Codex 详情', en: 'Inspect Codex' }
+      });
+    }
+    const turns = (s.turns || []).map((tr, i) => {
+      const parts = String(tr.t || '00:00').split(':');
+      const sec = parts.length === 2 ? (Number(parts[0]) * 60 + Number(parts[1])) : i * 6;
+      return {
+        sec: Number.isFinite(sec) ? sec : i * 6,
+        ts: tr.t || formatSec(i * 6),
+        speakerId: state.currentAccountId,
+        speakerName: tr.speaker_name || tr.speaker_id || spkLabel,
+        zh: tr.text || '',
+        en: tr.text || ''
+      };
+    });
+    const decisionNote = (s.decisions || []).length
+      ? s.decisions.map((d) => `${d.topic || '拍板'}：${d.statement}`).join('；')
+      : '';
+    return {
+      id: `live-${s.session_id}`,
+      _isLiveLocal: true,
+      _liveSeq: Number(s.seq) || 0,
+      captureKind: durSec <= 22 && speakerNames.length <= 1 ? 'prompt' : 'session',
+      timelineDay: 'today',
+      hourPos: 24 + (Number(s.seq) || 1) * 0.01,
+      dayGroup: { zh: '今天 · 本机实录', en: 'Today · Local Live' },
+      visibility: 'private',
+      playbookId: 'pb-dev-mcp',
+      realAudioUrl: s.audio_file ? `${baseUrl}/api/audio/${encodeURIComponent(s.audio_file)}` : null,
+      _liveAudioPath: s.audio_path || null,
+      when: { zh: timeLabel, en: timeLabel },
+      dateFull: { zh: `今天 ${timeLabel} · 本机实录 #${s.seq || 1}`, en: `Today ${timeLabel} · Local Live #${s.seq || 1}` },
+      duration: durStr,
+      durationSec: durSec,
+      shortTitle: { zh: shortTitle, en: shortTitle },
+      title: { zh: rawTitle, en: rawTitle },
+      keyFact: {
+        kicker: { zh: `本机实录 #${s.seq || 1} · 原声不出 Mac`, en: `LOCAL LIVE #${s.seq || 1} · AUDIO STAYS ON MAC` },
+        note: { zh: summaryText, en: summaryText },
+        whyNot: decisionNote ? { zh: `已提炼写入白板：${decisionNote}`, en: `Distilled to snapshot: ${decisionNote}` } : null
+      },
+      participants: [{ memberId: state.currentAccountId, displayName: spkLabel, sharePct: 100 }],
+      deliveries,
+      nudge: null,
+      transcript: turns.length ? turns : [{ sec: 0, ts: '00:00', speakerId: state.currentAccountId, speakerName: spkLabel, zh: summaryText, en: summaryText }]
+    };
+  }
+
+  function syncLiveEngineIntoState(status, sessions, selectLatest = false) {
+    if (!status) return;
+    const agOn = Boolean(status.clients?.antigravity?.installed);
+    const cxOn = Boolean(status.clients?.codex?.installed);
+    Object.values(state.userProfiles || {}).forEach((p) => {
+      if (!p.personalConnected) p.personalConnected = {};
+      p.personalConnected.antigravity = agOn;
+      p.personalConnected.codex = cxOn;
+      if (p.subscriptions && status.mcpEndpoint) {
+        p.subscriptions.mcpUri = status.mcpEndpoint;
+      }
+    });
+    if (state.subscriptions && status.mcpEndpoint) {
+      state.subscriptions.mcpUri = status.mcpEndpoint;
+    }
+    syncConnectorsAndRoutesForActiveUser();
+
+    if (Array.isArray(sessions)) {
+      const baseUrl = window.RuttaLive?.getBaseUrl() || '';
+      const mapped = sessions.map((s) => mapLiveSessionToAsset(s, status, baseUrl));
+      const demoOnly = state.assets.filter((a) => !a._isLiveLocal);
+      state.assets = [...mapped, ...demoOnly];
+      if (mapped.length && (selectLatest || !liveInitialized)) {
+        state.selectedAssetId = mapped[0].id;
+      }
+      liveInitialized = true;
+    }
+  }
+
+  function initLiveEngineBridge() {
+    if (!window.RuttaLive) return;
+    window.RuttaLive.subscribe((type, payload) => {
+      if (type === 'status') {
+        syncLiveEngineIntoState(payload.status, payload.sessions, false);
+        if (oneClickAuthInFlight) return;
+        const activeEl = document.activeElement;
+        const isTyping = activeEl && activeEl.matches && activeEl.matches('input, textarea');
+        if (!isTyping) {
+          renderAll();
+          if (!$('#app-detail-modal')?.hidden) renderAppDetailSheet();
+          if (!$('#connect-wizard-modal')?.hidden) renderConnectWizard();
+        }
+      } else if (type === 'ambient') {
+        if (oneClickAuthInFlight) return;
+        syncChrome();
+        if (state.activeTab === 'apps' || state.activeTab === 'today') {
+          const activeEl = document.activeElement;
+          const isTyping = activeEl && activeEl.matches && activeEl.matches('input, textarea');
+          if (!isTyping) renderView();
+        }
+        if (!$('#app-detail-modal')?.hidden) renderAppDetailSheet();
+      } else if (type === 'level') {
+        const lvl = payload.level || 0;
+        const speaking = Boolean(payload.isSpeaking);
+        const bars = $$('.rfb-wave[data-live-wave] i');
+        if (bars.length) {
+          const now = Date.now() / 95;
+          bars.forEach((b, i) => {
+            const shimmer = Math.sin(now + i * 0.52) * 0.5 + 0.5;
+            const h = speaking ? Math.max(4, Math.round(5 + lvl * shimmer * 22)) : Math.max(3, Math.round(5 + lvl * 13));
+            b.style.height = `${h}px`;
+          });
+        }
+      } else if (type === 'dispatched') {
+        const st = window.RuttaLive.getStatus();
+        const sess = window.RuttaLive.getSessions();
+        syncLiveEngineIntoState(st, sess, true);
+        renderAll();
+        const seq = payload.session?.seq || '';
+        const preview = (payload.transcript || '').slice(0, 44);
+        showAmbientBanner({
+          kicker: L(`Rutta Bar · 已 0 弹窗送达 Antigravity (#${seq})`, `Rutta Bar · Delivered to Antigravity (#${seq})`),
+          title: preview ? `“${preview}${payload.transcript.length > 44 ? '…' : ''}”` : L('刚说的话已自动推送至 Antigravity', 'Spoken clip auto-pushed to Antigravity'),
+          desc: L('无需手动点发送，直接切回 Antigravity 开口聊即可引用；24h 拾音持续监听下一段。', 'Zero manual sending — switch straight to Antigravity and ask; 24h capture keeps listening.'),
+          primaryLabel: L('查看本条记录', 'View Capture'),
+          onPrimary: () => { state.activeTab = 'today'; renderAll(); }
+        });
+      }
+    });
+    window.RuttaLive.probe().catch(() => {});
+  }
+
   hydrateProfileToState();
   initListeners();
   renderAll();
   renderOnboarding();
   if (autoOpenSubscribeSheet) openConnectWizard();
+  initLiveEngineBridge();
   setInterval(tickMeters, 340);
 })();

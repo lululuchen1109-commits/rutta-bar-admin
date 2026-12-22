@@ -36,7 +36,7 @@ window.createInitialRuttaState = function () {
     },
     userProfiles: {
       leo: {
-        personalConnected: { claude: true, gmail: false, apple: true, codex: true },
+        personalConnected: { antigravity: false, claude: true, gmail: false, apple: true, codex: true },
         disabledRoutes: ['rt-gmail-draft', 'rt-gcal-hold'],
         selectedHubApp: 'claude',
         localAudioCache: '7d',
@@ -62,7 +62,7 @@ window.createInitialRuttaState = function () {
         }
       },
       maya: {
-        personalConnected: { claude: true, gmail: true, apple: true, codex: false },
+        personalConnected: { antigravity: false, claude: true, gmail: true, apple: true, codex: false },
         disabledRoutes: ['rt-codex-mcp', 'rt-linear-sync'],
         selectedHubApp: 'notion',
         localAudioCache: '30d',
@@ -88,7 +88,7 @@ window.createInitialRuttaState = function () {
         }
       },
       chloe: {
-        personalConnected: { claude: true, gmail: true, apple: false, codex: false },
+        personalConnected: { antigravity: false, claude: true, gmail: true, apple: false, codex: false },
         disabledRoutes: ['rt-hs-note', 'rt-hs-nextstep', 'rt-slack-deals', 'rt-apple-rem', 'rt-apple-note', 'rt-codex-mcp', 'rt-linear-sync'],
         selectedHubApp: 'notion',
         localAudioCache: 'text-only',
@@ -514,6 +514,20 @@ window.createInitialRuttaState = function () {
     // Mainstream Overseas Apps & Agent Connectors (with concise trust guardrails & authentic schemas)
     connectors: [
       {
+        id: 'antigravity', name: 'Antigravity', mark: 'A', cls: 'tm-antigravity', kind: 'AI Agent · Zero-Popup Plugin',
+        connected: false, authChannel: 'local-plugin', target: '~/.gemini/config/plugins/rutta-bar', mode: 'L1 Hook + L2 Rules', scope: 'personal',
+        trustBrief: { zh: '零弹窗原生插件 · 实时热推 + 独立白板 · 原声留本机', en: 'Zero-popup native plugin · Live hook + local rules · Raw audio local' },
+        allowedScopes: {
+          zh: ['在每次对话回车前 5ms 通过 PreInvocation Hook 静默注入最新语境与原话', '通过独立插件 rules/AGENTS.md 自动覆写当前拍板与待办（≤ 4 KB）'],
+          en: ['Inject fresh voice context & matched quotes 5ms before each prompt via PreInvocation Hook', 'Maintain rolling state snapshot in isolated plugin rules/AGENTS.md (≤ 4 KB)']
+        },
+        deniedScopes: {
+          zh: ['绝不修改你原有的 language.md 或其他项目规则', '全程 0 审批弹窗 · 原始音频 100% 留存本机 Mac'],
+          en: ['Never edits your existing rules or memories', 'Zero approval popups · Raw audio stays 100% on your Mac']
+        },
+        discoveredTargets: ['~/.gemini/config/plugins/rutta-bar/hooks.json', '~/.gemini/config/plugins/rutta-bar/rules/AGENTS.md']
+      },
+      {
         id: 'claude', name: 'Claude', mark: 'C', cls: 'tm-claude', kind: 'AI Agent · MCP & Projects',
         connected: true, authChannel: 'local-mcp', target: 'Project · R1 Product Core', mode: 'MCP + Projects', scope: 'personal',
         trustBrief: { zh: '仅同步授权 Project · 不读取其他聊天', en: 'Authorized Projects only · Never reads other chats' },
@@ -597,6 +611,38 @@ window.createInitialRuttaState = function () {
 
     // V24/V39: 100% Bilingual Everyday Workflows
     appRoutes: {
+      antigravity: [
+        {
+          id: 'rt-ag-l1-hook',
+          enabled: true,
+          op: 'MCP CONTEXT',
+          opCls: 'op-stream',
+          feature: { zh: 'L1 · 实时递纸条（零弹窗热推 Hook）', en: 'L1 · Live PreInvocation Hook (Zero Popup)' },
+          scopeTag: { zh: '5ms 静默注入', en: '5ms Silent' },
+          name: { zh: 'L1 · 实时递纸条（零弹窗热推 Hook）', en: 'L1 · Live PreInvocation Hook (Zero Popup)' },
+          capability: { zh: '聊完回到任意新旧对话，回车前 5ms 自动注入刚说的话与历史命中原话', en: 'Silently injects new clips & matched quotes 5ms before each prompt in any chat' },
+          trigger: { zh: '在 Antigravity 发起任意新对话或继续原对话', en: 'Sending any prompt in Antigravity' },
+          target: { zh: 'plugins/rutta-bar/hooks.json', en: 'plugins/rutta-bar/hooks.json' },
+          targetOpts: [{ zh: 'plugins/rutta-bar/hooks.json', en: 'plugins/rutta-bar/hooks.json' }],
+          fields: { zh: ['零弹窗热推', '智能检索全量原话'], en: ['Zero Popups', 'Full-Archive Recall'] },
+          samplePreview: { zh: '零弹窗静默递纸条，直接开口就能接着聊', en: 'Silent 5ms context injection with zero popups' }
+        },
+        {
+          id: 'rt-ag-l2-rules',
+          enabled: true,
+          op: 'UPSERT',
+          opCls: 'op-update',
+          feature: { zh: 'L2 · 桌角小白板（独立滚动快照）', en: 'L2 · Rolling State Snapshot (AGENTS.md)' },
+          scopeTag: { zh: '独立命名空间', en: 'Isolated Plugin' },
+          name: { zh: 'L2 · 桌角小白板（独立滚动快照）', en: 'L2 · Rolling State Snapshot (AGENTS.md)' },
+          capability: { zh: '同主题新拍板自动覆盖旧口径，绝不膨胀、绝不触碰原有规则', en: 'Overwrites superseded decisions cleanly (≤ 4 KB) without touching existing rules' },
+          trigger: { zh: '口头拍板项目方向、分工边界或行动项更新', en: 'Verbal decisions, ownership & action updates' },
+          target: { zh: 'plugins/rutta-bar/rules/AGENTS.md', en: 'plugins/rutta-bar/rules/AGENTS.md' },
+          targetOpts: [{ zh: 'plugins/rutta-bar/rules/AGENTS.md', en: 'plugins/rutta-bar/rules/AGENTS.md' }],
+          fields: { zh: ['同主题覆写', '绝不改原规则'], en: ['Topic Upsert', 'Isolated Namespace'] },
+          samplePreview: { zh: '独立白板常驻背景，新开窗口天生知道最新结论', en: 'Always-fresh isolated snapshot in every new chat' }
+        }
+      ],
       notion: [
         {
           id: 'rt-notion-tasks',
