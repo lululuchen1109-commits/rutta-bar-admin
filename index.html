@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rutta Bar R1 · 自动同步工作台</title>
+  <title>Rutta Bar · 独立 Mac 语音上下文与分发软件</title>
   <link rel="icon" type="image/svg+xml" href="assets/monogram.svg">
-  <link rel="stylesheet" href="styles.css?v=39">
+  <link rel="stylesheet" href="styles.css?v=40">
 </head>
-<body class="has-menubar">
-  <!-- Authentic macOS Top Menu Bar (Primary Lightweight 24h Ambient Entry) -->
-  <header class="os-menubar" id="macos-menubar">
+<body>
+  <!-- Subtle Native macOS Menu Bar -->
+  <header class="os-menubar" id="macos-menubar" aria-label="macOS Menu Bar">
     <div class="osm-left">
       <span class="osm-apple" aria-hidden="true"></span>
-      <strong class="osm-app">Rutta</strong>
+      <span class="osm-app">Rutta Bar</span>
       <span data-i18n="menuFile">文件</span>
       <span data-i18n="menuEdit">编辑</span>
       <span data-i18n="menuView">显示</span>
@@ -21,373 +21,185 @@
     </div>
     <div class="osm-right">
       <button type="button" class="osm-bar-trigger" id="menubar-rutta-btn" aria-expanded="false">
-        <span class="osm-r-mark">R1</span>
-        <span class="led-dot is-ready" id="mb-status-dot"></span>
-        <span id="mb-status-label">24h 静默在线 · 呼吸绿灯</span>
+        <span class="osm-r-mark">R</span>
+        <span class="led-dot is-ready" id="mb-led"></span>
+        <span id="mb-status-text">Mac Mic · 就绪</span>
       </button>
       <span class="osm-sys-icons" aria-hidden="true">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.2 6.2a8.4 8.4 0 0111.6 0M4.5 8.8a5.2 5.2 0 017 0M6.8 11.4a2 2 0 012.4 0"/><circle cx="8" cy="13" r="0.8" fill="currentColor" stroke="none"/></svg>
-        <svg width="15" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.25"><rect x="1.5" y="2.5" width="13" height="9" rx="2.2"/><rect x="3.2" y="4.2" width="8.6" height="5.6" rx="1" fill="currentColor" stroke="none"/><path d="M16 5.4v3.2" stroke-linecap="round"/></svg>
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2.2" y="3" width="11.6" height="4.2" rx="2.1"/><circle cx="11.5" cy="5.1" r="1.3" fill="currentColor" stroke="none"/><rect x="2.2" y="8.8" width="11.6" height="4.2" rx="2.1"/><circle cx="4.5" cy="10.9" r="1.3" fill="currentColor" stroke="none"/></svg>
+        <svg width="13" height="10" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><path d="M1.5 4.2a9.6 9.6 0 0113 0M4.2 7a5.8 5.8 0 017.6 0M6.8 9.7a2 2 0 012.4 0"/></svg>
+        <svg width="18" height="10" viewBox="0 0 22 11" fill="none"><rect x="0.7" y="1" width="18" height="9" rx="2.2" stroke="currentColor" stroke-width="1.2"/><rect x="2.4" y="2.6" width="13.8" height="5.8" rx="1" fill="currentColor"/><path d="M20.2 3.8v3.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
       </span>
-      <span class="osm-clock" id="osm-clock" data-i18n="clockDefault">周四 15:10</span>
-    </div>
-
-    <!-- Menu Bar 24h Lightweight Remote Popover -->
-    <div class="osm-popover" id="menubar-popover" hidden>
-      <div class="mp-header" id="mp-header"></div>
-      <div class="mp-section" id="mp-latest-delivery"></div>
-      <div class="mp-section">
-        <div class="mp-label" data-i18n="visLabel">谁的 R1 可以识别我的声纹</div>
-        <div class="apple-seg mp-seg" id="mbp-vis-grid">
-          <button type="button" class="apple-seg-btn" data-set-vis="team" data-i18n="visTeam">同团队 R1</button>
-          <button type="button" class="apple-seg-btn" data-set-vis="self" data-i18n="visSelf">仅本机</button>
-          <button type="button" class="apple-seg-btn" data-set-vis="pause30" data-i18n="visPause">暂停 30m</button>
-        </div>
-      </div>
-      <div class="mp-footer">
-        <button type="button" class="btn btn-tinted btn-sm" id="mbp-pullback-5m" data-i18n="mbpPullbackBtn">近 5 分钟转私密</button>
-        <button type="button" class="btn btn-default btn-sm" id="mbp-toggle-mute" data-i18n="mbpMuteBtn">物理静音</button>
-      </div>
+      <span class="osm-clock" id="mb-clock" data-i18n="clockDefault">周二 15:10</span>
     </div>
   </header>
 
-  <!-- Subtle macOS Corner Ambient Delivery / Nudge Banner -->
-  <aside class="mac-banner" id="floating-card" aria-live="polite" hidden></aside>
+  <!-- Minimal macOS Menu Bar Popover -->
+  <div class="menubar-popover" id="menubar-popover" hidden>
+    <div class="mbp-head">
+      <div class="mbp-title-wrap">
+        <strong id="mbp-source-name">Mac 本机麦克风</strong>
+        <span class="mbp-sub" id="mbp-source-sub">静默就绪 · 原声留本机 Mac</span>
+      </div>
+      <span class="led-dot is-ready" id="mbp-led"></span>
+    </div>
+    <div class="mbp-divider"></div>
+    <div class="mbp-actions">
+      <button type="button" class="mbp-row-btn" id="mbp-toggle-mute">
+        <span id="mbp-mute-label" data-i18n="mbpMuteBtn">切换静音</span>
+        <span class="mbp-kbd">⇧⌘M</span>
+      </button>
+      <button type="button" class="mbp-row-btn" id="mbp-pullback-5m">
+        <span data-i18n="mbpPullbackBtn">近 5 分钟转私密</span>
+        <span class="mbp-kbd">⇧⌘P</span>
+      </button>
+      <button type="button" class="mbp-row-btn" id="mbp-open-settings">
+        <span data-i18n="mbpOpenSettings">打开音频与隐私设置</span>
+        <span class="mbp-kbd">⌘,</span>
+      </button>
+    </div>
+  </div>
 
-  <!-- macOS Desktop & Elevated App Window -->
-  <div class="desk-canvas" id="desktop-stage">
-    <div class="app-window" id="mac-window">
-      <!-- Left Vibrancy Sidebar -->
-      <aside class="pane-sidebar" aria-label="Sidebar">
-        <div class="sb-window-controls">
+  <!-- Standalone Mac Desktop Window -->
+  <div class="desktop-stage" id="desktop-stage">
+    <div class="mac-window" id="mac-window">
+
+      <!-- Slim Calm Editorial Sidebar (3 Core Personal Views + Audio Pill + Compact Footer) -->
+      <aside class="sidebar">
+        <div class="sb-top-row">
           <div class="traffic-lights">
-            <button type="button" class="tl tl-close" tabindex="-1" aria-label="Close"></button>
-            <button type="button" class="tl tl-min" tabindex="-1" aria-label="Minimize"></button>
-            <button type="button" class="tl tl-max" id="tl-zoom" data-i18n-title="zoomTitle" title="切换全屏窗口"></button>
-          </div>
-          <span class="sb-brand-pill">
-            <span>Rutta</span>
-            <small>R1</small>
-          </span>
-        </div>
-
-        <!-- Workspace Identity -->
-        <div class="sb-workspace-head">
-          <div class="sb-ws-badge">
-            <svg width="13" height="15" viewBox="-1 -1 21 26" fill="#FFFFFF"><path d="M0 2.3Q0 0 2.2 0h8.2C18.3 0 20.5 10.7 12.2 15.1l5.7 7.55q.8 1.15-.7 1.15h-2.7q-1.55 0-2.63-1.55C9.8 18.75 8.15 15.4 8.15 10.7h3.1q.75 0 .32-.62L7.76 5.25q-.85-1.12-1.75.1L2.5 10.03q-.5.67.31.67h2.71c-.88 3.9-1.73 8.44-1.91 13.1H2.25Q0 23.8 0 21.6Z"/></svg>
-          </div>
-          <div class="sb-ws-meta">
-            <strong>Northstar</strong>
-            <small id="sb-ws-sub">4 台 R1 在线 · 内容留本机</small>
+            <span class="tl tl-close" aria-hidden="true"></span>
+            <span class="tl tl-min" aria-hidden="true"></span>
+            <button type="button" class="tl tl-zoom" id="tl-zoom" data-i18n-title="zoomTitle" title="切换全屏窗口"></button>
           </div>
         </div>
 
+        <div class="sb-brand">
+          <div class="sb-brand-mark" aria-hidden="true">
+            <svg width="13" height="15" viewBox="-1 -1 21 26" fill="currentColor"><path d="M0 2.3Q0 0 2.2 0h8.2C18.3 0 20.5 10.7 12.2 15.1l5.7 7.55q.8 1.15-.7 1.15h-2.7q-1.55 0-2.63-1.55C9.8 18.75 8.15 15.4 8.15 10.7h3.1q.75 0 .32-.62L7.76 5.25q-.85-1.12-1.75.1L2.5 10.03q-.5.67.31.67h2.71c-.88 3.9-1.73 8.44-1.91 13.1H2.25Q0 23.8 0 21.6Z"/></svg>
+          </div>
+          <div class="sb-brand-text">
+            <strong>Rutta Bar<i class="orange-dot"></i></strong>
+            <small data-i18n="appSubBadge">Mac 独立版 · 1 月试用</small>
+          </div>
+        </div>
+
+        <!-- Only 3 Core Destinations -->
         <nav class="sb-nav" id="rail-nav" aria-label="Primary"></nav>
 
-        <!-- Bottom Profile + Account Switcher -->
+        <!-- Compact Audio Capture Source Widget (Mac Mic / Optional R1 Hardware) -->
+        <div class="sb-audio-wrap" id="sb-audio-card"></div>
+
+        <!-- Compact Footer: Persona Switcher + Settings + Language -->
         <div class="sb-footer">
           <div class="sb-profile-wrap">
             <button type="button" class="sb-profile-btn" id="account-switcher-btn" aria-expanded="false">
               <span id="sb-acc-avatar"></span>
               <span class="sb-acc-info">
                 <strong id="sb-acc-name">Leo Park</strong>
-                <small id="sb-acc-role">产品与系统工程 · 星光色 R1</small>
+                <small id="sb-acc-role">产品设计 · Northstar</small>
               </span>
-              <svg class="sb-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3.5 4.5L6 2l2.5 2.5M3.5 7.5L6 10l2.5-2.5"/></svg>
+              <svg class="sb-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3.5 4.5L6 2l2.5 2.5M3.5 7.5L6 10l2.5-2.5"/></svg>
             </button>
-
             <div class="acc-menu" id="account-menu" hidden>
-              <div class="acc-menu-label" data-i18n="switchAccountLabel">切换体验账号</div>
+              <div class="acc-menu-label" data-i18n="switchAccountLabel">切换体验角色</div>
               <div id="account-menu-items"></div>
             </div>
           </div>
 
           <div class="sb-util-row">
             <div class="lang-inline" role="group" aria-label="Language">
-              <button type="button" class="lang-link is-active" data-lang="zh">中文</button>
+              <button type="button" class="lang-link" data-lang="zh">中文</button>
               <button type="button" class="lang-link" data-lang="en">EN</button>
             </div>
-            <span class="concept-mark" data-i18n="simBadge">bar.rutta.io</span>
-            <div class="sb-util-actions">
-              <button type="button" class="shots-trigger" id="btn-replay-onboarding" data-i18n-title="onboardingBtnTitle" title="体验新用户首次插上 R1 的 3 步引导">
-                <span data-i18n="onboardingBtn">开箱</span>
-              </button>
-              <button type="button" class="shots-trigger" id="director-trigger" data-i18n-title="directorBtnTitle" title="核心分镜 (D)">
-                <span data-i18n="directorBtn">分镜</span>
-              </button>
-            </div>
+            <button type="button" class="sb-settings-btn" id="btn-open-settings" data-i18n-title="settingsTitle" title="打开音频、隐私与团队设置">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1"/></svg>
+              <span data-i18n="settingsBtn">设置</span>
+            </button>
           </div>
         </div>
       </aside>
 
-      <!-- Main Workspace -->
-      <div class="pane-main" id="view-container"></div>
+      <!-- Main Editorial Workspace Canvas -->
+      <main class="main-pane" id="view-container"></main>
 
-      <!-- Floating R1 Quick Control Popover -->
-      <div class="hw-quick-popover" id="hw-quick-popover" hidden></div>
-
-      <!-- macOS First-Plug 3-Step New User Onboarding Experience (v25) -->
-      <div class="sheet-overlay ob-overlay" id="onboarding-overlay" hidden>
-        <div class="sheet-dialog ob-dialog" role="dialog" aria-modal="true" aria-labelledby="ob-heading">
-          <div class="ob-topbar">
-            <div class="ob-brand">
-              <span class="sb-ws-badge" style="width:24px;height:24px;border-radius:7px;">
-                <svg width="11" height="13" viewBox="-1 -1 21 26" fill="#FFFFFF"><path d="M0 2.3Q0 0 2.2 0h8.2C18.3 0 20.5 10.7 12.2 15.1l5.7 7.55q.8 1.15-.7 1.15h-2.7q-1.55 0-2.63-1.55C9.8 18.75 8.15 15.4 8.15 10.7h3.1q.75 0 .32-.62L7.76 5.25q-.85-1.12-1.75.1L2.5 10.03q-.5.67.31.67h2.71c-.88 3.9-1.73 8.44-1.91 13.1H2.25Q0 23.8 0 21.6Z"/></svg>
-              </span>
-              <strong>Rutta Bar R1</strong>
-              <span class="ob-step-pill" id="ob-step-pill">第 1 / 3 步</span>
-            </div>
-            <div class="ob-stepper" id="ob-stepper"></div>
-            <button type="button" class="btn btn-ghost btn-sm" id="ob-skip-btn" data-i18n="obSkip">跳过，直接看运行示例 →</button>
-          </div>
-          <div class="ob-body" id="ob-body"></div>
-          <div class="ob-footer" id="ob-footer"></div>
-        </div>
-      </div>
-
-      <!-- macOS Sheet: V21 Photorealistic Full-Chrome Animated Real-App Demo Stage -->
-      <div class="sheet-overlay" id="playbook-preview-modal" hidden>
-        <div class="sheet-dialog live-demo-dialog" role="dialog" aria-modal="true" aria-labelledby="pbp-title">
-          <div class="sheet-top ld-sheet-top">
-            <div style="display:flex;align-items:center;gap:11px;min-width:0;">
-              <div id="pbp-app-icon"></div>
-              <div style="min-width:0;">
-                <h2 id="pbp-title" data-i18n="pbpTitleDefault">真实界面实时演示</h2>
-                <p id="pbp-sub" data-i18n="pbpSubDefault">还原真实工作现场语音触发后的目标 App 写入效果</p>
-              </div>
-            </div>
-            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
-              <div id="pbp-route-tabs" class="ld-route-tabs"></div>
-              <button type="button" class="btn btn-default btn-sm" id="pbp-replay">
-                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2.8 8a5.2 5.2 0 101.4-3.6L2.5 6"/><path d="M2.5 2.8V6h3.2"/></svg>
-                <span data-i18n="pbpReplay">重播</span>
-              </button>
-              <button type="button" class="btn-icon" id="pbp-close" aria-label="Close">
-                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
-              </button>
-            </div>
-          </div>
-          <div class="sheet-content live-demo-body" id="pbp-body"></div>
-          <div class="sheet-actions" id="pbp-actions"></div>
-        </div>
-      </div>
-
-      <!-- macOS Sheet: V23 Claude / OpenClaw Reverse Handshake Pair Sheet (Zero Main-Page Bloat!) -->
-      <div class="sheet-overlay" id="prompt-pair-modal" hidden>
-        <div class="sheet-dialog connect-wizard-dialog" style="width:680px;" role="dialog" aria-modal="true" aria-labelledby="pp-modal-title">
-          <div class="sheet-top">
+      <!-- Lightweight Slide-Over Preferences Drawer (Audio & R1 / Voice & Privacy / Team) -->
+      <div class="drawer-backdrop" id="settings-drawer" hidden>
+        <aside class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-heading">
+          <div class="sp-head">
             <div>
-              <h2 id="pp-modal-title" data-i18n="ppTitle">让 AI 自动帮你接入</h2>
-              <p id="pp-modal-sub" data-i18n="ppSub">复制这段话发给 Claude、OpenClaw 或 Codex，自动配对本机 R1 并帮你连好常用工具或自定义工具。</p>
+              <h2 id="settings-heading" data-i18n="settingsHeader">偏好设置</h2>
+              <p data-i18n="settingsSub">独立 Mac 软件即装即用 · R1 硬件可选配</p>
             </div>
-            <button type="button" class="btn-icon" id="pp-close" aria-label="Close">
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
-            </button>
+            <button type="button" class="icon-close-btn" id="settings-close" aria-label="Close">×</button>
           </div>
-          <div class="sheet-content cw-body" id="pp-body"></div>
-          <div class="sheet-actions" id="pp-actions"></div>
-        </div>
-      </div>
-
-      <!-- macOS Sheet: Personal Voice Asset Subscription (#connect-wizard-modal) -->
-      <div class="sheet-overlay" id="connect-wizard-modal" hidden>
-        <div class="sheet-dialog connect-wizard-dialog" style="width:600px;" role="dialog" aria-modal="true" aria-labelledby="cw-modal-title">
-          <div class="sheet-top">
-            <div>
-              <h2 id="cw-modal-title" data-i18n="cwTitle">订阅我的语音资产</h2>
-              <p id="cw-modal-sub" data-i18n="cwSub">直接开放你自己的 R1 讨论文字与本地原声给任意工具订阅，原声绝不上云。</p>
-            </div>
-            <button type="button" class="btn-icon" id="cw-close" aria-label="Close">
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
-            </button>
+          <div class="sp-tabs" id="settings-tabs">
+            <button type="button" class="sp-tab is-active" data-set-tab="audio" data-i18n="setTabAudio">音频与 R1</button>
+            <button type="button" class="sp-tab" data-set-tab="privacy" data-i18n="setTabPrivacy">声纹与隐私</button>
+            <button type="button" class="sp-tab" data-set-tab="team" data-i18n="setTabTeam">团队协作</button>
           </div>
-          <div class="sheet-content cw-body" id="cw-body"></div>
-          <div class="sheet-actions" id="cw-actions"></div>
-        </div>
-      </div>
-
-      <!-- macOS Sheet: 10-Second First-Plug Stack Picker (Zero Blank Canvas Onboarding) -->
-      <div class="sheet-overlay" id="stack-modal" hidden>
-        <div class="sheet-dialog" role="dialog" aria-modal="true" aria-labelledby="stack-modal-title">
-          <div class="sheet-top">
-            <div>
-              <h2 id="stack-modal-title" data-i18n="stackTitle">选出你每天在用的工具（10 秒配好）</h2>
-              <p data-i18n="stackSub">插上 R1 后平时不用打开后台——勾选常用 App，系统自动开启对应的语音同步。</p>
-            </div>
-            <button type="button" class="btn-icon" id="stack-close" aria-label="Close">
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
-            </button>
-          </div>
-          <div class="sheet-content" id="stack-modal-body"></div>
-          <div class="sheet-actions">
-            <button type="button" class="btn btn-default" id="stack-cancel" data-i18n="stackCancel">稍后再配</button>
-            <button type="button" class="btn btn-primary" id="stack-apply" data-i18n="stackApply">开启同步并在后台静默运行</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- macOS Sheet: Invite or Calibrate Member -->
-      <div class="sheet-overlay" id="enroll-modal" hidden>
-        <div class="sheet-dialog" role="dialog" aria-modal="true" aria-labelledby="enroll-modal-title">
-          <div class="sheet-top">
-            <div>
-              <h2 id="enroll-modal-title" data-i18n="enrollTitle">添加团队成员</h2>
-              <p id="enroll-modal-sub" data-i18n="enrollSub">发送邀请让成员在自己 Mac 上绑定本地声纹，或在当前 Mac 当面校准。</p>
-            </div>
-            <button type="button" class="btn-icon" id="enroll-close" aria-label="Close">
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
-            </button>
-          </div>
-
-          <div class="sheet-mode-wrap">
-            <div class="apple-seg" id="enroll-mode-tabs">
-              <button type="button" class="apple-seg-btn is-active" data-enroll-mode="invite" data-i18n="modeInvite">发送本地声纹邀请</button>
-              <button type="button" class="apple-seg-btn" data-enroll-mode="live" data-i18n="modeLive">当前 Mac 当面校准</button>
-            </div>
-          </div>
-
-          <div class="sheet-content">
-            <div class="form-2col">
-              <label class="field">
-                <span data-i18n="fieldName">姓名</span>
-                <input type="text" id="enroll-name" data-i18n-placeholder="fieldNamePh" placeholder="例如：林溪 / Hannah" autocomplete="off">
-              </label>
-              <label class="field">
-                <span data-i18n="fieldRole">岗位</span>
-                <input type="text" id="enroll-role" data-i18n-placeholder="fieldRolePh" placeholder="例如：iOS 研发" autocomplete="off">
-              </label>
-            </div>
-            <label class="field">
-              <span data-i18n="fieldEmail">工作邮箱</span>
-              <input type="email" id="enroll-email" placeholder="name@northstar.co" autocomplete="off">
-            </label>
-            <div class="field">
-              <span data-i18n="fieldFinish">配发 Rutta Bar R1（可选，无个人硬件亦可绑定声纹）</span>
-              <div class="finish-opts" id="enroll-finish-selector">
-                <button type="button" class="finish-opt is-selected" data-finish="none"><span data-i18n="finishNone">仅声纹参与</span></button>
-                <button type="button" class="finish-opt" data-finish="silver"><i class="swatch sw-silver"></i><span data-i18n="finishSilver">银色</span></button>
-                <button type="button" class="finish-opt" data-finish="sky"><i class="swatch sw-sky"></i><span data-i18n="finishSky">天蓝</span></button>
-                <button type="button" class="finish-opt" data-finish="starlight"><i class="swatch sw-starlight"></i><span data-i18n="finishStarlight">星光色</span></button>
-                <button type="button" class="finish-opt" data-finish="midnight"><i class="swatch sw-midnight"></i><span data-i18n="finishMidnight">午夜色</span></button>
-              </div>
-            </div>
-
-            <div class="invite-note-box" id="enroll-invite-box">
-              <p data-i18n="inviteExplain">成员收到邮件后，将在本人 Mac 本地完成 3 秒声纹校准（原始录音仅留本机、不用于训练模型），随时可自主退出或暂停。</p>
-            </div>
-
-            <div class="sampler-box" id="voice-capture-box" data-state="idle" hidden>
-              <div class="sb-top-line">
-                <span data-i18n="vcPromptLabel">请本人自然朗读以下短语（约 3 秒）</span>
-                <span id="vc-status-text" data-i18n="vcIdle">待采样</span>
-              </div>
-              <p class="sb-phrase" id="vc-quote" data-i18n="vcPromptSample">“我是新加入的同事，同意在工作讨论时识别我的声音，随时可以退出。”</p>
-              <div class="sb-waveform" id="vc-wave" aria-hidden="true"></div>
-              <div class="sb-btns">
-                <button type="button" class="btn btn-default btn-sm" id="btn-mic-sample" data-i18n="vcRealMicBtn">调用麦克风</button>
-                <button type="button" class="btn btn-primary btn-sm" id="btn-start-sample"><span id="btn-sample-label" data-i18n="vcStartBtn">开始采样</span></button>
-              </div>
-            </div>
-          </div>
-
-          <div class="sheet-actions">
-            <button type="button" class="btn btn-default" id="enroll-cancel" data-i18n="cancel">取消</button>
-            <button type="button" class="btn btn-primary" id="enroll-save" data-i18n="enrollSubmitInvite">发送邀请</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- macOS Alert Sheet: Remove Member -->
-      <div class="sheet-overlay" id="delete-modal" hidden>
-        <div class="sheet-dialog sheet-sm" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
-          <div class="sheet-top">
-            <h2 id="delete-modal-title" data-i18n="deleteTitle">移除成员声纹</h2>
-            <button type="button" class="btn-icon" id="delete-close" aria-label="Close">
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
-            </button>
-          </div>
-          <div class="sheet-content">
-            <p class="del-title" id="delete-desc"></p>
-            <p class="del-note" data-i18n="deleteNote">移除后立即注销本地声纹，所有 R1 遇到该声音均不亮灯、不转写；已同步到外部工具的团队文字记录保留。</p>
-          </div>
-          <div class="sheet-actions">
-            <button type="button" class="btn btn-default" id="delete-cancel" data-i18n="cancel">取消</button>
-            <button type="button" class="btn btn-danger" id="delete-confirm" data-i18n="deleteConfirmBtn">确认移除</button>
-          </div>
-        </div>
+          <div class="sp-body scroll-y" id="settings-body"></div>
+        </aside>
       </div>
     </div>
   </div>
 
-  <!-- Discreet Walkthrough Shot Director (Press D) -->
-  <aside class="director-panel" id="director-drawer" hidden aria-label="Walkthrough Shots">
-    <div class="dp-top">
-      <div>
-        <strong data-i18n="ddTitle">Rutta Bar R1 · 核心体验分镜</strong>
-        <span data-i18n="ddSub">一键切换海外标杆工作流 · 按 H 隐藏演示标记</span>
+  <!-- MODAL 1: Live Destination Preview (Photorealistic Target App Mockups) -->
+  <div class="modal-backdrop" id="preview-modal" hidden>
+    <div class="modal-card modal-wide" role="dialog" aria-modal="true">
+      <div class="mc-head">
+        <div class="mc-head-left">
+          <div id="pv-app-icon"></div>
+          <div>
+            <h3 id="pv-title" data-i18n="previewTitleDefault">目标 App 真实写入效果</h3>
+            <p id="pv-sub" data-i18n="previewSubDefault">还原工位口头沟通后在原软件中的实际落位方式</p>
+          </div>
+        </div>
+        <div class="mc-head-right">
+          <button type="button" class="btn-outline btn-sm" id="pv-replay" data-i18n="previewReplay">重播演示</button>
+          <button type="button" class="icon-close-btn" id="pv-close" aria-label="Close">×</button>
+        </div>
       </div>
-      <button type="button" class="btn-icon" id="director-close" aria-label="Close">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
-      </button>
+      <div class="pv-route-tabs" id="pv-route-tabs" hidden></div>
+      <div class="mc-body" id="pv-body"></div>
+      <div class="mc-foot" id="pv-foot"></div>
     </div>
-    <div class="dp-items">
-      <button type="button" class="dp-row" data-shot="shotHubArc">
-        <span class="dp-key" data-i18n="shotHubKey">同步</span>
-        <div><strong data-i18n="shotHubTitle">首屏 · 同步中心（7 大常用工具）</strong><small data-i18n="shotHubDesc">真机 R1 为核，查看语音实时同步到各个常用 App</small></div>
-      </button>
-      <button type="button" class="dp-row" data-shot="shotConnectWizard">
-        <span class="dp-key" data-i18n="shotAppsKey">连App</span>
-        <div><strong data-i18n="shotAppsTitle">App 与同步 · 个人工具与团队共享分层管理</strong><small data-i18n="shotAppsDesc">一键连接常用工具、让 AI 自动接入或查看真实效果演示</small></div>
-      </button>
-      <button type="button" class="dp-row" data-shot="shotNotionCrud">
-        <span class="dp-key" data-i18n="shotRuleKey">规则</span>
-        <div><strong data-i18n="shotRuleTitle">自定义同步规则 · 一句话告诉 R1</strong><small data-i18n="shotRuleDesc">支持口语交代同步习惯并预览实际写入卡片</small></div>
-      </button>
-      <button type="button" class="dp-row" data-shot="shotHubNudge">
-        <span class="dp-key" data-i18n="shotGmailKey">草稿</span>
-        <div><strong data-i18n="shotGmailTitle">口头承诺提醒 · 一键生成 Gmail 报价草稿</strong><small data-i18n="shotGmailDesc">聚焦待连接的 Gmail，按刚才原话生成草稿绝不自动发信</small></div>
-      </button>
-      <button type="button" class="dp-row" data-shot="shotTimeline24h">
-        <span class="dp-key" data-i18n="shotTimelineKey">回顾</span>
-        <div><strong data-i18n="shotTimelineTitle">讨论回顾 · 全天 24h 时间轴</strong><small data-i18n="shotTimelineDesc">按时间回顾今天聊过的重点，确认每条同步去了哪个 App</small></div>
-      </button>
-      <button type="button" class="dp-row" data-shot="shotHubspot">
-        <span class="dp-key" data-i18n="shotHubspotKey">复盘</span>
-        <div><strong data-i18n="shotHubspotTitle">Zoom 挂断后 3m 桌边复盘 → HubSpot</strong><small data-i18n="shotHubspotDesc">通话结束后桌边聊出的真实卡点自动记入商机并同步 Slack</small></div>
-      </button>
-      <button type="button" class="dp-row" data-shot="shotSolo">
-        <span class="dp-key" data-i18n="shotSoloKey">私密</span>
-        <div><strong data-i18n="shotSoloTitle">独处随口想法 → Apple Notes（仅自己可见）</strong><small data-i18n="shotSoloDesc">100% 留在本机私密，自动归档进 Mac 备忘录与提醒事项</small></div>
-      </button>
-      <button type="button" class="dp-row" data-shot="shotMyR1">
-        <span class="dp-key" data-i18n="shotMyR1Key">硬件</span>
-        <div><strong data-i18n="shotMyR1Title">我的 R1 · 4 色真机与物理静音橙标</strong><small data-i18n="shotMyR1Desc">检查硬件灯光、物理静音滑键与声纹识别范围</small></div>
-      </button>
-      <button type="button" class="dp-row" data-shot="shotAdminFlow">
-        <span class="dp-key" data-i18n="shotAdminKey">团队</span>
-        <div><strong data-i18n="shotAdminTitle">管理员 · 团队总览与隐私边界</strong><small data-i18n="shotAdminDesc">只查看团队共享同步状态与硬件在线，成员录音完全不可见</small></div>
-      </button>
-      <button type="button" class="dp-row" data-shot="shotBanner">
-        <span class="dp-key" data-i18n="shotBannerKey">通知</span>
-        <div><strong data-i18n="shotBannerTitle">触发桌面静默送达通知条</strong><small data-i18n="shotBannerDesc">体验后台自动同步后的右上角轻通知与 5 分钟转私密</small></div>
-      </button>
-    </div>
-    <div class="dp-opts">
-      <label><input type="checkbox" id="toggle-menubar" checked><span data-i18n="ddToggleMenubar">显示顶部 macOS 菜单栏</span></label>
-      <label><input type="checkbox" id="toggle-zoom"><span data-i18n="ddToggleZoom">窗口铺满视口</span></label>
-      <label><input type="checkbox" id="toggle-sound" checked><span data-i18n="ddToggleSound">物理滑键音效</span></label>
-    </div>
-    <div class="dp-bottom">
-      <button type="button" class="btn btn-default btn-sm" id="dd-clean-mode" data-i18n="ddCleanMode">纯净截图模式 (H)</button>
-      <button type="button" class="btn btn-ghost btn-sm" id="dd-reset" data-i18n="ddReset">重置体验数据</button>
-    </div>
-  </aside>
+  </div>
 
-  <div class="toast-layer" id="toast-stack" aria-live="polite"></div>
+  <!-- MODAL 2: AI Auto-Connect (Claude / Codex / OpenClaw One-Time Pairing) -->
+  <div class="modal-backdrop" id="pair-modal" hidden>
+    <div class="modal-card modal-md" role="dialog" aria-modal="true">
+      <div class="mc-head">
+        <div>
+          <h3 data-i18n="pairTitle">让 AI 自动接入</h3>
+          <p data-i18n="pairSub">复制这条一次性配对指令发给 Claude、OpenClaw 或 Codex，自动完成本机 MCP 挂载。</p>
+        </div>
+        <button type="button" class="icon-close-btn" id="pair-close" aria-label="Close">×</button>
+      </div>
+      <div class="mc-body" id="pair-body"></div>
+      <div class="mc-foot" id="pair-foot"></div>
+    </div>
+  </div>
 
-  <script src="i18n.js?v=39"></script>
-  <script src="data.js?v=39"></script>
-  <script src="app.js?v=39"></script>
+  <!-- MODAL 3: Voice Asset Feed (Compact Local MCP Stream Sheet) -->
+  <div class="modal-backdrop" id="feed-modal" hidden>
+    <div class="modal-card modal-md" role="dialog" aria-modal="true">
+      <div class="mc-head">
+        <div>
+          <h3 data-i18n="feedTitle">订阅我的语音资产</h3>
+          <p data-i18n="feedSub">开放本机标准 MCP 流供个人 AI 或脚本按需读取，原始音频始终留存你的 Mac。</p>
+        </div>
+        <button type="button" class="icon-close-btn" id="feed-close" aria-label="Close">×</button>
+      </div>
+      <div class="mc-body" id="feed-body"></div>
+      <div class="mc-foot" id="feed-foot"></div>
+    </div>
+  </div>
+
+  <!-- Serene Floating Toast -->
+  <div class="toast-pill" id="toast-pill" hidden role="status" aria-live="polite"></div>
+
+  <script src="i18n.js?v=40"></script>
+  <script src="data.js?v=40"></script>
+  <script src="app.js?v=40"></script>
 </body>
 </html>

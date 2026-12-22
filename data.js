@@ -1,1306 +1,561 @@
-/* Rutta Bar R1 (v39) · 24h Always-On Ambient Voice Data Source & Seamless Workflow Distribution Hub
- * Locale packs live in i18n.js (window.RUTTA_I18N / window.RuttaI18n).
+/* Rutta Bar · Standalone Mac App Structured Domain Data (v40)
+ * Core pillars:
+ * 1. Daily Log First (Today) — confirm before syncing to shared team tools
+ * 2. Agent Hub (MCP Context Mounting across Claude / Codex / OpenClaw / New Models + Local Q&A)
+ * 3. Differentiated App Dispatch (4 distinct archetypes — NOT identical generic switches)
+ * 4. Standalone Mac Software First (Built-in Mic ready now) + Optional R1 Hardware (32mm, Orange Hard-Cut, Clamshell)
  */
-window.createInitialRuttaState = function () {
+
+window.createInitialRuttaState = function createInitialRuttaState() {
+  const initialLang = window.RuttaI18n ? window.RuttaI18n.detectInitialLang() : 'zh';
+
   return {
-    lang: (window.RuttaI18n && window.RuttaI18n.detectInitialLang()) || 'zh',
-    // Accounts:
-    // 'leo'   -> Member (Product & Systems, Starlight R1)
-    // 'maya'  -> Founder / Project Lead + Workspace Admin (Silver R1)
-    // 'chloe' -> Growth & Content (Voiceprint-only seat, no personal R1)
-    currentAccountId: 'leo',
-    // Default First Screen: 'hub' (High-Tech Orbital Distribution Arc Stage)
-    // Member: 'hub' | 'assets' (24h Ambient Timeline) | 'my-r1'
-    // Admin : + 'overview' | 'members' | 'devices' | 'governance'
-    activeTab: 'hub',
-    selectedHubApp: 'claude',
-    hubInspectorMode: 'live', // 'live' | 'routes'
-    liveFlowPulse: false,
-    connectingAppId: null,
-    timelineDay: 'today', // 'today' | 'week'
+    lang: initialLang,
+    activeTab: 'today',       // 'today' | 'agent' | 'dispatch'
+    currentAccountId: 'leo',  // 'leo' | 'maya'
+    windowZoomed: false,
+    showMenubar: true,
+    soundEnabled: true,
 
-    // V28: Clean Separation of Workspace Shared Pipelines vs Per-Account Isolated Personal State
-    workspaceConnectors: {
-      notion: true,
-      hubspot: true,
-      slack: true
-    },
-    userProfiles: {
-      leo: {
-        personalConnected: { claude: true, gmail: false, apple: true, cursor: true },
-        disabledRoutes: ['rt-gmail-draft', 'rt-gcal-hold'],
-        selectedHubApp: 'claude',
-        localAudioCache: '7d',
-        noiseCancel: 'standard',
-        usbCallMicMode: true,
-        filteredNoiseToday: 14,
-        obVoiceState: 'idle',
-        obSelectedApps: ['claude', 'gmail', 'notion', 'apple'],
-        guideStripDismissed: false,
-        guideDemoWatched: false,
-        agentSelectedApps: ['gmail'],
-        subscriptions: {
-          enabled: true,
-          mcpUri: 'mcp://localhost:41730/rutta-r1/stream',
-          scope: 'mine',
-          includeSummary: true,
-          includeDecisions: true,
-          includeLocalAudioPath: false,
-          previewMode: 'card',
-          webhookOpen: false,
-          customWebhookUrl: '',
-          lastTestOk: false
-        }
-      },
-      maya: {
-        personalConnected: { claude: true, gmail: true, apple: true, cursor: false },
-        disabledRoutes: ['rt-cursor-mcp', 'rt-linear-sync'],
-        selectedHubApp: 'notion',
-        localAudioCache: '30d',
-        noiseCancel: 'standard',
-        usbCallMicMode: true,
-        filteredNoiseToday: 9,
-        obVoiceState: 'done',
-        obSelectedApps: ['claude', 'gmail', 'notion', 'hubspot', 'slack', 'apple'],
-        guideStripDismissed: false,
-        guideDemoWatched: true,
-        agentSelectedApps: ['cursor'],
-        subscriptions: {
-          enabled: true,
-          mcpUri: 'mcp://localhost:41730/rutta-r1/stream',
-          scope: 'team',
-          includeSummary: true,
-          includeDecisions: true,
-          includeLocalAudioPath: false,
-          previewMode: 'card',
-          webhookOpen: false,
-          customWebhookUrl: '',
-          lastTestOk: false
-        }
-      },
-      chloe: {
-        personalConnected: { claude: true, gmail: true, apple: false, cursor: false },
-        disabledRoutes: ['rt-hs-note', 'rt-hs-nextstep', 'rt-slack-deals', 'rt-apple-rem', 'rt-apple-note', 'rt-cursor-mcp', 'rt-linear-sync'],
-        selectedHubApp: 'notion',
-        localAudioCache: 'text-only',
-        noiseCancel: 'standard',
-        usbCallMicMode: false,
-        filteredNoiseToday: 0,
-        obVoiceState: 'done',
-        obSelectedApps: ['claude', 'gmail', 'notion', 'slack'],
-        guideStripDismissed: false,
-        guideDemoWatched: true,
-        agentSelectedApps: ['cursor'],
-        subscriptions: {
-          enabled: true,
-          mcpUri: 'mcp://localhost:41730/rutta-r1/stream',
-          scope: 'team',
-          includeSummary: true,
-          includeDecisions: true,
-          includeLocalAudioPath: false,
-          previewMode: 'card',
-          webhookOpen: false,
-          customWebhookUrl: '',
-          lastTestOk: false
-        }
+    // Settings Slide-Over Drawer
+    settingsOpen: false,
+    settingsTab: 'audio',     // 'audio' | 'privacy' | 'team'
+
+    // Audio Capture Mode: Standalone Mac Mic first, optional R1 Hardware upgrade!
+    audioMode: 'mac',         // 'mac' | 'r1'
+    micMuted: false,
+    r1Finish: 'starlight',    // 'starlight' | 'silver' | 'sky' | 'midnight'
+    r1HardCut: false,         // physical orange mechanical disconnect switch
+    clamshellActive: true,
+    localRetention: '7d',     // '24h' | '7d' | '30d' | 'text-only'
+    voiceScope: 'team',       // 'team' | 'self' | 'pause30'
+    voiceCalibrated: true,
+    filteredNoiseToday: 11,
+
+    // Today View State
+    selectedMomentId: 'mom-acme-debrief',
+    simulateVisitor: false,
+    expandedTranscriptId: null,
+    editingDraftKey: null,
+
+    // Agent View State
+    activeModelId: 'claude',  // 'claude' | 'codex' | 'openclaw' | 'astra'
+    contextViewMode: 'card',  // 'card' | 'json'
+    askInput: '',
+    askThread: [
+      {
+        id: 'qa-1',
+        q: {
+          zh: '当初为什么否决给 Acme 推年度合同？现在该怎么推进？',
+          en: 'Why did we rule out pitching an annual contract to Acme, and what is our next move?'
+        },
+        a: {
+          zh: '挂断 Zoom 后 40 秒桌边复盘时，Sam 指出 Acme 的 CTO 并非嫌 $79/台贵，真正卡点是 IT InfoSec 禁止把原始录音上传云端。Maya 决定放弃推年度锁单，改为今晚先发「原声留 Mac 本机 + 橙色物理断电开关」安全白皮书，并先切入 3 个月早鸟试点。',
+          en: 'During the 40-second desk debrief right after hanging up Zoom, Sam noted Acme’s CTO isn’t pushing back on $79/unit — InfoSec strictly bans cloud audio uploads. Maya ruled out pitching an annual lock-in and decided to send our local-Mac security whitepaper tonight and lead with a 3-month pilot.'
+        },
+        citations: [
+          { momentId: 'mom-acme-debrief', label: { zh: '今天 15:04 · 挂断后 40s 桌边复盘（Sam, Maya）', en: 'Today 15:04 · 40s Post-Zoom Debrief (Sam, Maya)' } }
+        ]
       }
-    },
+    ],
 
-    // V25/26/28: First-Plug 3-Step New User Onboarding + Collapsible Guide Strip + Progressive Rule Composer
-    onboardingOpen: true,
-    onboardingStep: 1, // 1: Voiceprint | 2: See How R1 Works | 3: Pick Daily Apps
-    obVoiceState: 'idle',
-    obSelectedApps: ['claude', 'notion', 'gmail', 'apple'],
-    obConnecting: false,
-    obDemoKind: 'notion', // 'notion' | 'gmail' | 'claude' | 'hubspot'
-    obDemoPlayed: false,
-    guideStripDismissed: false,
-    guideDemoWatched: false,
-    assistExpanded: false, // Progressive disclosure: collapsed by default on Tab 1 so new users aren't overwhelmed!
-
-    // V23: Unified Single-Surface App & Workflow Studio state (zero duplicate top/bottom app lists!)
-    appsFilter: 'all', // 'all' | 'connected' | 'unconnected'
-    pendingUnlockAppId: null,
-    justConnectedApps: [],
-    agentConnectingIds: [],
-    connectWizardMode: 'subscribe',
-    agentSelectedApps: ['gmail'],
-    agentAllowRpa: false,
-    agentRunState: 'idle', // 'idle' | 'running' | 'done'
-    agentStepLog: [],
-    promptHost: 'claude', // 'claude' | 'openclaw' | 'codex'
-    promptIncludeRoutes: true,
-    promptHandshakeState: 'waiting', // 'waiting' | 'handshaking' | 'paired'
-    manualExpandedApp: 'gmail',
-    ruleCompilerInput: '',
-    compiledRuleDraft: null,
-    subscriptions: {
+    // AI Pairing & Voice Asset Feed Modal State
+    pairHost: 'claude',       // 'claude' | 'codex' | 'openclaw'
+    pairIncludePending: true,
+    pairState: 'waiting',     // 'waiting' | 'handshaking' | 'paired'
+    feed: {
       enabled: true,
       mcpUri: 'mcp://localhost:41730/rutta-r1/stream',
-      scope: 'mine',
-      includeSummary: true,
-      includeDecisions: true,
       includeLocalAudioPath: false,
-      previewMode: 'card',
+      scope: 'mine',          // 'mine' | 'team'
       webhookOpen: false,
       customWebhookUrl: '',
       lastTestOk: false
     },
 
-    showMenubar: true,
-    windowZoomed: false,
-    soundEnabled: true,
-    cleanShot: false,
+    // Dispatch Filter & Custom Rule Composer
+    dispatchFilter: 'all',    // 'all' | 'ai' | 'docs' | 'sales' | 'chat'
+    customRuleOpen: false,
+    customRuleInput: '',
+    customRuleDraft: null,
+    customRules: [],
 
-    // 24h Always-On Hardware & Local Audio State
-    hwPhotoMode: 'finish', // 'finish' (actual 4-color 3D render!) | 'mounted' | 'switch' | 'closed'
-    usbCallMicMode: true,
-    noiseCancel: 'standard', // 'off' | 'standard' | 'strong'
-    autoLimiter: true,
-    localAudioCache: '7d', // '24h' | '7d' | '30d' | 'text-only'
-    filteredNoiseToday: 14, // Unmatched bystanders & keyboard noise dropped locally in Mac RAM
-
-    // Team sync guardrail: 'auto-grace' (silent auto-deliver + 5m pullback) | 'confirm-first'
-    deliveryPolicy: 'auto-grace',
-
-    // View 1: 24h Voice Assets & Where It Landed
-    assetFilter: 'all', // 'all' | 'delivered' | 'nudge' | 'private'
-    assetSearch: '',
-    selectedAssetId: 'asset-claude-pos',
-    editingAssetId: null,
-    editDraft: null,
-    speakerFilterId: null,
-    playbackSpeed: 1,
-    expandedTranscriptAssetId: null,
-    expandedAuditAssetId: null,
-    expandedDeliveryKeys: {},
-
-    // View 2: Playbooks & Connectors
-    playbookScopeFilter: 'all', // 'all' | 'personal' | 'team'
-    selectedStackOnboarding: ['claude', 'gmail', 'notion', 'slack'],
-
-    // Admin Overview & Fleet state
-    overviewRange: 'week',
-    selectedChartIdx: 3,
-    enrollMode: 'invite',
-    memberFilter: 'all',
-    memberSearch: '',
-    selectedMemberId: 'leo',
-    selectedDeviceId: 'bar-silver',
-    multiBarSync: false,
-    visitorGateActive: false,
-
-    // 6 Team Members (3–15 person co-located team)
+    // Team Workspace Roster (for Settings -> Team)
     members: [
       {
         id: 'maya',
         name: 'Maya Lin',
         email: 'maya@northstar.co',
-        isAdmin: true,
-        color: '#2F95A0',
-        role: { zh: '创始人 · 空间管理员', en: 'Founder' },
-        avatar: 'assets/persona-designer-720.webp',
         initials: 'ML',
+        avatar: 'assets/persona-designer-720.webp',
+        color: '#2A6B54',
+        isAdmin: true,
+        role: { zh: '联合创始人', en: 'Co-founder' },
         status: 'enrolled',
-        deviceId: 'bar-silver',
-        visibility: 'team',
-        lastHeard: { zh: '今天 15:04 · 挂断 Zoom 后桌边复盘', en: 'Today 15:04 · Post-Zoom debrief' },
-        bars: [44, 76, 92, 58, 84, 50, 94, 66, 78, 46]
+        micLabel: { zh: '银色 R1（设计原型）', en: 'Silver R1 (Prototype)' },
+        scope: 'team'
       },
       {
         id: 'leo',
         name: 'Leo Park',
         email: 'leo@northstar.co',
-        isAdmin: false,
-        color: '#1E293B',
-        role: { zh: '产品与系统工程', en: 'Product' },
-        avatar: null,
         initials: 'LP',
-        tint: '#DCE8F2',
+        avatar: null,
+        color: '#172121',
+        isAdmin: false,
+        role: { zh: '产品设计', en: 'Product' },
         status: 'enrolled',
-        deviceId: 'bar-midnight',
-        visibility: 'team',
-        lastHeard: { zh: '今天 14:32 · 与 Maya 桌边对齐定位', en: 'Today 14:32 · Positioning sync' },
-        bars: [64, 46, 86, 94, 52, 74, 60, 88, 48, 76]
+        micLabel: { zh: 'Mac 本机麦 / 星光色 R1', en: 'Mac Mic / Starlight R1' },
+        scope: 'team'
       },
       {
         id: 'sam',
         name: 'Sam Rivera',
         email: 'sam@northstar.co',
-        isAdmin: false,
-        color: '#6366F1',
-        role: { zh: 'GTM 与客户交付', en: 'GTM' },
-        avatar: 'assets/persona-researcher-720.webp',
         initials: 'SR',
+        avatar: 'assets/persona-researcher-720.webp',
+        color: '#A15C2F',
+        isAdmin: false,
+        role: { zh: '增长与销售', en: 'GTM & Sales' },
         status: 'enrolled',
-        deviceId: 'bar-sky',
-        visibility: 'team',
-        lastHeard: { zh: '今天 15:04 · 挂断 Zoom 后桌边复盘', en: 'Today 15:04 · Post-Zoom debrief' },
-        bars: [48, 82, 54, 74, 90, 58, 46, 80, 84, 50]
+        micLabel: { zh: 'Mac 本机麦', en: 'Mac Built-in Mic' },
+        scope: 'team'
       },
       {
         id: 'chloe',
         name: 'Chloe Wu',
         email: 'chloe@northstar.co',
-        isAdmin: false,
-        color: '#D97706',
-        role: { zh: '内容与增长', en: 'Growth' },
-        avatar: 'assets/persona-teacher-720.webp',
         initials: 'CW',
+        avatar: 'assets/persona-teacher-720.webp',
+        color: '#4F5D75',
+        isAdmin: false,
+        role: { zh: '内容与增长（远程）', en: 'Growth (Remote)' },
         status: 'enrolled',
-        deviceId: null,
-        visibility: 'team',
-        lastHeard: { zh: '昨天 16:40 · 白板 2 分钟排期对齐', en: 'Yesterday 16:40 · Whiteboard sync' },
-        bars: [70, 48, 64, 88, 44, 82, 72, 48, 88, 56]
-      },
-      {
-        id: 'linxi',
-        name: 'Hannah Lin',
-        email: 'hannah@northstar.co',
-        isAdmin: false,
-        color: '#6E7781',
-        role: { zh: 'iOS 研发', en: 'iOS Eng' },
-        avatar: null,
-        initials: 'HL',
-        tint: '#EDE4D7',
-        status: 'invited',
-        deviceId: null,
-        visibility: 'team',
-        lastHeard: { zh: '2 小时前发送邀请 · 待本机绑定声纹', en: 'Invited 2h ago · Pending' },
-        bars: []
-      },
-      {
-        id: 'alex',
-        name: 'Alex Chen',
-        email: 'alex@northstar.co',
-        isAdmin: false,
-        color: '#94A3B8',
-        role: { zh: '外部顾问（已停用）', en: 'Former Advisor' },
-        avatar: null,
-        initials: 'AC',
-        tint: '#E6E8EC',
-        status: 'paused',
-        deviceId: null,
-        visibility: 'self',
-        lastHeard: { zh: '上周停用', en: 'Paused last week' },
-        bars: [38, 56, 70, 44, 78, 50, 62, 80, 46, 40]
+        micLabel: { zh: '仅声纹参与', en: 'Voiceprint Only' },
+        scope: 'team'
       }
     ],
 
-    // 4 Physical 24h Always-On Rutta Bar R1 Units (32.00 × 5.40 × 5.50 mm · USB-C battery-free)
-    devices: [
-      {
-        id: 'bar-silver',
-        model: 'Rutta Bar R1',
-        name: { zh: 'Maya 的 MacBook Air', en: 'Maya’s MacBook Air' },
-        kind: 'personal',
-        ownerId: 'maya',
-        finish: 'silver',
-        firmware: 'v1.4.2',
-        state: 'online', // 'online' | 'working' | 'muted' | 'lid_closed'
-        lidStandby: true,
-        usbMicActive: true,
-        uptimeHours: 24,
-        location: { zh: '24h 在线 · Thunderbolt 4', en: '24h online · Thunderbolt 4' }
-      },
-      {
-        id: 'bar-midnight',
-        model: 'Rutta Bar R1',
-        name: { zh: 'Leo 的 MacBook Air', en: 'Leo’s MacBook Air' },
-        kind: 'personal',
-        ownerId: 'leo',
-        finish: 'starlight',
-        firmware: 'v1.4.2',
-        state: 'online',
-        lidStandby: true,
-        usbMicActive: true,
-        uptimeHours: 24,
-        location: { zh: '24h 在线 · USB-C 直连', en: '24h online · Direct USB-C' }
-      },
-      {
-        id: 'bar-sky',
-        model: 'Rutta Bar R1',
-        name: { zh: 'Sam 的 MacBook Air', en: 'Sam’s MacBook Air' },
-        kind: 'personal',
-        ownerId: 'sam',
-        finish: 'sky',
-        firmware: 'v1.4.2',
-        state: 'lid_closed',
-        lidStandby: true,
-        usbMicActive: true,
-        uptimeHours: 24,
-        location: { zh: '合盖 24h 低功耗待机中', en: '24h lid-closed standby' }
-      },
-      {
-        id: 'bar-room-b',
-        model: 'Rutta Bar R1',
-        name: { zh: '会议室 B · 公共 MacBook', en: 'Room B · Shared MacBook' },
-        kind: 'shared',
-        ownerId: null,
-        finish: 'midnight',
-        firmware: 'v1.4.2',
-        state: 'online',
-        lidStandby: true,
-        usbMicActive: true,
-        uptimeHours: 24,
-        location: { zh: '公共会议室 24h 常驻', en: 'Shared room · Always on' }
-      }
-    ],
-
-    // 5 Overseas Benchmark Playbooks (Guided Ready-to-Use Recipes instead of Cold Switches!)
-    playbooks: [
-      {
-        id: 'pb-claude',
-        scope: 'personal',
-        enabled: true,
-        apps: ['claude', 'chatgpt'],
-        title: { zh: 'AI 项目背景自动更新', en: 'Zero-Prompt AI Memory' },
-        trigger: { zh: '全天关于同一项目的桌边讨论与想法', en: 'Same-topic desk talks & solo thoughts across 24h' },
-        action: { zh: '自动合并相关讨论并更新到 Claude 项目背景，打开就能直接接着聊', en: 'Stitches fragments into Claude Project / ChatGPT memory automatically' },
-        safety: { zh: '仅同步至你授权的个人或项目空间，绝不用于模型训练', en: 'Only syncs to authorized spaces · Never trains AI models' },
-        deliveriesToday: 3,
-        lastTriggered: { zh: '14:32 · Claude「R1 Product Core」', en: '14:32 · Claude "R1 Product Core"' },
-        demo: {
-          when: { zh: '上午 10:15 随口想法 + 下午 14:20 与 Maya 桌边讨论', en: '10:15 solo thought + 14:20 desk talk with Maya' },
-          spoken: { zh: '“R1 后台不该做成很重的会议软件，应该安安静静在后台待着，聊完直接整理进我的 Claude，我回工位就能接着写方案。”', en: '“R1 shouldn’t be another heavy meeting app—keep it quiet in the background and update my Claude Project so I can pick right up.”' },
-          destAppId: 'claude',
-          destHeader: { zh: 'Claude · Project「R1 Product Core」已自动更新', en: 'Claude · Project "R1 Product Core" Updated' },
-          resultTitle: { zh: '产品方向：R1 后台保持轻量，聊完自动同步到常用 App', en: 'Product Direction: Stay Lightweight & Auto-Sync to Daily Apps' },
-          resultProps: [
-            { k: { zh: '自动合并', en: 'Merged' }, v: { zh: '合并了 10:15 与 14:20 两段相关讨论', en: 'Combined 10:15 & 14:20 related talks' } },
-            { k: { zh: '回到 Claude 直接问', en: 'Resume in Claude' }, v: { zh: '“按刚才我和 Maya 聊的方向，梳理一份极简首页结构”', en: '“Draft a minimal home layout based on my talk with Maya”' } }
-          ]
+    // 4 Distinct App Dispatch Systems (Each has its own mechanism, cadence & guardrails!)
+    dispatch: {
+      ai: {
+        protocol: 'MCP',
+        clients: [
+          { id: 'claude', name: 'Claude', sub: { zh: 'Projects 知识库 & 对话反查', en: 'Project Knowledge & Instant Recall' }, connected: true, mountedCount: 3 },
+          { id: 'codex', name: 'Codex', sub: { zh: '编码上下文直挂（零源码上传）', en: 'Coding Context Mount (0 code uploaded)' }, connected: true, mountedCount: 2 },
+          { id: 'openclaw', name: 'OpenClaw', sub: { zh: '本机 Agent 实时订阅', en: 'Local Agent Live Stream' }, connected: false, mountedCount: 0 },
+          { id: 'cursor', name: 'Cursor', sub: { zh: '@rutta 评审参数引用', en: '@rutta Review Spec Reference' }, connected: true, mountedCount: 2 }
+        ],
+        layers: {
+          decisions: true,
+          rationale: true,
+          localRecall: true
         }
       },
-      {
-        id: 'pb-gmail',
-        scope: 'personal',
-        enabled: false,
-        apps: ['gmail', 'gcal'],
-        title: { zh: '嘴上一说，邮箱与日历兜底', en: 'Spoken Promise → Gmail Draft & Calendar' },
-        trigger: { zh: '口头承诺「晚点发邮件给你 / 下周约个时间」', en: 'Saying "I’ll email you later" or "Let’s meet Tuesday"' },
-        action: { zh: '按你原话生成 Gmail 草稿 + Google Calendar 预占日程', en: 'Prepares a Gmail Draft & Google Calendar hold in your exact words' },
-        safety: { zh: '仅存草稿箱等待你点击发送，绝不替你自动外发邮件', en: 'Drafts only — never sends emails automatically' },
-        deliveriesToday: 0,
-        lastTriggered: { zh: '待启用 · 刚命中 1 条口头报价承诺', en: 'Ready · Matched 1 spoken quote promise' },
-        demo: {
-          when: { zh: '上午 11:15 工位旁 45 秒站立对话', en: '11:15 · 45s stand-up chat by desk' },
-          spoken: { zh: '“行，今晚我把 10 台 R1 早鸟报价（$79/台，首 3 个月 $7.20/人）发邮件给 Acme 的 Sarah，再顺手约个下周二下午三点拉 Alex 对齐。”', en: '“I’ll email Sarah at Acme the 10-unit early-access quote ($79/unit, $7.20/seat first 3 mos) tonight and book Tuesday 3 PM with Alex.”' },
-          destAppId: 'gmail',
-          destHeader: { zh: 'Gmail 草稿箱（待你点发送）+ Google Calendar 预占', en: 'Gmail Drafts (Manual Send) + Calendar Hold' },
-          resultTitle: { zh: '草稿：Updated Rutta Bar R1 Early-Access Quote (10 units)', en: 'Draft: Updated Rutta Bar R1 Early-Access Quote (10 units)' },
-          resultProps: [
-            { k: { zh: '收件人', en: 'To' }, v: { zh: 'sarah@acme-design.io', en: 'sarah@acme-design.io' } },
-            { k: { zh: '正文准确数字', en: 'Exact Figures' }, v: { zh: '10 台 $79/台 + 首 3 月 $7.20/人', en: '10 units @ $79 + $7.20/seat (3 mos)' } },
-            { k: { zh: '日历已预占', en: 'Calendar Hold' }, v: { zh: '下周二 15:00 – 15:30（含 Alex）', en: 'Next Tue 15:00 – 15:30 (with Alex)' } }
-          ]
-        }
+      docs: {
+        protocol: 'Open API',
+        cadence: 'confirm-first', // 'confirm-first' | 'auto-undo'
+        apps: [
+          {
+            id: 'notion',
+            name: 'Notion',
+            connected: true,
+            workspace: { zh: 'Northstar · Q4 Roadmap & Wiki', en: 'Northstar · Q4 Roadmap & Wiki' },
+            modeLabel: { zh: '原位更新排期 + 追加决策理由', en: 'In-Place Row Updates + Decision Rationale' },
+            guardrail: { zh: '0 重复行 · 绝不触碰个人私密页', en: '0 duplicates · Never touches private pages' },
+            previewRoute: 'rt-notion-roadmap'
+          },
+          {
+            id: 'linear',
+            name: 'Linear',
+            connected: true,
+            workspace: { zh: 'Sprint R1 · 研发任务流', en: 'Sprint R1 · Engineering Issues' },
+            modeLabel: { zh: '草稿工单 + 状态流转附实测数据', en: 'Draft Tickets + Verified Test Notes' },
+            guardrail: { zh: '仅更新已授权 Team · 确认后落单', en: 'Authorized Team only · Confirms before commit' },
+            previewRoute: 'rt-linear-sync'
+          }
+        ]
       },
-      {
-        id: 'pb-hubspot',
-        scope: 'team',
-        enabled: true,
-        apps: ['hubspot', 'slack'],
-        title: { zh: 'Zoom 挂断后桌边 3 分钟真话回写 CRM', en: 'Post-Zoom 3m Desk Debrief → HubSpot' },
-        trigger: { zh: '挂断 Zoom 客户通话后，工位旁 2–5 分钟真实复盘', en: 'Desk debrief right after hanging up a client Zoom call' },
-        action: { zh: '提炼真实卡点与推进动作写入 HubSpot Deal Note，并同步 Slack #deals', en: 'Logs real blockers to HubSpot Deal Timeline + posts to Slack #deals' },
-        safety: { zh: '私密底价评估可随时一键拦截，绝不推往 CRM', en: 'Private pricing chats stay isolated — never sent to CRM' },
-        deliveriesToday: 2,
-        lastTriggered: { zh: '15:08 · HubSpot「Acme Corp」', en: '15:08 · HubSpot "Acme Corp"' },
-        demo: {
-          when: { zh: '下午 15:04 刚挂断 Acme 客户视频会后 3 分钟', en: '15:04 · 3m after Acme client Zoom call' },
-          spoken: { zh: '“刚电话里没说透，其实 Acme 根本不是嫌贵，他们真正卡点是怕线上录音上传云端外泄。我们今晚发一份本地存储白皮书，周四再演示 15 分钟。”', en: '“Acme isn’t pushing back on price—their real blocker is cloud audio compliance. Let’s send the local-storage brief tonight and demo Thursday.”' },
-          destAppId: 'hubspot',
-          destHeader: { zh: 'HubSpot · 商机「Acme Corp」时间线备注 + Slack #deals', en: 'HubSpot · Deal "Acme Corp" Note + Slack #deals' },
-          resultTitle: { zh: '自动关联商机 Acme Corp：写入真实卡点与下一步动作', en: 'Matched Deal Acme Corp: Logged Blocker & Next Step' },
-          resultProps: [
-            { k: { zh: '真实卡点', en: 'Blocker' }, v: { zh: '担忧线上录音外泄，要求原声留本机', en: 'Requires 100% on-device audio storage' } },
-            { k: { zh: '下一步动作', en: 'Next Step' }, v: { zh: '今晚发本地存储白皮书，周四 15m 演示', en: 'Send local security brief tonight; 15m demo Thu' } },
-            { k: { zh: '同步播报', en: 'Notified' }, v: { zh: 'Slack #deals-war-room', en: 'Slack #deals-war-room' } }
-          ]
-        }
+      sales: {
+        protocol: 'Open API',
+        postCallOnly: true,
+        apps: [
+          {
+            id: 'hubspot',
+            name: 'HubSpot CRM',
+            connected: true,
+            roleTitle: { zh: '商机复盘备注 & 下一步', en: 'Deal Notes & Next Step' },
+            lockPill: { zh: '金额字段硬锁只读', en: 'Amount Locked Read-Only' },
+            sample: { zh: 'Acme Corp ($2,950 锁定) → 写入 InfoSec 真实顾虑', en: 'Acme Corp ($2,950 locked) → Logs InfoSec blocker' },
+            previewRoute: 'rt-hs-note'
+          },
+          {
+            id: 'gmail',
+            name: 'Gmail',
+            connected: true,
+            roleTitle: { zh: '口头承诺报价草稿', en: 'Spoken-Promise Quote Drafts' },
+            lockPill: { zh: '仅存草稿 · 绝不代发', en: 'Drafts Only · Never Sends' },
+            sample: { zh: '收件人 sarah@acme-design.io · 准确填入早鸟价', en: 'To sarah@acme-design.io · Exact spoken pricing' },
+            previewRoute: 'rt-gmail-draft'
+          },
+          {
+            id: 'gcal',
+            name: 'Google Calendar',
+            connected: true,
+            roleTitle: { zh: '避开冲突预占时段', en: 'Conflict-Free Slot Hold' },
+            lockPill: { zh: '仅预占待确认', en: 'Tentative Hold Only' },
+            sample: { zh: '避开周二 14:00 冲突 → 预占 15:00–15:30', en: 'Skips Tue 14:00 busy → Holds 15:00–15:30' },
+            previewRoute: 'rt-gcal-hold'
+          }
+        ]
       },
-      {
-        id: 'pb-notion-team',
-        scope: 'team',
-        enabled: true,
-        apps: ['notion', 'slack', 'linear'],
-        title: { zh: '办公室 2 分钟口头改期，全组无会对齐', en: '2m Whiteboard Pivot → Notion, Slack & Linear' },
-        trigger: { zh: '多台 R1 在场达成排期改动或需求拍板', en: 'Multi-R1 in-person decision or launch date shift' },
-        action: { zh: '自动更新 Notion 排期库与团队待办、顺延 Linear/Asana，并播报 Slack 远程队友', en: 'Updates Notion roadmap & tasks, shifts Linear/Asana, alerts remote team in Slack' },
-        safety: { zh: '多台 R1 自动去重为 1 份，5 分钟内随时可撤回为私密', en: 'Multi-R1 deduplicated · Pull back to private within 5m' },
-        deliveriesToday: 4,
-        lastTriggered: { zh: '昨天 16:42 · Notion Q4 排期 + Slack', en: 'Yesterday 16:42 · Notion + Slack' },
-        demo: {
-          when: { zh: '昨天 16:40 白板前 2 分钟口头拍板', en: 'Yesterday 16:40 · 2m whiteboard huddle' },
-          spoken: { zh: '“等硬件小批压测结果吧，Q4 上线从 12 月 3 号顺延到 12 月 10 号，Linear 那个任务也顺延一周，别忘了跟远程的 Chloe 说一声。”', en: '“Let’s shift Q4 launch from Dec 3 to Dec 10 for firmware QA, move the Linear issues +1 week, and loop in remote Chloe.”' },
-          destAppId: 'notion',
-          destHeader: { zh: 'Notion「Q4 排期表」直接改原卡片（绝不新建重复项）', en: 'Notion "Q4 Roadmap" Updated In Place (0 Duplicates)' },
-          resultTitle: { zh: '已更新原排期：R1 Firmware Launch（12/3 ➔ 12/10）', en: 'Updated Milestone: R1 Firmware Launch (Dec 3 ➔ Dec 10)' },
-          resultProps: [
-            { k: { zh: '日期变更', en: 'Date Shift' }, v: { zh: '12 月 3 日 ➔ 12 月 10 日', en: 'Dec 3 ➔ Dec 10' } },
-            { k: { zh: '联动顺延', en: 'Linked Tasks' }, v: { zh: 'Linear RUT-48 已同步顺延 7 天', en: 'Linear RUT-48 shifted +7 days' } },
-            { k: { zh: '已通知远程队友', en: 'Remote Team' }, v: { zh: 'Slack #product 自动播报变更卡', en: 'Posted concise update to Slack #product' } }
-          ]
-        }
-      },
-      {
-        id: 'pb-apple-solo',
-        scope: 'personal',
-        enabled: true,
-        apps: ['apple', 'cursor'],
-        title: { zh: 'Mac 个人 24h 随口分拣盒', en: '24h Solo Thought Router (Local Only)' },
-        trigger: { zh: '独处对着 Mac 自言自语的灵感、提醒与技术想法', en: 'Solo reminders, sparks & dev thoughts spoken near Mac' },
-        action: { zh: '按语义静默分流进 Apple Reminders、Apple Notes 与本机 Cursor MCP', en: 'Routes into Apple Reminders, Apple Notes & local Cursor MCP' },
-        safety: { zh: '100% 锁死为个人私密，管理员与团队空间永远不可见', en: '100% private to you — invisible to team & Admins' },
-        deliveriesToday: 2,
-        lastTriggered: { zh: '09:43 · Apple Reminders + Notes', en: '09:43 · Apple Reminders + Notes' },
-        demo: {
-          when: { zh: '上午 09:42 独自在工位对着 Mac 随口念叨', en: '09:42 · Solo note spoken at Mac desk' },
-          spoken: { zh: '“对了，下午五点前一定记得把 rutta.io 域名续费了；还有弱网重传退避间隔改成 15 秒应该能省电 20%，先记下来。”', en: '“Remind me to renew rutta.io before 5 PM; also cap retry backoff at 15s to save ~20% battery.”' },
-          destAppId: 'apple',
-          destHeader: { zh: '本机自动拆两路：Apple 提醒事项 + Apple 备忘录（零云端）', en: 'Split Locally: Apple Reminders + Apple Notes (Zero Cloud)' },
-          resultTitle: { zh: '一句自言自语自动分拣成 2 条本机私密记录', en: 'One Solo Note Sorted into 2 Private Local Items' },
-          resultProps: [
-            { k: { zh: 'Apple 提醒事项', en: 'Reminders' }, v: { zh: '今日 17:00 闹钟 · 续费 rutta.io 域名', en: 'Today 17:00 · Renew rutta.io domain' } },
-            { k: { zh: 'Apple 备忘录', en: 'Notes' }, v: { zh: '灵感箱 · 弱网重传退避改 15 秒省电 20%', en: 'Sparks · Cap retry backoff at 15s (~20% battery)' } },
-            { k: { zh: '隐私边界', en: 'Privacy' }, v: { zh: '仅本机可见，管理员永远不可见', en: 'Local only · Invisible to team & Admins' } }
-          ]
-        }
-      },
-      {
-        id: 'pb-dev-mcp',
-        scope: 'team',
-        enabled: true,
-        apps: ['cursor', 'linear', 'notion'],
-        title: { zh: '工位口述评审 → Coding Agent 直接接手', en: 'Desk Tech Review → Cursor / Claude Code MCP' },
-        trigger: { zh: '研发在工位旁讨论 Bug 根因、声学阈值或接口微调', en: 'Engineering desk talks about bugs, thresholds or API tweaks' },
-        action: { zh: '通过本地 MCP 同步最新上下文给 Cursor / Claude Code，并回写 Linear / Notion', en: 'Streams fresh context via MCP to Cursor / Claude Code & syncs Linear / Notion' },
-        safety: { zh: '仅同步研发确认的工程切片，绝不上传源代码或个人对话', en: 'Engineering context only — never uploads source code or personal talks' },
-        deliveriesToday: 2,
-        lastTriggered: { zh: '周一 16:20 · Linear R1-108 已自动结单', en: 'Mon 16:20 · Linear R1-108 auto-closed' },
-        demo: {
-          when: { zh: '周一 16:20 研发在工位旁讨论键盘声抑噪验证结果', en: 'Mon 16:20 · Engineering acoustics desk review' },
-          spoken: { zh: '“15.7mm 双孔基线的键盘声门禁阈值调到 0.86 后误触发归零了，R1-108 这张单子可以直接关掉，参数同步给 Cursor 方便写下一版固件。”', en: '“At 0.86 gate on the 15.7mm dual-mic baseline, false wakes dropped to zero. Close R1-108 and sync the params to Cursor.”' },
-          destAppId: 'cursor',
-          destHeader: { zh: 'Cursor 本机上下文已更新 + Linear R1-108 自动结单', en: 'Cursor Local Context Updated + Linear R1-108 Closed' },
-          resultTitle: { zh: '工程决策自动接力：Cursor 立即可读 + Linear 自动改状态', en: 'Eng Decision Handoff: Cursor Ready + Linear Done' },
-          resultProps: [
-            { k: { zh: 'Linear 同步', en: 'Linear Sync' }, v: { zh: 'R1-108 状态 In Progress ➔ Done', en: 'R1-108: In Progress ➔ Done' } },
-            { k: { zh: 'Cursor 可直接引用', en: 'Cursor Context' }, v: { zh: '声学阈值 0.86 实测零误触发参数', en: 'Acoustic gate 0.86 verified zero false wake' } }
-          ]
+      chat: {
+        protocol: 'Open API / Local',
+        teamChat: {
+          id: 'slack',
+          name: 'Slack / WhatsApp',
+          connected: true,
+          channel: '#product · #deals-war-room',
+          whatsappConnected: false,
+          guardrail: { zh: '确认后发 3 行结论 · 精准提醒缺席同事 · 绝不 @channel', en: '3-line summary after confirm · Pings absent teammate only · No @channel' },
+          previewRoute: 'rt-slack-product'
+        },
+        localVault: {
+          id: 'apple',
+          name: 'Apple Notes & Reminders',
+          connected: true,
+          guardrail: { zh: '0 ms 纯本机直写 · 零云端 · 团队与管理员不可见', en: '0 ms local Mac write · Zero cloud · Invisible to team & admins' },
+          previewRoute: 'rt-apple-rem'
         }
       }
-    ],
-
-    // Mainstream Overseas Apps & Agent Connectors (with concise trust guardrails & authentic schemas)
-    connectors: [
-      {
-        id: 'claude', name: 'Claude', mark: 'C', cls: 'tm-claude', kind: 'AI Agent · MCP & Projects',
-        connected: true, authChannel: 'local-mcp', target: 'Project · R1 Product Core', mode: 'MCP + Projects', scope: 'personal',
-        trustBrief: { zh: '仅同步授权 Project · 不读取其他聊天', en: 'Authorized Projects only · Never reads other chats' },
-        allowedScopes: { zh: ['同步授权项目的讨论摘要至 Project Knowledge', '通过本机 MCP 提供低延迟上下文召回'], en: ['Sync authorized discussion summaries to Project Knowledge', 'Local low-latency context recall via MCP'] },
-        deniedScopes: { zh: ['绝不读取其他项目或私密聊天记录', '绝不上传原始录音用于模型训练'], en: ['Never reads unrelated or private chats', 'Never uploads raw audio to train models'] },
-        discoveredTargets: ['Project · R1 Product Core', 'Project · Q4 Growth', 'Personal Memory']
-      },
-      {
-        id: 'chatgpt', name: 'ChatGPT', mark: 'G', cls: 'tm-chatgpt', kind: 'AI Agent · Memory & Projects',
-        connected: true, authChannel: 'oauth', target: 'Personal & Team Projects', mode: 'Connector Sync', scope: 'personal',
-        trustBrief: { zh: '仅同步指定项目 · 不读临时对话', en: 'Selected projects only · Ignores temporary chats' },
-        allowedScopes: { zh: ['仅同步你指定的项目上下文摘要', '自动识别可用的 ChatGPT 项目空间'], en: ['Sync selected project summaries only', 'Detect available ChatGPT workspaces'] },
-        deniedScopes: { zh: ['绝不读取你的临时私密对话', '绝不用于模型训练'], en: ['Never reads temporary private chats', 'Never used for model training'] },
-        discoveredTargets: ['Personal Projects', 'Northstar Team Space']
-      },
-      {
-        id: 'gmail', name: 'Gmail', mark: 'M', cls: 'tm-gmail', kind: 'Google Workspace',
-        connected: false, authChannel: 'oauth', target: 'Drafts Only · Calendar Hold', mode: 'OAuth Drafts', scope: 'personal',
-        trustBrief: { zh: '仅写草稿与日程预占 · 绝不代发邮件', en: 'Drafts & tentative holds only · Never auto-sends' },
-        allowedScopes: { zh: ['仅在 Gmail Drafts 生成草稿并匹配通讯录收件人', '查看 Google Calendar Free/Busy 空档创建待确认日程'], en: ['Create Gmail Drafts with matched contacts', 'Check Google Calendar availability & hold tentative slots'] },
-        deniedScopes: { zh: ['绝不自动发送邮件（无发信权限）', '绝不改动或取消已有会议'], en: ['Never sends emails automatically', 'Never edits or cancels existing meetings'] },
-        discoveredTargets: ['Drafts', 'Label: R1 Follow-ups']
-      },
-      {
-        id: 'gcal', name: 'Google Calendar', mark: '31', cls: 'tm-gcal', kind: 'Google Workspace',
-        connected: false, authChannel: 'oauth', target: 'Primary Calendar Holds', mode: 'OAuth Events', scope: 'personal',
-        trustBrief: { zh: '仅查空档与预占 · 不改已有日程', en: 'Availability & holds only · Never edits meetings' },
-        allowedScopes: { zh: ['仅查看空闲时间并创建待确认日程', '自动填入对话中提到的参会同事'], en: ['Check open slots & insert tentative holds', 'Add mentioned teammates as guests'] },
-        deniedScopes: { zh: ['绝不改动或取消你已确认的会议', '绝不未经确认向外发日程邀请'], en: ['Never modifies confirmed events', 'Never sends external invites unconfirmed'] },
-        discoveredTargets: ['Primary Calendar', 'Northstar Team Sync']
-      },
-      {
-        id: 'notion', name: 'Notion', mark: 'N', cls: 'tm-notion', kind: 'Team Databases & Wiki',
-        connected: true, authChannel: 'oauth', target: 'Northstar Workspace', mode: 'Schema CRUD', scope: 'team',
-        trustBrief: { zh: '仅读写勾选库与页面 · 绝不删页', en: 'Selected DBs & pages only · Never deletes pages' },
-        allowedScopes: { zh: ['按真实表头向勾选的 Database 写入或更新属性', '向指定 Wiki Page 追加决策 Callout'], en: ['Write/update matching properties in selected Databases', 'Append decision callouts to chosen Wiki pages'] },
-        deniedScopes: { zh: ['绝不触碰未勾选的个人私密页面', '绝不执行删除页面操作'], en: ['Never touches unselected private pages', 'Never deletes any page'] },
-        discoveredTargets: ['Tasks (DB)', 'Q4 Roadmap (DB)', 'Wiki · Product Decisions (Page)', 'Customer VoC (DB)']
-      },
-      {
-        id: 'slack', name: 'Slack', mark: '#', cls: 'tm-slack', kind: 'Team Channels',
-        connected: true, authChannel: 'oauth', target: '#product, #deals-war-room', mode: 'Block Kit Cards', scope: 'team',
-        trustBrief: { zh: '仅推指定公开频道 · 不读私聊', en: 'Selected channels only · Never reads DMs' },
-        allowedScopes: { zh: ['仅向你指定的公开频道发送精简 Block Kit 卡片', '读取可选的公开频道列表'], en: ['Post concise Block Kit cards to chosen channels', 'List selectable public channels'] },
-        deniedScopes: { zh: ['绝不监听或读取你的私聊 DM 消息', '绝不 @channel 全员打扰'], en: ['Never monitors or reads direct messages', 'Never pings @channel'] },
-        discoveredTargets: ['#product', '#deals-war-room', '#engineering-r1', '#customer-feedback']
-      },
-      {
-        id: 'hubspot', name: 'HubSpot', mark: 'H', cls: 'tm-hubspot', kind: 'CRM · Deals',
-        connected: true, authChannel: 'oauth', target: 'Deals · Timeline & Fields', mode: 'CRM Upsert', scope: 'team',
-        trustBrief: { zh: '仅写商机备注与 Next Step · 不改金额', en: 'Deal notes & Next Step only · Amount stays locked' },
-        allowedScopes: { zh: ['按客户名匹配 Deals，写入 Timeline Notes 与 Next Step', '同步会后真实卡点与推进动作'], en: ['Match Deals by account & log Timeline Notes', 'Refresh Next Step after debriefs'] },
-        deniedScopes: { zh: ['绝不修改合同金额或删除商机', '私密底价讨论绝不外发至 CRM'], en: ['Never alters deal Amount or deletes records', 'Private floor-pricing talks never reach CRM'] },
-        discoveredTargets: ['Deals · Timeline Notes', 'Deals · Next Step', 'Contacts · Call Log']
-      },
-      {
-        id: 'apple', name: 'Apple Notes & Reminders', mark: 'A', cls: 'tm-apple', kind: 'macOS Native (Local)',
-        connected: true, authChannel: 'local-ipc', target: 'iCloud Local Vault', mode: 'macOS IPC · 0ms', scope: 'personal',
-        trustBrief: { zh: '0ms 本机直写 · 零云端 · 管理员不可见', en: '0ms local write · Zero cloud · Invisible to Admins' },
-        allowedScopes: { zh: ['通过本机 macOS IPC 写入 Reminders 与 Notes', '自动区分定时提醒与零散灵感'], en: ['Write natively to macOS Reminders & Notes', 'Separate timed reminders from solo sparks'] },
-        deniedScopes: { zh: ['全程 100% 不经过云端服务器', '团队空间与管理员永远不可见'], en: ['100% on-device — zero cloud relay', 'Invisible to workspace & Admins'] },
-        discoveredTargets: ['Reminders · Today', 'Notes · 24h Sparks', 'Notes · Product Notes']
-      },
-      {
-        id: 'linear', name: 'Linear', mark: 'L', cls: 'tm-linear', kind: 'Issue Tracking',
-        connected: true, authChannel: 'oauth', target: 'Northstar · Sprint R1', mode: 'Issue Sync', scope: 'team',
-        trustBrief: { zh: '仅更新 Issue 状态与备注 · 绝不删单', en: 'Issue state & notes only · Never deletes issues' },
-        allowedScopes: { zh: ['按口述编号创建或更新 Linear Issue 状态', '同步 Cycle 排期与验证记录'], en: ['Update matched Linear Issue states & comments', 'Sync cycle dates & verification notes'] },
-        deniedScopes: { zh: ['禁止删除历史 Issue 或修改团队权限'], en: ['Never deletes issues or changes team permissions'] },
-        discoveredTargets: ['Northstar · Sprint R1', 'Firmware & Acoustics Backlog']
-      },
-      {
-        id: 'cursor', name: 'Cursor & Linear', mark: '>_', cls: 'tm-cursor', kind: 'Local MCP & Issues',
-        connected: true, authChannel: 'local-mcp', target: 'Local MCP + Sprint R1', mode: 'Local MCP · 12ms', scope: 'personal',
-        trustBrief: { zh: '仅共享工程评审摘要 · 绝不上传源码', en: 'Eng review notes only · Never uploads source code' },
-        allowedScopes: { zh: ['向 ~/.cursor/mcp.json 暴露本机 @rutta-r1 上下文', '同步更新 Linear Issue State 与验证评论'], en: ['Expose local @rutta-r1 context to Cursor MCP', 'Update Linear Issue state & verification notes'] },
-        deniedScopes: { zh: ['绝不读取或上传本地源代码仓库', '仅本机端口通信，零外网中转'], en: ['Never reads or uploads local source code', 'Local loopback only — zero external relay'] },
-        discoveredTargets: ['~/.cursor/mcp.json (Local)', 'Linear · Sprint R1']
-      }
-    ],
-
-    // V24/V39: 100% Bilingual Everyday Workflows
-    appRoutes: {
-      notion: [
-        {
-          id: 'rt-notion-tasks',
-          enabled: true,
-          op: 'CREATE',
-          opCls: 'op-create',
-          feature: { zh: 'Tasks · 团队待办库', en: 'Tasks · Team Backlog' },
-          scopeTag: { zh: 'Notion Database', en: 'Notion Database' },
-          name: { zh: 'Tasks · 团队待办库', en: 'Tasks · Team Backlog' },
-          capability: { zh: '聊完敲定的分工，自动建任务并填好负责人和截止日', en: 'Auto-create tasks with Assignee & Due Date' },
-          trigger: { zh: '多人协作中拍板的待办与分工', en: 'Assigned action items in team talks' },
-          target: { zh: 'Tasks 团队待办库 (DB)', en: 'Team Tasks (DB)' },
-          targetOpts: [{ zh: 'Tasks 团队待办库 (DB)', en: 'Team Tasks (DB)' }, { zh: 'Sprint R1 任务看板 (DB)', en: 'Sprint R1 Board (DB)' }],
-          fields: { zh: ['任务名', '负责人', '截止日期', '状态'], en: ['Task', 'Assignee', 'Due Date', 'Status'] },
-          samplePreview: { zh: '自动建任务并填好负责人和截止日', en: 'Create task with Assignee & Due' }
-        },
-        {
-          id: 'rt-notion-roadmap',
-          enabled: true,
-          op: 'QUERY + UPDATE',
-          opCls: 'op-update',
-          feature: { zh: 'Roadmap · 项目排期表', en: 'Roadmap · Launch Dates' },
-          scopeTag: { zh: 'Notion Database', en: 'Notion Database' },
-          name: { zh: 'Roadmap · 项目排期表', en: 'Roadmap · Launch Dates' },
-          capability: { zh: '口头改期时直接改原排期日期，绝不新建重复任务', en: 'Update existing launch date in place (0 duplicates)' },
-          trigger: { zh: '讨论到上线日期延后、提前或变更里程碑', en: 'Launch date or milestone change' },
-          target: { zh: 'Q4 Roadmap 排期表 (DB)', en: 'Q4 Roadmap (DB)' },
-          targetOpts: [{ zh: 'Q4 Roadmap 排期表 (DB)', en: 'Q4 Roadmap (DB)' }, { zh: '产品发布日历 (DB)', en: 'Launch Calendar (DB)' }],
-          fields: { zh: ['定位原项目', '更新上线日期', '写明改期原因'], en: ['Match Milestone', 'Shift Date', 'Add Context'] },
-          samplePreview: { zh: '直接修改原排期日期，绝不新建重复项', en: 'Update existing Roadmap date in place' }
-        },
-        {
-          id: 'rt-notion-wiki',
-          enabled: true,
-          op: 'APPEND',
-          opCls: 'op-append',
-          feature: { zh: 'Wiki · 团队决策文档', en: 'Wiki · Decision Log' },
-          scopeTag: { zh: 'Notion Page', en: 'Notion Page' },
-          name: { zh: 'Wiki · 团队决策文档', en: 'Wiki · Decision Log' },
-          capability: { zh: '产品定位或方案拍板后，自动追加结论并附时间溯源', en: 'Append decision summary with timestamp anchor' },
-          trigger: { zh: '产品定位、定价或方案拍板结论', en: 'Product thesis or pricing decisions' },
-          target: { zh: 'Wiki · 产品定位与决策 (Page)', en: 'Wiki · Product Decisions (Page)' },
-          targetOpts: [{ zh: 'Wiki · 产品定位与决策 (Page)', en: 'Wiki · Product Decisions (Page)' }, { zh: 'Northstar 团队周报 (Page)', en: 'Northstar Weekly (Page)' }],
-          fields: { zh: ['高亮结论块', '时间轴溯源'], en: ['Decision Callout', 'Time Anchor'] },
-          samplePreview: { zh: '在决策文档追加结构化结论与原声溯源', en: 'Append decision block to Wiki' }
-        }
-      ],
-      claude: [
-        {
-          id: 'rt-claude-memory',
-          enabled: true,
-          op: 'UPSERT',
-          opCls: 'op-update',
-          feature: { zh: 'Projects · 项目知识库', en: 'Projects · Knowledge' },
-          scopeTag: { zh: 'R1 Product Core', en: 'R1 Product Core' },
-          name: { zh: 'Projects · 项目知识库', en: 'Projects · Knowledge' },
-          capability: { zh: '讨论完自动更新项目背景，打开 Claude 直接接着聊', en: 'Auto-update Project context so you resume with zero recap' },
-          trigger: { zh: '同一主题的全天想法与桌边讨论', en: 'Same-topic thoughts & desk alignments' },
-          target: { zh: 'Project · R1 Product Core', en: 'Project · R1 Product Core' },
-          targetOpts: [{ zh: 'Project · R1 Product Core', en: 'Project · R1 Product Core' }, { zh: 'Project · Q4 Growth', en: 'Project · Q4 Growth' }],
-          fields: { zh: ['自动合并上下文', '直接接着聊'], en: ['Merged Context', 'Zero Recap'] },
-          samplePreview: { zh: '自动更新项目背景，打开就能接着聊', en: 'Auto-sync Project Knowledge' }
-        },
-        {
-          id: 'rt-claude-mcp',
-          enabled: true,
-          op: 'SUBSCRIBE',
-          opCls: 'op-stream',
-          feature: { zh: 'Chats · 对话随时查原话', en: 'Chats · Instant Recall' },
-          scopeTag: { zh: '本机扩展工具', en: 'Local MCP' },
-          name: { zh: 'Chats · 对话随时查原话', en: 'Chats · Instant Recall' },
-          capability: { zh: '任意新对话随口问“刚聊了啥”，现场查本机原话', en: 'Ask in any new chat to pull exact local quotes on demand' },
-          trigger: { zh: '在任意 Claude 新对话里回查历史讨论细节', en: 'Asking Claude about any past conversation' },
-          target: { zh: 'mcp://localhost:41730/rutta-r1', en: 'mcp://localhost:41730/rutta-r1' },
-          targetOpts: [{ zh: 'mcp://localhost:41730/rutta-r1', en: 'mcp://localhost:41730/rutta-r1' }],
-          fields: { zh: ['任意新对话可用', '12ms 查本机原话'], en: ['Any New Chat', '12ms Local Recall'] },
-          samplePreview: { zh: '任意新对话随口问，现场查本机原话', en: 'Pull exact local quotes in any new chat' }
-        }
-      ],
-      gmail: [
-        {
-          id: 'rt-gmail-draft',
-          enabled: false,
-          op: 'CREATE DRAFT',
-          opCls: 'op-create',
-          feature: { zh: 'Gmail · Drafts 草稿箱', en: 'Gmail · Drafts' },
-          scopeTag: { zh: '待人工发送', en: 'Manual Send' },
-          name: { zh: 'Gmail · Drafts 草稿箱', en: 'Gmail · Drafts' },
-          capability: { zh: '口头答应发报价或跟进时，按原话提前拟好草稿', en: 'Draft follow-up emails from your exact spoken promises' },
-          trigger: { zh: '说出“今晚发报价给 XX / 晚点回你邮件”', en: 'Saying "I will email you the quote"' },
-          target: { zh: 'Drafts 草稿箱', en: 'Gmail Drafts' },
-          targetOpts: [{ zh: 'Drafts 草稿箱', en: 'Gmail Drafts' }, { zh: 'Label: R1 Follow-ups', en: 'Label: R1 Follow-ups' }],
-          fields: { zh: ['自动填收件人', '保留准确数字', '绝不自动发送'], en: ['Auto Recipient', 'Exact Numbers', 'Never Auto-Sends'] },
-          samplePreview: { zh: '按口头原话提前拟好草稿，等你点发送', en: 'Prepare draft in Gmail Drafts' }
-        },
-        {
-          id: 'rt-gcal-hold',
-          enabled: false,
-          op: 'INSERT HOLD',
-          opCls: 'op-append',
-          feature: { zh: 'Google Calendar · 日程预占', en: 'Google Calendar · Holds' },
-          scopeTag: { zh: '主日历', en: 'Primary Calendar' },
-          name: { zh: 'Google Calendar · 日程预占', en: 'Google Calendar · Holds' },
-          capability: { zh: '聊到下周约时间时，避开已有会议自动预占空档', en: 'Check availability & hold tentative slot with guests' },
-          trigger: { zh: '提到“下周二拉上 Alex 对齐一下”', en: 'Mentioning a meeting slot & guests' },
-          target: { zh: 'Primary Calendar', en: 'Primary Calendar' },
-          targetOpts: [{ zh: 'Primary Calendar', en: 'Primary Calendar' }, { zh: 'Northstar Team Sync', en: 'Northstar Team Sync' }],
-          fields: { zh: ['避开冲突会议', '自动填参会人', '待确认邀请'], en: ['Conflict-Free', 'Auto Guests', 'Tentative Hold'] },
-          samplePreview: { zh: '避开冲突会议自动预占下周二空档', en: 'Hold tentative slot on Calendar' }
-        }
-      ],
-      hubspot: [
-        {
-          id: 'rt-hs-note',
-          enabled: true,
-          op: 'SEARCH + CREATE',
-          opCls: 'op-create',
-          feature: { zh: 'Deals · 商机复盘备注', en: 'Deals · Debrief Notes' },
-          scopeTag: { zh: 'Notes', en: 'Notes' },
-          name: { zh: 'Deals · 商机复盘备注', en: 'Deals · Debrief Notes' },
-          capability: { zh: '挂断客户电话后的桌边复盘，自动关联商机写进备注', en: 'Log post-call debrief notes onto the matched Deal' },
-          trigger: { zh: '挂断客户通话后工位旁 2–5 分钟真实复盘', en: '2-5m desk debrief after client call' },
-          target: { zh: 'Deals · Timeline Notes', en: 'Deals · Timeline Notes' },
-          targetOpts: [{ zh: 'Deals · Timeline Notes', en: 'Deals · Timeline Notes' }, { zh: 'Contacts · Call Log', en: 'Contacts · Call Log' }],
-          fields: { zh: ['自动匹配客户商机', '提炼真实卡点'], en: ['Match Deal', 'Extract Blockers'] },
-          samplePreview: { zh: '自动匹配对应商机，写入会后复盘备注', en: 'Log Note on matched Deal' }
-        },
-        {
-          id: 'rt-hs-nextstep',
-          enabled: true,
-          op: 'UPDATE',
-          opCls: 'op-update',
-          feature: { zh: 'Deals · 下一步推进', en: 'Deals · Next Step' },
-          scopeTag: { zh: 'Next Step 属性', en: 'Next Step' },
-          name: { zh: 'Deals · 下一步推进', en: 'Deals · Next Step' },
-          capability: { zh: '同步刷新商机的 Next Step 字段，锁定合同金额不改动', en: 'Refresh Next Step property while keeping Amount locked' },
-          trigger: { zh: '明确提到发安全白皮书 / 安排技术演示', en: 'Clear next step stated in debrief' },
-          target: { zh: 'Deals · Next Step', en: 'Deals · Next Step' },
-          targetOpts: [{ zh: 'Deals · Next Step', en: 'Deals · Next Step' }, { zh: 'Deals · Stage Note', en: 'Deals · Stage Note' }],
-          fields: { zh: ['更新推进动作', '金额只读保护'], en: ['Update Next Step', 'Amount Protected'] },
-          samplePreview: { zh: '同步更新 Next Step，锁定合同金额不改', en: 'Update Next Step property' }
-        }
-      ],
-      slack: [
-        {
-          id: 'rt-slack-prod',
-          enabled: true,
-          op: 'POST CARD',
-          opCls: 'op-append',
-          feature: { zh: '#product · 排期与拍板同步', en: '#product · Decisions' },
-          scopeTag: { zh: '公开频道', en: 'Public Channel' },
-          name: { zh: '#product · 排期与拍板同步', en: '#product · Decisions' },
-          capability: { zh: '办公室口头改期或拍板后，发精简摘要通知远程同事', en: 'Notify remote teammates after in-office pivots without @channel' },
-          trigger: { zh: '办公室多台 R1 达成排期/需求调整', en: 'In-person schedule or scope pivot' },
-          target: { zh: '#product', en: '#product' },
-          targetOpts: [{ zh: '#product', en: '#product' }, { zh: '#engineering-r1', en: '#engineering-r1' }],
-          fields: { zh: ['3 行精简变更卡', '附 Notion 链接', '绝不 @channel'], en: ['3-Line Digest', 'Notion Link', 'No @channel'] },
-          samplePreview: { zh: '向 #product 发送精简改期摘要通知远程同事', en: 'Post concise update to #product' }
-        },
-        {
-          id: 'rt-slack-deals',
-          enabled: true,
-          op: 'POST CARD',
-          opCls: 'op-append',
-          feature: { zh: '#deals-war-room · 客户卡点同步', en: '#deals-war-room · Alerts' },
-          scopeTag: { zh: '商机频道', en: 'Deal Channel' },
-          name: { zh: '#deals-war-room · 客户卡点同步', en: '#deals-war-room · Alerts' },
-          capability: { zh: '会后复盘聊出客户真实顾虑时，即时同步销售与技术支援', en: 'Alert deal team when real customer blockers surface' },
-          trigger: { zh: '客户复盘命中高意向商机卡点', en: 'High-intent deal blocker detected' },
-          target: { zh: '#deals-war-room', en: '#deals-war-room' },
-          targetOpts: [{ zh: '#deals-war-room', en: '#deals-war-room' }, { zh: '#product', en: '#product' }],
-          fields: { zh: ['客户名与卡点', '附 HubSpot 链接'], en: ['Account & Blocker', 'HubSpot Link'] },
-          samplePreview: { zh: '向 #deals-war-room 同步客户卡点与需支援动作', en: 'Post blocker alert to #deals-war-room' }
-        }
-      ],
-      apple: [
-        {
-          id: 'rt-apple-rem',
-          enabled: true,
-          op: 'CREATE (LOCAL)',
-          opCls: 'op-create',
-          feature: { zh: 'Reminders · 提醒事项', en: 'Reminders · Timed Alerts' },
-          scopeTag: { zh: '今日行动', en: 'Today' },
-          name: { zh: 'Reminders · 提醒事项', en: 'Reminders · Timed Alerts' },
-          capability: { zh: '随口提到“下午五点前记得…”，本机直接设好定时提醒', en: 'Create timed local macOS Reminder in 0 ms' },
-          trigger: { zh: '独处提到“下午五点前 / 明天记得…”', en: 'Solo reminders with time cues' },
-          target: { zh: 'Reminders · 今日行动', en: 'Reminders · Today' },
-          targetOpts: [{ zh: 'Reminders · 今日行动', en: 'Reminders · Today' }, { zh: 'Reminders · 个人清单', en: 'Reminders · Personal' }],
-          fields: { zh: ['自动识别时间', '0 ms 本机写入'], en: ['Time Detection', '0 ms Local Write'] },
-          samplePreview: { zh: '本机直接设好定时提醒事项', en: 'Create local macOS Reminder' }
-        },
-        {
-          id: 'rt-apple-note',
-          enabled: true,
-          op: 'APPEND (LOCAL)',
-          opCls: 'op-append',
-          feature: { zh: 'Notes · 备忘录', en: 'Notes · Private Sparks' },
-          scopeTag: { zh: '24h 灵感箱', en: '24h Inbox' },
-          name: { zh: 'Notes · 备忘录', en: 'Notes · Private Sparks' },
-          capability: { zh: '独处自言自语的想法自动归档，100% 留在本机私密隔离', en: 'Archive solo sparks privately in local Apple Notes' },
-          trigger: { zh: '自言自语的产品/工程优化点子', en: 'Spoken product or technical sparks' },
-          target: { zh: 'Notes · 24h 灵感箱', en: 'Notes · 24h Inbox' },
-          targetOpts: [{ zh: 'Notes · 24h 灵感箱', en: 'Notes · 24h Inbox' }, { zh: 'Notes · 产品随记', en: 'Notes · Product Notes' }],
-          fields: { zh: ['按时间分段记录', '仅本机可见'], en: ['Timestamped', 'Mac Local Only'] },
-          samplePreview: { zh: '静默归档独白灵感至本机备忘录', en: 'Append private note locally' }
-        }
-      ],
-      cursor: [
-        {
-          id: 'rt-cursor-mcp',
-          enabled: true,
-          op: 'MCP CONTEXT',
-          opCls: 'op-stream',
-          feature: { zh: 'Cursor · 编程上下文同步', en: 'Cursor · Dev Context' },
-          scopeTag: { zh: '@rutta-r1', en: '@rutta-r1' },
-          name: { zh: 'Cursor · 编程上下文同步', en: 'Cursor · Dev Context' },
-          capability: { zh: '工位讨论完接口或 Bug 根因，写代码时直接引用结论', en: 'Reference desk tech decisions directly inside Cursor Composer' },
-          trigger: { zh: '研发讨论声学参数、Bug 根因或接口改动', en: 'Engineering desk discussions' },
-          target: { zh: '~/.cursor/mcp.json (Local)', en: '~/.cursor/mcp.json (Local)' },
-          targetOpts: [{ zh: '~/.cursor/mcp.json (Local)', en: '~/.cursor/mcp.json (Local)' }, { zh: 'Claude Code CLI MCP', en: 'Claude Code CLI MCP' }],
-          fields: { zh: ['仅同步工程结论', '不上传源代码'], en: ['Eng Decisions Only', 'No Source Upload'] },
-          samplePreview: { zh: '写代码时直接引用工位评审参数结论', en: 'Reference tech review context in Cursor' }
-        },
-        {
-          id: 'rt-linear-sync',
-          enabled: true,
-          op: 'UPDATE',
-          opCls: 'op-update',
-          feature: { zh: 'Linear · 任务单状态同步', en: 'Linear · Issue Sync' },
-          scopeTag: { zh: 'Sprint R1', en: 'Sprint R1' },
-          name: { zh: 'Linear · 任务单状态同步', en: 'Linear · Issue Sync' },
-          capability: { zh: '口头确认验证通过后，自动把对应任务单标记为已完成', en: 'Transition Linear Issue state & attach test notes' },
-          trigger: { zh: '提到某个任务编号或验证已通过', en: 'Mentioning Linear issue status' },
-          target: { zh: 'Northstar · Sprint R1', en: 'Northstar · Sprint R1' },
-          targetOpts: [{ zh: 'Northstar · Sprint R1', en: 'Northstar · Sprint R1' }, { zh: 'Firmware & Acoustics Backlog', en: 'Firmware & Acoustics Backlog' }],
-          fields: { zh: ['自动匹配编号', '更新状态并写备注'], en: ['Match Issue ID', 'Update State & Note'] },
-          samplePreview: { zh: '验证通过后自动把任务单标记为已完成', en: 'Auto-close Linear Issue' }
-        }
-      ]
     },
 
-    // 24h Continuous Voice Assets (Authentic Data Source Ledger + Real Embedded Destination Cards!)
-    assets: [
+    // Live Mounted Context Items (Shown in Agent Hub & synced with Today!)
+    agentContextItems: [
       {
-        id: 'asset-claude-pos',
-        timelineDay: 'today',
-        hourPos: 14.33,
-        stitchFromHour: 10.25,
-        dayGroup: { zh: '今天 · 讨论回顾', en: 'Today · Discussions' },
-        visibility: 'team', // 'team' | 'private'
-        playbookId: 'pb-claude',
-        stitchedSpan: { zh: '自动合并了 10:15 与 14:20 两段相关讨论', en: 'Combined 10:15 & 14:20 discussions' },
-        capturedBars: ['bar-silver', 'bar-midnight'],
-        when: { zh: '14:20', en: '14:20' },
-        dateFull: { zh: '今天 14:20 · 工位桌边', en: 'Today 14:20 · Desk side' },
-        duration: '11:42',
-        durationSec: 702,
-        pinPct: 52,
-        pinLabel: { zh: '06:04 确定后台轻量化方向', en: '06:04 Confirm lightweight direction' },
-        shortTitle: { zh: '与 Maya 对齐：R1 后台保持轻量同步', en: 'Sync w/ Maya: Keep R1 Console Lightweight' },
-        title: { zh: 'R1 后台定调：平时不用打开，聊完自动同步到常用 App', en: 'Keep R1 lightweight: quietly sync talks into daily apps' },
-        keyFact: {
-          kicker: { zh: '讨论结论 · 已自动同步到常用 App', en: 'KEY TAKEAWAY · SYNCED TO DAILY APPS' },
-          before: { zh: '重型会议协作软件', en: 'Heavy meeting software' },
-          after: { zh: '自动整理重点 + 同步到常用 App', en: 'Silent context sync into everyday apps' },
-          note: { zh: '合并了上午 10:15 的想法和下午 14:20 的讨论结论，打开 Claude 就能直接接着聊', en: 'Morning thought + afternoon alignment merged automatically into Claude' }
-        },
-        participants: [
-          { memberId: 'maya', sharePct: 54 },
-          { memberId: 'leo', sharePct: 46 }
-        ],
-        // Real Embedded Destination Results ("Where It Landed ✓")
-        deliveries: [
-          {
-            appId: 'claude',
-            appName: 'Claude',
-            badge: { zh: '已同步 · 14:32', en: 'Synced · 14:32' },
-            destTitle: 'Project · R1 Product Core',
-            bodyLines: [
-              { zh: '产品方向：R1 后台保持轻量，平时不打扰，聊完自动整理进大家本来就在用的 App', en: 'Direction: keep R1 lightweight and sync straight into daily tools' },
-              { zh: '首批重点工具：Claude、Gmail & 日历、Notion、Slack、HubSpot、Apple Notes、Cursor', en: 'Mainstream tools: Claude, Gmail/Cal, Notion, Slack, HubSpot, Apple Notes, Cursor' },
-              { zh: '新手体验：用简单清晰的 3 步引导，让新用户看完真实效果后再按需连接 App', en: 'Onboarding: 3-step walkthrough showing real output before connecting apps' }
-            ],
-            promptHint: { zh: '回 Claude 可直接接着问：“按刚才我和 Maya 聊的方向，梳理一份极简首页结构”', en: 'Continue in Claude: "Draft the simple homepage layout based on our talk"' },
-            ctaLabel: { zh: '打开 Claude ↗', en: 'Open Claude ↗' }
-          },
-          {
-            appId: 'notion',
-            appName: 'Notion',
-            badge: { zh: '已添加团队待办 · 14:32', en: 'Added Team To-Dos · 14:32' },
-            destTitle: { zh: 'Northstar Wiki · 产品定位与待办', en: 'Northstar Wiki · Product Direction & Tasks' },
-            bodyLines: [
-              { zh: '☐ 精简控制台页面信息，保留「同步中心、App 与同步、讨论回顾、我的 R1 与隐私」', en: '☐ Keep console calm: Sync Hub, Apps, Recap & My R1' },
-              { zh: '☐ 补齐 4 色 R1 机身图与顶部菜单栏「近 5 分钟转私密」快捷撤回入口', en: '☐ Add 4-finish R1 photos & menu bar 5m private pullback' }
-            ],
-            ctaLabel: { zh: '打开 Notion ↗', en: 'Open Notion ↗' }
-          }
-        ],
-        nudge: null,
-        auditLogs: [
-          { time: '10:15', actorId: null, zh: 'Leo 本机 R1 记录下 35 秒个人想法（仅存本机）', en: 'Local R1 captured 35s solo thought locally' },
-          { time: '14:20', actorId: null, zh: 'Maya 与 Leo 的 2 台 R1 自动合并，并与上午 10:15 同一话题合并整理', en: '2 R1 units merged and combined with 10:15 clip on same topic' },
-          { time: '14:32', actorId: null, zh: '已自动同步至 Claude 项目背景与 Notion 团队待办', en: 'Auto-synced to Claude Project & Notion To-Dos' }
-        ],
-        transcript: [
-          { sec: 12, ts: { zh: '10:15 · 第 1 段', en: '10:15 · Part 1' }, speakerId: 'leo', zh: '刚想明白一件事，我们之前把 R1 后台做得太重了，没人想每天再多开一个软件勾待办。', en: 'Just realized our console is way too heavy—nobody wants another task app.' },
-          { sec: 185, ts: { zh: '14:23 · 第 2 段', en: '14:23 · Part 2' }, speakerId: 'maya', zh: '对，R1 后台就该安安静静留在后台，把讨论真实存下来，然后自动整理进大家本来就在用的软件里。', en: 'Exactly. R1 should stay quiet in the background and organize talks into tools people already use.' },
-          { sec: 364, ts: { zh: '14:26 · 第 2 段', en: '14:26 · Part 2' }, speakerId: 'leo', zh: '比如今天咱俩聊完，结论直接进我的 Claude 项目背景，我回工位打开 Claude 就能直接接着聊，待办直接进 Notion。', en: 'Right—after we talk, it lands straight in my Claude Project so I can continue there, and to-dos land in Notion.' },
-          { sec: 540, ts: { zh: '14:29 · 第 2 段', en: '14:29 · Part 2' }, speakerId: 'maya', zh: '而且用大白话写清楚每个功能，让新用户插上 R1 不用折腾配置就能自然用起来。', en: 'And use plain, clear wording so new users start effortlessly.' }
-        ]
+        id: 'ctx-acme',
+        momentId: 'mom-acme-debrief',
+        mounted: true,
+        scope: 'team',
+        time: '15:04',
+        title: { zh: 'Acme 试点方案定调：放弃年度锁单，先打本机安全白皮书', en: 'Acme Pilot Strategy: Drop annual lock-in, lead with local-Mac security' },
+        decision: { zh: '今晚发本地音频安全白皮书，周四 15 分钟演示物理断电开关，主推 3 个月早鸟试点。', en: 'Send local-audio security whitepaper tonight, demo physical switch Thursday (15m), pitch 3-month pilot.' },
+        rejected: { zh: '否决「降价推年度合同」——客户真卡点是 IT 怕录音上云，不是 $79 单价。', en: 'Rejected discounting annual contract — CTO’s real blocker is InfoSec cloud ban, not $79 pricing.' },
+        tokens: 460
       },
       {
-        id: 'asset-gmail-nudge',
-        timelineDay: 'today',
-        hourPos: 11.25,
-        dayGroup: { zh: '今天 · 24h 连续拾音流', en: 'Today · 24h Ambient Stream' },
-        visibility: 'team',
-        playbookId: 'pb-gmail',
-        stitchedSpan: { zh: '工位旁 45 秒站立对话 · 2 台 R1 自动合并（Leo · Sam）', en: '45s desk chat · 2 R1s merged (Leo & Sam)' },
-        capturedBars: ['bar-midnight', 'bar-sky'],
-        when: { zh: '11:15', en: '11:15' },
-        dateFull: { zh: '今天 11:15 · 工程工位旁', en: 'Today 11:15 · Eng desk' },
-        duration: '00:45',
-        durationSec: 45,
-        pinPct: 48,
-        pinLabel: { zh: '00:22 口头答应发邮件', en: '00:22 Promised email' },
-        shortTitle: { zh: '口头答应今晚发报价邮件并约下周二对齐', en: 'Promised Quote Email + Tuesday Hold' },
-        title: { zh: '今晚发新版早鸟报价邮件给 Acme，并约下周二 15:00 拉 Alex 复盘', en: 'Send updated quote email to Acme tonight & book Tuesday 3 PM w/ Alex' },
-        keyFact: {
-          kicker: { zh: '捕捉到口头对外承诺 · 原声已留存本机', en: 'SPOKEN FOLLOW-UP DETECTED · STORED LOCALLY' },
-          before: { zh: '口头随口答应（易漏诺）', en: 'Verbal promise' },
-          after: { zh: '可自动生成 Gmail 草稿 + 日历', en: 'Ready for Gmail Draft + Calendar' },
-          note: { zh: '你在工位旁只聊了 45 秒，未开任何软件；R1 识别出具体收件人、报价口径与下周二时间', en: 'Captured during a 45s desk chat with zero buttons pressed' }
-        },
-        participants: [
-          { memberId: 'leo', sharePct: 58 },
-          { memberId: 'sam', sharePct: 42 }
-        ],
-        deliveries: [], // Populated live the instant user clicks the Contextual Nudge CTA!
-        nudge: {
-          playbookId: 'pb-gmail',
-          kicker: { zh: '口头承诺提醒', en: 'FOLLOW-UP SUGGESTION' },
-          title: { zh: '检测到你刚才答应「今晚发报价邮件并约下周二」', en: 'Caught your verbal promise to email Sarah & book Tuesday' },
-          desc: { zh: '连上 Gmail & 日历后，R1 会按你原话提前写好草稿并预占下周二空档（只存草稿箱，绝不代发邮件）。', en: 'Connect Gmail & Calendar and R1 will prepare the draft & hold Tuesday (never auto-sends).' },
-          cta: { zh: '连接 Gmail 并生成草稿', en: 'Connect Gmail & Draft Now' }
-        },
-        auditLogs: [
-          { time: '11:15', actorId: null, zh: 'Leo 与 Sam 的 R1 记录下 45 秒桌边对话，原声保存于本机 Mac', en: '2 R1 units captured 45s desk conversation locally' },
-          { time: '11:16', actorId: null, zh: '识别出 1 项发邮件承诺与 1 项约会时间（因尚未连接 Gmail，仅保留记录并提示）', en: 'Detected email & calendar commitment (Gmail not connected yet)' }
-        ],
-        transcript: [
-          { sec: 5, ts: '00:05', speakerId: 'sam', zh: '对了，Acme 的 Sarah 刚问咱们 10 台 R1 早鸟价能不能今晚给她一版正式口径？', en: 'By the way, Sarah at Acme asked if we can email the 10-unit early-access quote tonight?' },
-          { sec: 22, ts: '00:22', speakerId: 'leo', zh: '行，我今晚发封邮件把 79 美元一台加前三个月 7.2 美元的方案发给 Sarah，顺便约下周二下午三点拉上 Alex 过一遍本机部署。', en: 'Sure, I’ll email Sarah the $79/unit + $7.20/mo early-access quote tonight and set up Tuesday 3 PM with Alex.' }
-        ]
+        id: 'ctx-roadmap',
+        momentId: 'mom-roadmap-pivot',
+        mounted: true,
+        scope: 'team',
+        time: '14:20',
+        title: { zh: '独立 Mac 软件 1 月先跑 + Q4 固件上线顺延至 12 月 10 日', en: 'Standalone Mac App Jan Trial + Firmware Launch Shifted to Dec 10' },
+        decision: { zh: '1 月先放免费独立 Mac 软件试用（本机麦可用），R1 硬件继续打磨 32mm 物理开关；固件压测顺延一周到 Dec 10。', en: 'Open free standalone Mac app trial in Jan (works with built-in mic) while R1 32mm hardware finishes tooling; move firmware to Dec 10.' },
+        rejected: { zh: '否决「等硬件量产再让用户试软件」以及「做成重型会议纪要后台」。', en: 'Rejected waiting for hardware mass-production and rejected building another heavy meeting-notes dashboard.' },
+        tokens: 520
       },
       {
-        id: 'asset-hubspot-debrief',
-        timelineDay: 'today',
-        hourPos: 15.06,
-        dayGroup: { zh: '今天 · 24h 连续拾音流', en: 'Today · 24h Ambient Stream' },
-        visibility: 'team',
-        playbookId: 'pb-hubspot',
-        stitchedSpan: { zh: '挂断 Zoom 后 40 秒自动接续 · 桌边 3 分钟复盘 · 2 台 R1', en: '40s after Zoom hangup · 3m desk debrief · 2 R1s' },
-        capturedBars: ['bar-silver', 'bar-sky'],
-        when: { zh: '15:04', en: '15:04' },
-        dateFull: { zh: '今天 15:04 · Zoom 挂断后桌边', en: 'Today 15:04 · Post-Zoom desk' },
-        duration: '03:12',
-        durationSec: 192,
-        pinPct: 58,
-        pinLabel: { zh: '01:52 真实卡点判断', en: '01:52 Real deal blocker' },
-        shortTitle: { zh: 'Zoom 挂断后 3m 复盘：Acme 真正卡点是本地录音', en: 'Post-Zoom 3m Truth: Acme Local-Audio Gate' },
-        title: { zh: 'Acme Corp 真实卡点是 CTO 要求原声 100% 不出 Mac 本机', en: 'Acme Corp true blocker: CTO mandates 100% local Mac audio processing' },
-        keyFact: {
-          kicker: { zh: '线上会软件已下线 · 24h R1 顺手接住桌边实话', en: 'ZOOM BOT LEFT · 24H R1 CAUGHT THE REAL DEBRIEF' },
-          before: { zh: '表面反馈：排期再看看', en: 'Zoom surface: Need time' },
-          after: { zh: '真实卡点：安全合规 + Q1 预算', en: 'True blocker: Local audio + Q1' },
-          note: { zh: '挂断客户 Zoom 后 40 秒在桌边聊出的关键判断，已自动回写 HubSpot Deal 并通知 Slack 团队', en: 'Spoken 40 seconds after hanging up Zoom — synced directly to HubSpot & Slack' }
+        id: 'ctx-acoustics',
+        momentId: 'mom-acoustics',
+        mounted: true,
+        scope: 'team',
+        time: '11:15',
+        title: { zh: '双孔键盘声抑噪门禁锁定 0.86（零误触发）', en: 'Dual-Mic Keyboard Gate Locked at 0.86 (0% False Triggers)' },
+        decision: { zh: 'v1.4.2 声学门禁固定 0.86，未加入访客声音在 Mac 内存毫秒级丢弃不离本机。', en: 'Lock acoustic gate at 0.86 in v1.4.2; unregistered visitor speech stays in Mac RAM and never leaves device.' },
+        rejected: { zh: '否决 0.78 灵敏度档——两位访客路过工位时会导致误亮灯。', en: 'Rejected 0.78 sensitivity — passing visitors triggered false LED flickers.' },
+        tokens: 390
+      }
+    ],
+
+    // Today's Chronological Desk Moments (Daily Log First -> Tailored Confirmable Drafts!)
+    moments: [
+      {
+        id: 'mom-acme-debrief',
+        time: '15:04',
+        duration: '0:42',
+        durationSec: 42,
+        visibility: 'draft', // 'draft' | 'private'
+        sceneTag: { zh: '挂断 Zoom 后 40s 桌边复盘 · 绝不录电话客户', en: '40s Post-Zoom Desk Debrief · Never recorded remote caller' },
+        title: { zh: 'Acme 试点真正卡点：InfoSec 禁止云端录音', en: 'Acme Real Blocker: InfoSec Bans Cloud Audio' },
+        participants: ['sam', 'maya', 'leo'],
+        decision: {
+          zh: '不推年度合同，改为今晚发「原声留本机 Mac + 物理开关」安全白皮书，主推 10 台 3 个月早鸟试点，并约下周二 15:00 技术演示。',
+          en: 'Drop the annual pitch. Send the local-Mac security whitepaper tonight, quote 10 units for a 3-month early-access pilot, and hold Tuesday 15:00 for a 15m tech walkthrough.'
         },
-        participants: [
-          { memberId: 'maya', sharePct: 48 },
-          { memberId: 'sam', sharePct: 52 }
+        rejectedReason: {
+          zh: '否决直接给年度折扣——Sam 发现电话里 CTO 没直说，真正顾虑不是 $79 单价，而是 IT 安全部严禁会议录音上传第三方云端。',
+          en: 'Ruled out offering an annual discount — Sam spotted on the call that price isn’t the blocker; InfoSec prohibits uploading raw office audio to third-party clouds.'
+        },
+        visitorNote: {
+          zh: '检测到未注册访客插话（18 秒）· 已严格留在你本机 Mac，未上传整理、不进入任何团队草稿',
+          en: 'Unenrolled visitor speech detected (18s) · Kept strictly on your Mac — never uploaded or included in team drafts'
+        },
+        transcript: [
+          { ts: '00:06', speakerId: 'sam', zh: '刚才 Zoom 挂了，他们嘴上说再内部评估，但你看 CTO 表情了吗？他根本不是嫌 $79 贵，是 IT 怕录音全传云端。', en: 'Zoom just ended — they said “internal review”, but did you see the CTO’s face? It’s not $79/unit, InfoSec hates cloud audio uploads.' },
+          { ts: '00:21', speakerId: 'maya', zh: '抓得太准了。别推年度锁单了，今晚直接把原声留 Mac 本机加物理断电开关的白皮书发给 Sarah，先拿 10 台 3 个月试点。', en: 'Huge catch. Drop the annual lock-in — email Sarah our local-Mac audio + physical switch whitepaper tonight and pitch a 10-unit, 3-month pilot.' },
+          { ts: '00:34', speakerId: 'leo', zh: '好，我今晚写邮件把 10 台 $79 加前三个月 $7.20/人发给 Sarah，顺手约下周二下午三点拉 Alex 演示 15 分钟。', en: 'On it — I’ll send Sarah the 10× $79 + $7.20/member/mo quote tonight and hold Tuesday 3 PM with Alex for a 15m demo.' }
         ],
-        deliveries: [
+        drafts: [
           {
+            id: 'dr-acme-hs',
             appId: 'hubspot',
-            appName: 'HubSpot',
-            badge: { zh: 'Deal Note 已更新 · 15:08', en: 'Deal Note Logged · 15:08' },
-            destTitle: 'Deal · Acme Corp (15-Seat Pilot · $1,960)',
-            bodyLines: [
-              { zh: '真实卡点：CTO 担忧云端存原声，需重点演示 R1 本机处理 + 物理橙标断电', en: 'Real Blocker: CTO security check on raw audio — highlight 100% local Mac + physical mute' },
-              { zh: '推进节奏：跳过年度长约，先给 1 台赠机 + 3 个月早鸟试点', en: 'Next Step: Offer complimentary unit + 3-month early-access pilot' }
+            archetype: 'sales-crm',
+            status: 'pending', // 'pending' | 'sent' | 'dismissed'
+            eyebrow: { zh: 'HUBSPOT CRM · 商机复盘', en: 'HUBSPOT CRM · DEAL DEBRIEF' },
+            guardrail: { zh: '金额 $2,950 硬锁只读', en: 'Amount $2,950 Locked' },
+            target: { zh: 'Deals / Acme Corp (10× R1)', en: 'Deals / Acme Corp (10× R1)' },
+            headline: { zh: '写入真实卡点与下一步推进', en: 'Log InfoSec blocker & refresh Next Step' },
+            fields: [
+              { k: { zh: 'Deal Note', en: 'Deal Note' }, v: { zh: '真实卡点非价格，IT InfoSec 要求原始音频留 Mac 本机；改推 3 个月早鸟试点。', en: 'Real blocker is InfoSec cloud-audio ban (not price); pivoting to 3-month local-Mac pilot.' } },
+              { k: { zh: 'Next Step', en: 'Next Step' }, v: { zh: '今晚发安全白皮书，预约周二 15:00 15m 演示', en: 'Send security whitepaper tonight; book Tue 15:00 15m demo' } }
             ],
-            ctaLabel: { zh: '打开 HubSpot Deal ↗', en: 'Open in HubSpot ↗' }
+            cta: { zh: '确认写入 HubSpot', en: 'Update HubSpot Deal' },
+            sentLabel: { zh: '已写入 Acme Corp 商机', en: 'Updated Acme Corp Deal' },
+            previewRoute: 'rt-hs-note'
           },
           {
-            appId: 'slack',
-            appName: 'Slack',
-            badge: { zh: '已播报至 #deals-war-room · 15:08', en: 'Posted to #deals-war-room · 15:08' },
-            destTitle: { zh: '#deals-war-room · Acme Corp 复盘简讯', en: '#deals-war-room · Acme Corp Debrief' },
-            bodyLines: [
-              { zh: 'Maya & Sam 刚挂断 Acme 通话：核心切入点锁定「原声不出 Mac 本机」，下周二由工程陪跑演示。', en: 'Maya & Sam debriefed post-Zoom: lead with local-only Mac audio; eng walkthrough Tuesday.' },
-              { zh: 'via Rutta R1 · 3m desk debrief · 原声保留当事人本机', en: 'via Rutta R1 · 3m desk debrief · Raw audio kept local' }
+            id: 'dr-acme-gmail',
+            appId: 'gmail',
+            archetype: 'sales-mail',
+            status: 'pending',
+            eyebrow: { zh: 'GMAIL · 报价跟进草稿', en: 'GMAIL · QUOTE FOLLOW-UP' },
+            guardrail: { zh: '仅存草稿箱 · 绝不自动发信', en: 'Drafts Only · Never Auto-Sends' },
+            target: { zh: 'To: Sarah Chen <sarah@acme-design.io>', en: 'To: Sarah Chen <sarah@acme-design.io>' },
+            headline: { zh: 'Updated Rutta Bar Early-Access Pilot & Security Spec', en: 'Updated Rutta Bar Early-Access Pilot & Security Spec' },
+            fields: [
+              { k: { zh: '正文摘要', en: 'Draft Body' }, v: { zh: '附上本地音频安全说明 + 10 台试点口径（$79/台 + 首 3 月 $7.20/人，0 预付），等你核对后亲手点发送。', en: 'Includes local-Mac audio security spec + 10-unit pilot terms ($79/unit + $7.20/member/mo for 3 mo, $0 upfront). Waits in Drafts for your send click.' } }
             ],
-            ctaLabel: { zh: '在 Slack 中查看 ↗', en: 'Open in Slack ↗' }
+            cta: { zh: '存入 Gmail 草稿箱', en: 'Save to Gmail Drafts' },
+            sentLabel: { zh: '已停在 Gmail 草稿箱', en: 'Saved in Gmail Drafts' },
+            previewRoute: 'rt-gmail-draft'
+          },
+          {
+            id: 'dr-acme-gcal',
+            appId: 'gcal',
+            archetype: 'sales-cal',
+            status: 'pending',
+            eyebrow: { zh: 'GOOGLE CALENDAR · 智能避冲突', en: 'GOOGLE CALENDAR · TENTATIVE HOLD' },
+            guardrail: { zh: '仅预占 · 等你发邀请', en: 'Tentative Hold Only' },
+            target: { zh: '周二 Dec 29 · 15:00 – 15:30', en: 'Tue Dec 29 · 15:00 – 15:30' },
+            headline: { zh: 'Acme 本地部署与物理开关 15m 演示', en: 'Acme Local Setup & Privacy Demo (15m)' },
+            fields: [
+              { k: { zh: '冲突检测', en: 'Conflict Check' }, v: { zh: '已自动避开 14:00 Product Weekly · 预填嘉宾 Sarah, Alex, Leo', en: 'Avoided 14:00 Product Weekly · Guests: Sarah, Alex, Leo' } }
+            ],
+            cta: { zh: '预占此时段', en: 'Place Calendar Hold' },
+            sentLabel: { zh: '已预占周二 15:00', en: 'Held Tue 15:00' },
+            previewRoute: 'rt-gcal-hold'
           }
-        ],
-        nudge: null,
-        auditLogs: [
-          { time: '15:04', actorId: null, zh: '检测到 Zoom 结束后桌边继续复盘（2 台 R1 自动合并）', en: 'Captured 3m desk debrief right after Zoom ended (2 R1s merged)' },
-          { time: '15:08', actorId: null, zh: '已自动记入 HubSpot 商机备注并同步至 Slack #deals-war-room', en: 'Synced to HubSpot Deal & Slack #deals-war-room' }
-        ],
-        transcript: [
-          { sec: 24, ts: '00:24', speakerId: 'sam', zh: '刚才 Zoom 上他们说内部再评估，但其实我看 CTO 表情，他真正怕的是录音全上传云端。', en: 'On Zoom they said they need time, but I could tell the CTO is worried about cloud audio uploads.' },
-          { sec: 112, ts: '01:52', speakerId: 'maya', zh: '太关键了，别再推年度合同，下周直接用 R1 原声留在本机 Mac 加上物理静音橙标切入，先拿 3 个月早鸟试点。', en: 'Huge catch—drop the annual pitch and lead with 100% local Mac audio + mechanical mute for a 3-month pilot.' }
         ]
       },
       {
-        id: 'asset-private-solo',
-        timelineDay: 'today',
-        hourPos: 9.70,
-        dayGroup: { zh: '今天 · 24h 连续拾音流', en: 'Today · 24h Ambient Stream' },
-        visibility: 'private', // STRICTLY LEO ONLY — INVISIBLE TO ADMIN MAYA & CHLOE!
-        playbookId: 'pb-apple-solo',
-        stitchedSpan: { zh: '单人 28 秒随口独白 · 本机 R1 静默分拣 · 仅本人可见', en: '28s solo voice thought · Local R1 only · Private' },
-        capturedBars: ['bar-midnight'],
-        when: { zh: '09:42', en: '09:42' },
-        dateFull: { zh: '今天 09:42 · 本机工位独处', en: 'Today 09:42 · Solo at desk' },
-        duration: '00:28',
-        durationSec: 28,
-        pinPct: 50,
-        pinLabel: { zh: '00:14 多路分拣', en: '00:14 Multi-route' },
-        shortTitle: { zh: '早间自言自语：弱网重传改 15 秒 + 续费域名', en: 'Solo Thought: 15s Retry Cap + Renew Domain' },
-        title: { zh: '个人随口备忘：弱网重传缩至 15 秒，周五前续费测试域名', en: 'Solo Note: Tighten offline retry cap to 15s & renew dev domain by Friday' },
-        keyFact: {
-          kicker: { zh: '仅自己可见 · 管理员与团队不可见', en: 'PRIVATE NOTE · INVISIBLE TO TEAM & ADMINS' },
-          before: { zh: '60 秒固定重传窗口', en: '60s fixed retry' },
-          after: { zh: '3s → 7s → 上限 15 秒', en: '3s → 7s → 15s cap' },
-          note: { zh: '仅识别到你本人发言，自动保存为私密记录并直接写入你的 Mac 备忘录与提醒事项', en: 'Single speaker detected — private and routed only to your personal Mac apps' }
+        id: 'mom-roadmap-pivot',
+        time: '14:20',
+        duration: '2:15',
+        durationSec: 135,
+        visibility: 'draft',
+        sceneTag: { zh: '工位旁 2 分钟对齐 · 声纹自动分人', en: '2m Desk Alignment · Voiceprint Attributed' },
+        title: { zh: '独立 Mac 软件 1 月先试 + 固件上线改至 12/10', en: 'Jan Mac App Trial + Firmware Launch → Dec 10' },
+        participants: ['maya', 'leo'],
+        decision: {
+          zh: '1 月先向小团队开放免费独立 Mac 软件试用（无需硬件，用本机麦即可跑通 Agent 与分发）；固件小批压测顺延一周到 Dec 10，同步告诉远程的 Chloe。',
+          en: 'Launch the free standalone Mac app trial in January (built-in mic ready, no hardware required) while R1 hardware finishes design; shift firmware launch from Dec 3 to Dec 10 and notify remote teammate Chloe.'
         },
-        participants: [
-          { memberId: 'leo', sharePct: 100 }
+        rejectedReason: {
+          zh: '否决「做成重型会议纪要后台」和「等硬件出货才测分发」——客户已明确只想把声音直接接进正在用的 Agent 和 App。',
+          en: 'Rejected building another heavy meeting-notes inbox and rejected waiting for hardware production — early users explicitly want voice routed into the apps and agents they already use.'
+        },
+        visitorNote: {
+          zh: '检测到未注册访客经过（9 秒）· 未离开你本机 Mac，已自动切为仅个人上下文',
+          en: 'Unenrolled visitor voice detected (9s) · Stayed on your Mac — team drafts paused until cleared'
+        },
+        transcript: [
+          { ts: '00:14', speakerId: 'leo', zh: 'Cezary 回信说得太透了：他只要合盖时能用语音配 Agent，而且希望直接接进自己本来在用的 App，不要多学一套后台。', en: 'Cezary’s reply nailed it: he wants voice for agents in clamshell mode and wants it to plug straight into the apps he already uses — no new dashboard.' },
+          { ts: '00:52', speakerId: 'maya', zh: '对，1 月先放独立 Mac 软件免费试用，把 Agent 上下文和差异化 App 分发打磨到像 Ambi 一样简洁高雅。另外固件压测稳一点，上线日从 12 月 3 号挪到 10 号。', en: 'Exactly — open the standalone Mac app trial in Jan and make Agent context + app dispatch feel calm and effortless. Also let’s push firmware launch from Dec 3 to Dec 10.' },
+          { ts: '01:48', speakerId: 'leo', zh: '行，直接改 Notion 原排期行别建重复任务，顺手在 #product 同步一下远程的 Chloe，免得她按旧日期发帖。', en: 'Got it — update the existing Notion Roadmap row in place and post a 3-line note in #product so Chloe doesn’t ship launch copy early.' }
         ],
-        deliveries: [
+        drafts: [
           {
-            appId: 'apple',
-            appName: 'Apple Reminders',
-            badge: { zh: '已落入个人提醒 · 09:43', en: 'Added to Reminders · 09:43' },
-            destTitle: { zh: '提醒事项 · 个人清单', en: 'Reminders · Personal List' },
-            bodyLines: [
-              { zh: '☐ 周五 18:00 前续费 rutta-dev 测试域名', en: '☐ Renew rutta-dev test domain before Fri 18:00' }
+            id: 'dr-road-claude',
+            appId: 'claude',
+            archetype: 'ai-mcp',
+            status: 'sent',
+            eyebrow: { zh: 'MCP · 实时上下文挂载', en: 'MCP · LIVE CONTEXT MOUNT' },
+            guardrail: { zh: '跨 Claude / Codex / 新模型复用', en: 'Shared across Claude / Codex / New Models' },
+            target: { zh: 'R1 Product Core · 决定 + 否决理由', en: 'R1 Product Core · Decision + Rationale' },
+            headline: { zh: '已挂载至本机 Agent 上下文，切模型零搬运', en: 'Mounted to local Agent context — zero re-typing' },
+            fields: [
+              { k: { zh: '挂载内容', en: 'Mounted' }, v: { zh: '1 月独立 Mac 软件先试 + 为什么不做重型后台 + 固件顺延原因', en: 'Jan standalone Mac app trial + why we rejected heavy dashboard + Dec 10 shift' } }
             ],
-            ctaLabel: { zh: '打开提醒事项 ↗', en: 'Open Reminders ↗' }
+            cta: { zh: '挂载到 AI 上下文', en: 'Mount to AI Context' },
+            sentLabel: { zh: '已挂载 · Claude / Codex 随时可读', en: 'Mounted · Live in Claude & Codex' },
+            previewRoute: 'rt-claude-project'
           },
           {
-            appId: 'apple',
-            appName: 'Apple Notes',
-            badge: { zh: '已追加本机备忘录 · 09:43', en: 'Saved to Apple Notes · 09:43' },
-            destTitle: { zh: '备忘录 · 工程随手记', en: 'Notes · Engineering Sparks' },
-            bodyLines: [
-              { zh: '开盖唤醒 Wi-Fi 切换延迟根因：后台重传撞上 60s 退避，改成 3s / 7s / 15s 阶梯上限。', en: 'Lid-wake Wi-Fi lag hit 60s retry window — switch to 3s / 7s / 15s backoff.' }
-            ],
-            ctaLabel: { zh: '打开苹果备忘录 ↗', en: 'Open Apple Notes ↗' }
-          },
-          {
-            appId: 'cursor',
-            appName: 'Cursor / Claude Code',
-            badge: { zh: '本机私有 MCP 可读', en: 'Local Private MCP Ready' },
-            destTitle: 'Local MCP · Private Dev Context',
-            bodyLines: [
-              { zh: '在 Cursor 直接问 @rutta 即可引用这条本机私密排查思路（不出本机 Mac）', en: 'Reference via @rutta in Cursor locally (never leaves your Mac)' }
-            ],
-            ctaLabel: { zh: '复制 @rutta 上下文 ↗', en: 'Copy @rutta ref ↗' }
-          }
-        ],
-        nudge: null,
-        auditLogs: [
-          { time: '09:42', actorId: null, zh: '仅识别到 Leo Park 本人发言，自动归为私密记录（团队与管理员不可见）', en: 'Single speaker (Leo) — locked to Personal Private scope' },
-          { time: '09:43', actorId: null, zh: '已自动写入本机 Apple 提醒事项与备忘录', en: 'Saved locally to Apple Reminders & Apple Notes' }
-        ],
-        transcript: [
-          { sec: 4, ts: '00:04', speakerId: 'leo', zh: '记一下，提醒我周五前把测试域名续费了。', en: 'Remind me to renew the dev domain before Friday.' },
-          { sec: 14, ts: '00:14', speakerId: 'leo', zh: '另外开盖唤醒慢是因为重传撞到 60 秒固定窗口，等会改成 3 秒、7 秒、上限 15 秒。', en: 'Also lid-wake lag hit the 60s fixed retry window—change backoff to 3s, 7s, 15s cap.' }
-        ]
-      },
-      {
-        id: 'asset-maya-private',
-        timelineDay: 'today',
-        hourPos: 8.92,
-        dayGroup: { zh: '今天 · 24h 连续拾音流', en: 'Today · 24h Ambient Stream' },
-        visibility: 'private', // STRICTLY MAYA ONLY — INVISIBLE TO LEO & CHLOE!
-        playbookId: 'pb-apple-solo',
-        stitchedSpan: { zh: '单人 32 秒随口独白 · Maya 银色 R1 本机私密 · 仅本人可见', en: '32s solo thought · Maya Silver R1 · Private' },
-        capturedBars: ['bar-silver'],
-        when: { zh: '08:55', en: '08:55' },
-        dateFull: { zh: '今天 08:55 · 创始人桌边独处', en: 'Today 08:55 · Founder desk solo' },
-        duration: '00:32',
-        durationSec: 32,
-        pinPct: 50,
-        pinLabel: { zh: '00:16 月报核心数据', en: '00:16 Monthly investor KPIs' },
-        shortTitle: { zh: '早间自言自语：投资人月报 3 个核心数字', en: 'Solo Note: 3 Investor Update Metrics' },
-        title: { zh: '个人随口备忘：本月投资人更新突出 15 家早鸟团队与 94% 次周留存', en: 'Private Draft: Highlight 15 early teams & 94% W2 retention for investor memo' },
-        keyFact: {
-          kicker: { zh: '仅自己可见 · 其他成员不可见', en: 'PRIVATE NOTE · INVISIBLE TO TEAMMATES' },
-          before: { zh: '零散备忘要点', en: 'Raw mental notes' },
-          after: { zh: '已存 Maya 本机 Apple Notes', en: 'Saved to Maya’s Mac Apple Notes' },
-          note: { zh: '仅识别到 Maya 本人声纹，自动保存为私密记录并直接写入你的 Mac 备忘录', en: 'Single speaker (Maya) — locked strictly to your local Apple Notes' }
-        },
-        participants: [
-          { memberId: 'maya', sharePct: 100 }
-        ],
-        deliveries: [
-          {
-            appId: 'apple',
-            appName: 'Apple Notes',
-            badge: { zh: '已追加本机备忘录 · 08:56', en: 'Saved to Apple Notes · 08:56' },
-            destTitle: { zh: '备忘录 · 创始人随记（仅 Maya 本机）', en: 'Notes · Founder Private (Maya’s Mac)' },
-            bodyLines: [
-              { zh: '投资人月报要点：1) 早鸟试点已落地 15 支线下团队；2) 24h 合盖待机次周留存 94%；3) 下月主攻原声留本机合规卖点。', en: 'Investor memo: 15 co-located teams live, 94% W2 retention, lead with local-only audio compliance.' }
-            ],
-            ctaLabel: { zh: '打开苹果备忘录 ↗', en: 'Open Apple Notes ↗' }
-          }
-        ],
-        nudge: null,
-        auditLogs: [
-          { time: '08:55', actorId: null, zh: '识别仅机主 Maya Lin 1 人发言，默认归入「个人私密」（仅本人可见）', en: 'Single speaker (Maya) — locked to Personal Private scope' },
-          { time: '08:56', actorId: null, zh: '0ms 本机写入 Maya 的 Apple Notes，绝不进入团队空间', en: 'Saved locally to Maya’s Apple Notes with zero cloud sync' }
-        ],
-        transcript: [
-          { sec: 4, ts: '00:04', speakerId: 'maya', zh: '记一下，周五给投资人发月报别写太长，重点提三个数字就行。', en: 'Note for Friday investor update—keep it tight around three numbers.' },
-          { sec: 16, ts: '00:16', speakerId: 'maya', zh: '第一是 15 支线下高频沟通团队跑起来了，第二是次周留存 94%，第三重点讲原声留本机的合规优势。', en: 'First 15 co-located teams live, second 94% week-two retention, third local-only audio compliance.' }
-        ]
-      },
-      {
-        id: 'asset-notion-shift',
-        timelineDay: 'week',
-        hourPos: 16.66,
-        dayGroup: { zh: '本周 · 讨论回顾', en: 'This Week · Discussions' },
-        visibility: 'team',
-        playbookId: 'pb-notion-team',
-        stitchedSpan: { zh: '白板旁 2 分钟快聊 · 3 台 R1 自动合并（含仅声纹参与的 Chloe）', en: '2m whiteboard huddle · 3 R1s merged (incl. voice-only Chloe)' },
-        capturedBars: ['bar-silver', 'bar-midnight', 'bar-sky'],
-        when: { zh: '昨天 16:40', en: 'Yest 16:40' },
-        dateFull: { zh: '昨天 16:40 · 会议室白板旁', en: 'Yesterday 16:40 · Whiteboard' },
-        duration: '02:18',
-        durationSec: 138,
-        pinPct: 44,
-        pinLabel: { zh: '01:01 拍板顺延一周', en: '01:01 Shift +1 week' },
-        shortTitle: { zh: '白板 2 分钟改期：上线顺延至 12 月 10 日', en: '2m Pivot: Launch Shifted → Dec 10' },
-        title: { zh: 'Q4 上线日期由 12 月 3 日顺延至 12 月 10 日，远程队友已同步', en: 'Move Q4 launch from Dec 3 to Dec 10 (synced to remote team)' },
-        keyFact: {
-          kicker: { zh: '无需再拉同步会 · 远程队友在常用工具里即刻获知', en: 'ZERO STATUS MEETING · REMOTE TEAM SYNCED' },
-          before: { zh: '12 月 3 日', en: 'Dec 3' },
-          after: { zh: '12 月 10 日', en: 'Dec 10' },
-          note: { zh: '3 台 R1 合并为 1 份事实源，同步更新 Notion 排期、顺延 3 条 Linear 子任务并在 Slack 通告', en: '3 R1 units merged into 1 source updating Notion, Linear & Slack automatically' }
-        },
-        participants: [
-          { memberId: 'maya', sharePct: 38 },
-          { memberId: 'leo', sharePct: 28 },
-          { memberId: 'sam', sharePct: 18 },
-          { memberId: 'chloe', sharePct: 16 }
-        ],
-        deliveries: [
-          {
+            id: 'dr-road-notion',
             appId: 'notion',
-            appName: 'Notion',
-            badge: { zh: '排期表已更新 · 昨天 16:42', en: 'Roadmap Updated · Yest 16:42' },
-            destTitle: { zh: 'Q4 Launch Roadmap · 里程碑变更', en: 'Q4 Launch Roadmap · Milestone Shift' },
-            bodyLines: [
-              { zh: 'Target Launch Date：12 月 3 日 → 12 月 10 日（留出 1 周合盖休眠回归）', en: 'Target Launch Date: Dec 3 → Dec 10 (+1 week QA)' }
+            archetype: 'docs-diff',
+            status: 'pending',
+            eyebrow: { zh: 'NOTION · 原位更新（0 重复行）', en: 'NOTION · IN-PLACE UPDATE (0 DUPLICATES)' },
+            guardrail: { zh: '仅更新授权库 · 附决策理由', en: 'Authorized DB only · Appends Rationale' },
+            target: { zh: 'Q4 Roadmap → R1 Firmware Launch', en: 'Q4 Roadmap → R1 Firmware Launch' },
+            headline: { zh: '原地改期并把原因追加进 Wiki', en: 'Update target date in place & log rationale in Wiki' },
+            diffBefore: 'Dec 3',
+            diffAfter: 'Dec 10',
+            fields: [
+              { k: { zh: 'Wiki 理由', en: 'Wiki Note' }, v: { zh: '预留硬件小批压测缓冲；1 月先推独立 Mac 软件试用。', en: 'Extra pilot hardware buffer; standalone Mac app opens in Jan.' } }
             ],
-            ctaLabel: { zh: '打开 Notion 排期 ↗', en: 'Open in Notion ↗' }
+            cta: { zh: '确认更新 Notion', en: 'Commit to Notion' },
+            sentLabel: { zh: '已原地更新 Notion 排期表', en: 'Updated Notion Roadmap' },
+            previewRoute: 'rt-notion-roadmap'
           },
           {
-            appId: 'linear',
-            appName: 'Linear',
-            badge: { zh: '3 条关联任务已顺延', en: '3 Linked Issues Shifted' },
-            destTitle: 'Milestone RUT-48 · R1 Firmware QA',
-            bodyLines: [
-              { zh: 'RUT-48 / RUT-49 / RUT-50 截止日期已统一顺延 7 天，负责人保持 Leo & Sam', en: 'RUT-48/49/50 due dates shifted +7d automatically' }
-            ],
-            ctaLabel: { zh: '打开 Linear ↗', en: 'Open in Linear ↗' }
-          },
-          {
+            id: 'dr-road-slack',
             appId: 'slack',
-            appName: 'Slack',
-            badge: { zh: '已通知远端成员 · #product', en: 'Notified Remote Team · #product' },
-            destTitle: { zh: '#product · 2 分钟白板变更播报', en: '#product · 2m Whiteboard Shift' },
-            bodyLines: [
-              { zh: '上线顺延至 12/10，无硬件同事 Chloe 及远程成员已同步最新口径（免开同步会）', en: 'Launch shifted to Dec 10 — remote teammates & Chloe updated automatically' }
+            archetype: 'chat-brief',
+            status: 'pending',
+            eyebrow: { zh: 'SLACK · 3 行共识同步', en: 'SLACK · 3-LINE CONSENSUS BRIEF' },
+            guardrail: { zh: '不 @channel · 仅提醒缺席同事', en: 'No @channel · Pings absent only' },
+            target: { zh: '#product · 提醒 @Chloe Wu (Remote)', en: '#product · Notify @Chloe Wu (Remote)' },
+            headline: { zh: '说一遍就够，远程同事当天秒知改期', en: 'Say it once — keep remote teammates in sync' },
+            lines: [
+              { zh: '变动：R1 固件上线日 Dec 3 → Dec 10（等小批压测）', en: 'Change: R1 firmware launch shifted Dec 3 → Dec 10 (pilot QA)' },
+              { zh: '先上：1 月先开免费独立 Mac 软件试用（本机麦可用）', en: 'Next: Free standalone Mac app trial opens in January' },
+              { zh: '关联：@Chloe 发布推文排期同步后移一周', en: 'Heads-up: @Chloe launch copy shifts by one week' }
             ],
-            ctaLabel: { zh: '在 Slack 中查看 ↗', en: 'Open in Slack ↗' }
+            cta: { zh: '确认发到 #product', en: 'Post to #product' },
+            sentLabel: { zh: '已同步至 #product', en: 'Posted to #product' },
+            previewRoute: 'rt-slack-product'
           }
-        ],
-        nudge: null,
-        auditLogs: [
-          { time: '16:40', actorId: null, zh: '3 台 R1（Maya · Leo · Sam）自动合并去重，同时识别了仅声纹参与的 Chloe', en: '3 R1 units deduplicated & merged including voice-only Chloe' },
-          { time: '16:42', actorId: 'maya', zh: '已自动更新 Notion 排期、顺延 Linear RUT-48 并在 Slack #product 通知远程同事', en: 'Synced to Notion Roadmap, Linear RUT-48 & Slack #product' }
-        ],
-        transcript: [
-          { sec: 18, ts: '00:18', speakerId: 'leo', zh: '合盖休眠唤醒压测需要多留几天，12 月 3 号太赶了。', en: 'Lid-closed wakeup testing needs extra buffer; Dec 3 is too tight.' },
-          { sec: 61, ts: '01:01', speakerId: 'maya', zh: '那就顺延到 12 月 10 号，Linear 关联任务一起顺延一周，直接同步给远程同事不用再拉同步会了。', en: 'Move it to Dec 10, shift Linear tasks by a week, and let Slack update remote folks without a meeting.' },
-          { sec: 98, ts: '01:38', speakerId: 'chloe', zh: '收到，我发布排期在 Notion 看到变动后直接跟着改。', en: 'Got it, I’ll adjust launch copy once Notion updates.' }
         ]
       },
       {
-        id: 'asset-private-1v1',
-        timelineDay: 'week',
-        hourPos: 11.53,
-        dayGroup: { zh: '本周 · 讨论回顾', en: 'This Week · Discussions' },
-        visibility: 'private', // STRICTLY MAYA & LEO ONLY — ZERO EXTERNAL CRM/TEAM PUSH!
-        playbookId: null,
-        stitchedSpan: { zh: '1v1 私密评估 · 2 台 R1 合并（Maya · Leo）· 零外发', en: 'Private 1v1 · 2 R1s (Maya & Leo) · Zero outbound' },
-        capturedBars: ['bar-silver', 'bar-midnight'],
-        when: { zh: '周二 11:32', en: 'Tue 11:32' },
-        dateFull: { zh: '周二 11:32 · 工位旁 1v1', en: 'Tue 11:32 · Desk 1v1' },
-        duration: '04:18',
-        durationSec: 258,
-        pinPct: 54,
-        pinLabel: { zh: '02:19 设为仅双方私密', en: '02:19 Lock private 1v1' },
-        shortTitle: { zh: '1v1 私密评估：50 台大客户底价测算', en: 'Private 1v1: 50-Unit Floor Pricing' },
-        title: { zh: '试点大客户 50 台阶梯底价与纯内网部署成本私下评估', en: 'Confidential 1v1: 50-unit volume floor & private deployment cost' },
-        keyFact: {
-          kicker: { zh: '仅双方私密 · 不会发往任何团队工具', en: 'PRIVATE 1V1 · BLOCKED FROM ALL TEAM TOOLS' },
-          before: { zh: '标准价 $79 + $12/人', en: 'Standard $79 + $12/mo' },
-          after: { zh: '50 台内部底价（保密）', en: '50-unit floor (Confidential)' },
-          note: { zh: '聊完在菜单栏点击「近 5 分钟转私密」，已拦截不进入 HubSpot、Notion、Slack 及其他成员视角', en: 'Pulled back via menu bar "Make last 5m private" — never touched HubSpot or Slack' }
+        id: 'mom-acoustics',
+        time: '11:15',
+        duration: '1:28',
+        durationSec: 88,
+        visibility: 'draft',
+        sceneTag: { zh: '研发桌边评审 · 90 秒', en: 'Engineering Desk Review · 90s' },
+        title: { zh: '声学门禁调至 0.86，键盘误触发归零', en: 'Acoustic Gate Set to 0.86 — 0% False Triggers' },
+        participants: ['leo', 'sam'],
+        decision: {
+          zh: '锁定 0.86 阈值合入 v1.4.2，Linear R1-108 标记完成，参数同步给 Codex / Cursor 供下一版固件直接引用。',
+          en: 'Lock 0.86 threshold in v1.4.2, close Linear R1-108, and mount verified params to Codex & Cursor for the next firmware branch.'
         },
-        participants: [
-          { memberId: 'maya', sharePct: 54 },
-          { memberId: 'leo', sharePct: 46 }
-        ],
-        deliveries: [],
-        nudge: null,
-        auditLogs: [
-          { time: '11:32', actorId: null, zh: '2 台 R1（Maya · Leo）采集 1v1 对话并保存于各自本机 Mac', en: 'Captured locally by 2 R1 units (Maya & Leo)' },
-          { time: '11:36', actorId: 'maya', zh: '通过顶部 R1 菜单栏点击「近 5 分钟转私密」，拦截外发至 HubSpot / Slack / Notion', en: 'Marked private via Menu Bar pullback — blocked outbound sync' }
-        ],
+        rejectedReason: {
+          zh: '放弃 0.78 灵敏度配置——两位访客路过工位时会导致误触发亮灯。',
+          en: 'Dropped 0.78 sensitivity — passing visitors triggered false LED wake-ups.'
+        },
+        visitorNote: {
+          zh: '未注册声音在本机内存中毫秒级过滤，零外发',
+          en: 'Unenrolled audio discarded in local Mac RAM in milliseconds'
+        },
         transcript: [
-          { sec: 30, ts: '00:30', speakerId: 'maya', zh: '如果客户签 50 台阶梯单，我们硬件毛利底线能压到多少？', en: 'On a 50-unit deal, what is our hardware cost floor?' },
-          { sec: 139, ts: '02:19', speakerId: 'leo', zh: '明天我算完发你，这段底价别进 HubSpot，直接在菜单栏点一下转成咱俩私密。', en: 'I’ll calculate tomorrow—let’s flip this private from the menu bar so it never enters HubSpot.' }
-        ]
-      },
-      {
-        id: 'asset-acoustics',
-        timelineDay: 'week',
-        hourPos: 16.25,
-        dayGroup: { zh: '本周 · 讨论回顾', en: 'This Week · Discussions' },
-        visibility: 'team', // Leo & Sam only — Admin Maya CANNOT unlock raw audio!
-        playbookId: 'pb-dev-mcp',
-        stitchedSpan: { zh: '工程工位声学评审 · 2 台 R1 合并（Leo · Sam）', en: 'Acoustics review · 2 R1s (Leo & Sam)' },
-        capturedBars: ['bar-midnight', 'bar-sky'],
-        when: { zh: '周一 16:15', en: 'Mon 16:15' },
-        dateFull: { zh: '周一 16:15 · 工程工位', en: 'Mon 16:15 · Eng desk' },
-        duration: '03:50',
-        durationSec: 230,
-        pinPct: 34,
-        pinLabel: { zh: '01:18 锁定门禁 0.86', en: '01:18 Lock 0.86 gate' },
-        shortTitle: { zh: 'R1 本地声纹门禁锁定 0.86（零误触发）', en: 'R1 Local Voice Gate Locked at 0.86' },
-        title: { zh: 'R1 本机声纹比对阈值锁定 0.86，路过访客与键盘声本机即弃', en: 'Lock R1 local voiceprint gate at 0.86 (drop bystanders in RAM)' },
-        keyFact: {
-          kicker: { zh: '24h 常驻隐私护城河 · 本机实时过滤未入库声音', en: '24H PRIVACY GATE · REAL-TIME LOCAL FILTER' },
-          before: { zh: '0.78（偶发闪灯）', en: '0.78 (occasional flicker)' },
-          after: { zh: '0.86 零误触发', en: '0.86 Zero False Wake' },
-          note: { zh: '配合双 Ø 0.40 mm 孔 15.7 mm 3D 基线，未授权访客在内存直接丢弃不落盘', en: 'Paired with dual Ø 0.40 mm pinholes (15.7 mm baseline) to discard unmatched voices in RAM' }
-        },
-        participants: [
-          { memberId: 'leo', sharePct: 58 },
-          { memberId: 'sam', sharePct: 42 }
+          { ts: '00:18', speakerId: 'sam', zh: '昨天 0.78 档有两位访客路过工位闪了一下灯，调到 0.86 后挂了一整天键盘敲再响也没误触发。', en: 'At 0.78 two passing visitors flickered the LED; at 0.86 it stayed silent all day even next to mechanical keyboards.' },
+          { ts: '00:56', speakerId: 'leo', zh: '那就锁定 0.86 合进 v1.4.2，Linear R1-108 直接结单，参数挂给 Codex 写下一版脚本时直接读。', en: 'Locked 0.86 for v1.4.2 — let’s close Linear R1-108 and keep the spec mounted in Codex.' }
         ],
-        deliveries: [
+        drafts: [
           {
-            appId: 'notion',
-            appName: 'Notion',
-            badge: { zh: '声学规范已更新 · 周一 16:20', en: 'Spec Updated · Mon 16:20' },
-            destTitle: { zh: 'R1 Hardware Docs · 24h 本地声纹门禁', en: 'R1 Hardware Docs · Local Voice Gate' },
-            bodyLines: [
-              { zh: '固化声纹匹配阈值 0.86，发布至 R1 固件 v1.4.2，外部访客声音 0 留存', en: 'Locked threshold 0.86 in R1 firmware v1.4.2; 0 unmatched audio stored' }
+            id: 'dr-aco-codex',
+            appId: 'codex',
+            archetype: 'ai-mcp',
+            status: 'sent',
+            eyebrow: { zh: 'MCP · 研发参数直挂 CODEX & CURSOR', en: 'MCP · MOUNTED TO CODEX & CURSOR' },
+            guardrail: { zh: '零源码上传 · 本机 12 ms 读取', en: 'Zero source uploaded · 12 ms local' },
+            target: { zh: '@rutta · Acoustic Gate Spec v1.4.2', en: '@rutta · Acoustic Gate Spec v1.4.2' },
+            headline: { zh: 'DUAL_MIC_BASELINE_MM = 15.7 · GATE = 0.86', en: 'DUAL_MIC_BASELINE_MM = 15.7 · GATE = 0.86' },
+            fields: [
+              { k: { zh: '调用方式', en: 'Usage' }, v: { zh: '在 Codex / Cursor 里直接引用刚定下的阈值与压测结论。', en: 'Reference agreed threshold and test notes straight inside Codex or Cursor.' } }
             ],
-            ctaLabel: { zh: '打开 Notion 文档 ↗', en: 'Open in Notion ↗' }
+            cta: { zh: '挂载到 Codex', en: 'Mount to Codex' },
+            sentLabel: { zh: '已挂载 · Codex / Cursor 可读', en: 'Mounted · Live in Codex & Cursor' },
+            previewRoute: 'rt-cursor-mcp'
           },
           {
+            id: 'dr-aco-linear',
             appId: 'linear',
-            appName: 'Linear',
-            badge: { zh: '口头确认已自动结单 ✓', en: 'Spoken Auto-Completed ✓' },
-            destTitle: { zh: 'R1-108 · 固件 v1.4.2 声纹门禁阈值', en: 'R1-108 · Firmware v1.4.2 Voice Gate' },
-            bodyLines: [
-              { zh: '状态：Done ✓（Leo 口头确认“0.86 已合入 v1.4.2 正式包”自动结单）', en: 'Status: Done ✓ (auto-completed when Leo confirmed merge into v1.4.2)' }
+            archetype: 'docs-diff',
+            status: 'sent',
+            eyebrow: { zh: 'LINEAR · 工单状态同步', en: 'LINEAR · ISSUE TRANSITION' },
+            guardrail: { zh: '仅更新授权 Sprint R1', en: 'Authorized Sprint R1 only' },
+            target: { zh: 'Sprint R1 / R1-108', en: 'Sprint R1 / R1-108' },
+            headline: { zh: '双孔键盘声抑制阈值调优', en: 'Tune dual-mic keyboard gate threshold' },
+            diffBefore: 'In Progress',
+            diffAfter: 'Done',
+            fields: [
+              { k: { zh: '实测附注', en: 'Verification' }, v: { zh: '0.86 阈值连续 24h 零误触发，已弃用 0.78。', en: '0.86 passed 24h soak with 0% false triggers; 0.78 retired.' } }
             ],
-            ctaLabel: { zh: '打开 Linear ↗', en: 'Open in Linear ↗' }
+            cta: { zh: '更新 Linear R1-108', en: 'Update Linear R1-108' },
+            sentLabel: { zh: '已结单 Linear R1-108', en: 'Closed Linear R1-108' },
+            previewRoute: 'rt-linear-sync'
           }
-        ],
-        nudge: null,
-        auditLogs: [
-          { time: { zh: '周一 16:15', en: 'Mon 16:15' }, actorId: null, zh: '2 台 R1（Leo · Sam）自动合并生成工程评审记录（本机过滤 2 名路过访客）', en: 'Merged by 2 R1 units (dropped 2 passing visitors in RAM)' },
-          { time: { zh: '周一 16:20', en: 'Mon 16:20' }, actorId: 'leo', zh: '将阈值由「0.82」修改为「0.86」，已同步更新 Notion 规范与 Linear R1-108', en: 'Updated threshold 0.82 → 0.86; synced to Notion & Linear R1-108' }
-        ],
+        ]
+      },
+      {
+        id: 'mom-solo-spark',
+        time: '09:42',
+        duration: '0:18',
+        durationSec: 18,
+        visibility: 'private',
+        sceneTag: { zh: '独处随口想法 · 100% 仅存本机', en: 'Solo Thought · 100% Private on Mac' },
+        title: { zh: '下午 5 点前续费域名 + 弱网退避优化想法', en: 'Renew rutta.io before 5 PM + 15s Retry Idea' },
+        participants: ['leo'],
+        decision: {
+          zh: '纯个人待办与技术灵感，已 0 ms 本地直写 macOS 提醒与备忘录，未离开 Mac、团队和管理员完全不可见。',
+          en: 'Personal reminder and technical spark routed locally in 0 ms to macOS Reminders & Apple Notes — never uploaded, invisible to team and admins.'
+        },
+        rejectedReason: null,
+        visitorNote: null,
         transcript: [
-          { sec: 22, ts: '00:22', speakerId: 'sam', zh: '昨天两位访客路过工位，0.78 闪了一下灯，调到 0.86 后 24 小时挂着完全没误触发。', en: 'At 0.78 two passing visitors flickered the LED; at 0.86 it stayed completely quiet 24/7.' },
-          { sec: 78, ts: '01:18', speakerId: 'leo', zh: '那就锁定 0.86 合进 v1.4.2，外人声音在 Mac 内存里毫秒级直接丢弃。', en: 'Locked 0.86 in v1.4.2—unmatched audio is discarded in Mac RAM instantaneously.' }
+          { ts: '00:04', speakerId: 'leo', zh: '提醒我今天下午五点前把 rutta.io 测试域名续费了；另外弱网重传退避改 15 秒应该能再省 20% 功耗，先记进灵感箱。', en: 'Remind me before 5 PM today to renew the rutta.io dev domain; also note that bumping weak-network retry backoff to 15s should save ~20% standby power.' }
+        ],
+        drafts: [
+          {
+            id: 'dr-solo-apple',
+            appId: 'apple',
+            archetype: 'local-private',
+            status: 'sent',
+            eyebrow: { zh: 'APPLE NOTES & REMINDERS · 0 MS 纯本机', en: 'APPLE NOTES & REMINDERS · 0 MS LOCAL' },
+            guardrail: { zh: '零云端 · 仅自己可见', en: 'Zero Cloud · Private to You' },
+            target: { zh: 'Reminders (今天 17:00) + Notes (24h 灵感箱)', en: 'Reminders (Today 17:00) + Notes (24h Inbox)' },
+            headline: { zh: '已拆分写入本机定时提醒与私密备忘录', en: 'Split locally into Timed Reminder & Private Note' },
+            fields: [
+              { k: { zh: 'Reminders', en: 'Reminders' }, v: { zh: '续费 rutta.io 域名 · 今天 17:00', en: 'Renew rutta.io domain · Today 17:00' } },
+              { k: { zh: 'Notes', en: 'Notes' }, v: { zh: '弱网重传退避 15 秒省电构想', en: '15s retry backoff standby power idea' } }
+            ],
+            cta: { zh: '已本地归档', en: 'Saved Locally' },
+            sentLabel: { zh: '已纯本机归档 · 0 云端', en: 'Archived Locally · 0 Cloud' },
+            previewRoute: 'rt-apple-rem'
+          }
         ]
       }
     ],
 
-    // Live Delivery Ledger (Updates dynamically when nudges/pullbacks run!)
-    // STRICT ISOLATION: Only workspace shared pipelines (Notion / HubSpot / Slack / Linear) carry scope:'team'
-    deliveryFeed: [
-      { time: '15:08', appId: 'hubspot', appName: 'HubSpot', scope: 'team', assetId: 'asset-hubspot-debrief', zh: '更新 Acme Corp Deal Note（Zoom 挂断后 3 分钟桌边复盘）', en: 'Updated Acme Corp Deal Note (Post-Zoom 3m debrief)' },
-      { time: '15:08', appId: 'slack', appName: 'Slack', scope: 'team', assetId: 'asset-hubspot-debrief', zh: '向 #deals-war-room 发送 Acme 核心卡点简讯', en: 'Posted Acme blocker brief to #deals-war-room' },
-      { time: '14:32', appId: 'notion', appName: 'Notion', scope: 'team', assetId: 'asset-claude-pos', zh: '写入 R1 产品定位决策与 2 条团队待办', en: 'Wrote positioning decision & 2 team to-dos to Notion' },
-      { time: '14:32', appId: 'claude', appName: 'Claude', scope: 'private', ownerId: 'leo', assetId: 'asset-claude-pos', zh: '注入个人 Project「R1 Product Core」记忆（仅 Leo 个人可见）', en: 'Injected into Leo’s Claude Project "R1 Product Core"' },
-      { time: '09:43', appId: 'apple', appName: 'Apple Notes & Reminders', scope: 'private', ownerId: 'leo', assetId: 'asset-private-solo', zh: '分拣个人域名提醒与弱网重传灵感（仅 Leo 本机私密）', en: 'Routed solo domain reminder & retry note (Private to Leo)' },
-      { time: '08:56', appId: 'apple', appName: 'Apple Notes', scope: 'private', ownerId: 'maya', assetId: 'asset-maya-private', zh: '归档投资人月报 3 个核心指标（仅 Maya 本机私密）', en: 'Archived 3 investor memo KPIs (Private to Maya)' },
-      { time: { zh: '昨天 16:42', en: 'Yest 16:42' }, appId: 'notion', appName: 'Notion', scope: 'team', assetId: 'asset-notion-shift', zh: '更新 Q4 上线日期（12/3 → 12/10）并同步顺延 Linear RUT-48', en: 'Updated Q4 Launch (Dec 3 → Dec 10) & shifted Linear RUT-48' },
-      { time: { zh: '昨天 16:42', en: 'Yest 16:42' }, appId: 'slack', appName: 'Slack', scope: 'team', assetId: 'asset-notion-shift', zh: '向 #product 播报白板 2 分钟改期结论，远程同事免开同步会', en: 'Posted 2m whiteboard shift to #product for remote teammates' }
-    ],
-
-    // 4 Hardware & Architecture Locked Privacy Rules
-    rules: [
-      { id: 'local-audio', title: { zh: '原始音频只存本人 Mac，绝不用于训练 AI', en: 'Raw audio stays on your Mac · Never trains AI' }, desc: { zh: '声纹识别在本机完成，管理员永远无法听取或调取任何成员的音频。', en: 'Voiceprint matching runs locally; Admins can never access raw Mac audio.' } },
-      { id: 'private-wall', title: { zh: '个人工具与 1v1 私密对话对管理员完全不可见', en: 'Personal apps & private 1v1s invisible to Admins' }, desc: { zh: '独处说话默认归为私密，也可随时在顶部菜单栏把近 5 分钟改为私密。', en: 'Solo thoughts default to private; make the last 5m private anytime from the menu bar.' } },
-      { id: 'hw-mute-lock', title: { zh: '物理静音滑键直接断电，后台无法远程取消', en: 'Physical mute slider cuts mic power (read-only)' }, desc: { zh: '拨下侧边滑键灯灭并露出橙标，拔下重插仍静音，任何人都无法远程恢复。', en: 'Physical slider cuts circuit & shows orange mark; persists unplugged with zero remote override.' } },
-      { id: 'visitor-zero', title: { zh: '只识别已加入成员，访客和杂音自动忽略', en: 'Only enrolled teammates recognized; visitors ignored' }, desc: { zh: '未授权的路人、邻桌闲聊与键盘声直接忽略，不保存、不转文字、不外发。', en: 'Unenrolled voices and keyboard clatter are discarded immediately without saving.' } }
+    // Privacy By Design Commitments (Matches bar.rutta.io Section 03)
+    privacyRules: [
+      {
+        id: 'p-local',
+        badge: { zh: 'Mac 软件', en: 'Mac App' },
+        title: { zh: '原始音频始终留在你的 Mac，绝不用于训练模型', en: 'Raw audio stays on your Mac. Never trains AI.' },
+        desc: { zh: '语音检测、声纹比对与转写均在本机完成；仅已加入成员的文字进入整理与分发流程。', en: 'Voice detection, speaker matching, and transcription run on your Mac. Only enrolled teammates’ text is organized for dispatch.' }
+      },
+      {
+        id: 'p-visitor',
+        badge: { zh: 'Mac 软件', en: 'Mac App' },
+        title: { zh: '未加入的访客声音绝不离开这台 Mac', en: 'Voices that haven’t joined never leave this Mac.' },
+        desc: { zh: '只识别主动录入声纹的团队成员；客户、路人或邻桌对话自动留在本机不外发。', en: 'Explicit opt-in enrollment only. Unregistered visitors and ambient office chatter never leave your device.' }
+      },
+      {
+        id: 'p-daily',
+        badge: { zh: '分发护栏', en: 'Dispatch' },
+        title: { zh: '先入个人今日草稿，确认后才进团队工具', en: 'Daily log first — nothing reaches team tools unconfirmed.' },
+        desc: { zh: '所有记录默认归本人私密可见，管理者永远听不到原声，也看不到未分享草稿；随时可一键转私密或删除。', en: 'Every note lands privately in your own Today draft first. Managers never hear raw audio or see unshared drafts.' }
+      },
+      {
+        id: 'p-hw',
+        badge: { zh: 'R1 可选硬件', en: 'R1 Hardware' },
+        title: { zh: '橙色即断电 · 全桌可见状态灯与合盖可用', en: 'Orange means off — visible room consent & clamshell mic.' },
+        desc: { zh: '选配 32mm USB-C Rutta Bar R1 后，机械开关直接断开麦电路，合盖外接显示器时也能持续配合 Agent 工作。', en: 'Add the optional 32 mm USB-C R1 for a true hardware mic disconnect switch and uninterrupted clamshell-mode capture.' }
+      }
     ]
   };
 };
