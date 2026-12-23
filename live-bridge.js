@@ -547,6 +547,23 @@
     return out || { ok: false };
   }
 
+  async function recomputeAgent() {
+    if (!online) return { ok: false, error: 'offline' };
+    const out = await fetchJson(`${baseUrl}/api/agent/recompute`, { method: 'POST' }, 120000);
+    await refresh();
+    return out || { ok: false };
+  }
+
+  async function queryAgent(query) {
+    if (!online) return { ok: false, error: 'offline' };
+    const out = await fetchJson(`${baseUrl}/api/agent/query`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query })
+    }, 8000);
+    return out || { ok: false };
+  }
+
   window.RuttaLive = {
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     probe: probeEngine,
@@ -566,6 +583,8 @@
     enrollVoiceprintFromMic,
     deleteVoiceprint,
     processAudioFile,
-    toggleNativeDaemon
+    toggleNativeDaemon,
+    recomputeAgent,
+    queryAgent
   };
 })();

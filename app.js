@@ -836,54 +836,27 @@
     const enrolledCount = state.members.filter((m) => m.status === 'enrolled').length;
     const onlineBars = state.devices.filter((d) => d.state !== 'muted').length;
 
-    $('#sb-ws-sub').textContent = state.lang === 'zh'
-      ? `${onlineBars} 台 R1 在线 · 内容留本机`
-      : `${onlineBars} R1 online · Local privacy`;
+    const liveForChrome = liveEngine();
+    const liveStChrome = liveForChrome ? liveForChrome.getStatus() : null;
+    const realName = liveStChrome?.profile?.userName || me.name || '雪剑';
+    const realRole = liveStChrome?.profile?.userRole || pick(me.role).split('·')[0].trim() || L('产品负责人', 'Product');
+    const sessTotal = liveStChrome?.sessionCount ?? visAssets.length;
+    const filteredTotal = liveStChrome?.state?.filteredNoiseCount || 0;
 
-    $('#sb-acc-avatar').innerHTML = renderAvatar(me, 'md');
-    $('#sb-acc-name').textContent = me.name;
-    const devTag = dev ? `${finishLabel(dev.finish)} R1` : t('finishNone');
-    $('#sb-acc-role').textContent = `${pick(me.role).split('·')[0].trim()} · ${devTag}`;
+    $('#sb-ws-sub').textContent = liveForChrome
+      ? L(`${sessTotal} 段实录 · 原声留本机`, `${sessTotal} captures · On-device`)
+      : L('等待连接本机 Rutta 引擎', 'Connect local Rutta engine');
 
-    const demoAccounts = ['leo', 'maya', 'chloe'].map(memberById).filter(Boolean);
-    $('#account-menu-items').innerHTML = demoAccounts.map((acc) => {
-      const ad = acc.deviceId ? deviceById(acc.deviceId) : null;
-      const roleDesc = acc.isAdmin
-        ? (state.lang === 'zh' ? '创始人 · 团队管理员' : 'Founder · Admin')
-        : (ad ? (state.lang === 'zh' ? `成员 · ${finishLabel(ad.finish)} R1` : `Member · ${finishLabel(ad.finish)} R1`) : (state.lang === 'zh' ? '成员 · 仅声纹参与（无个人 R1）' : 'Member · Voice only'));
-      return `
-        <button type="button" class="acc-option ${acc.id === state.currentAccountId ? 'is-current' : ''}" data-switch-acc="${acc.id}">
-          ${renderAvatar(acc, 'md')}
-          <span class="acc-opt-meta">
-            <span>${esc(acc.name)}</span>
-            <small>${esc(roleDesc)}</small>
-          </span>
-          ${acc.id === state.currentAccountId ? '<span class="acc-check">✓</span>' : ''}
-        </button>
-      `;
-    }).join('');
-    $$('[data-switch-acc]').forEach((b) => b.addEventListener('click', () => switchAccount(b.dataset.switchAcc)));
+    $('#sb-acc-avatar').innerHTML = `<span class="avatar av-md" style="background:#111827;color:#FFFFFF;">${esc(realName.slice(0, 1))}</span>`;
+    $('#sb-acc-name').textContent = realName;
+    $('#sb-acc-role').textContent = `${realRole} · ${liveForChrome ? L('本机直连', 'Local Live') : L('离线预览', 'Offline')}`;
 
-    const r1StatusShort = dev
-      ? (state.lang === 'zh' ? r1StateMeta(dev.state).shortZh : r1StateMeta(dev.state).shortEn)
-      : (me.visibility === 'self' ? selfVisShort(me) : (state.lang === 'zh' ? '声纹' : 'Voice'));
-
-    // V42 Real-Software Day-30 Navigation (Strict Frequency Order: Today -> Agent -> Apps & Sync -> Audio & Privacy)
-    const appPool = getUserAppPool();
     const pendingAppsCount = getConnectablePendingApps().length;
-    const pendingDraftCount = visAssets.filter((a) => Boolean(a.nudge)).length;
     const workItems = [
-      { id: 'today', icon: ICONS.assets, label: t('navToday'), count: pendingDraftCount > 0 ? L(`${pendingDraftCount} 待核`, `${pendingDraftCount} draft`) : visAssets.length, unread: pendingDraftCount > 0 },
-      { id: 'agent', icon: ICONS.agent, label: t('navAgent'), count: 'MCP' },
+      { id: 'today', icon: ICONS.assets, label: t('navToday'), count: visAssets.length, unread: false },
+      { id: 'agent', icon: ICONS.agent, label: t('navAgent'), count: filteredTotal > 0 ? `V2` : 'V2' },
       { id: 'apps', icon: ICONS.playbooks, label: t('navApps'), count: pendingAppsCount > 0 ? (state.lang === 'zh' ? `${pendingAppsCount} 待连` : `${pendingAppsCount} new`) : `${getConnectedApps().length}/${LIVE_SUPPORTED_AI_IDS.length}`, unread: pendingAppsCount > 0 },
-      { id: 'my-r1', icon: ICONS.r1, label: t('navMyR1'), count: state.micInputMode === 'mac' ? 'Mac' : r1StatusShort }
-    ];
-
-    const adminItems = [
-      { id: 'overview', icon: ICONS.chart, label: t('navOverview') },
-      { id: 'members', icon: ICONS.users, label: t('navMembers'), count: enrolledCount },
-      { id: 'devices', icon: ICONS.devices, label: t('navDevices'), count: `${onlineBars}/${state.devices.length}` },
-      { id: 'governance', icon: ICONS.shield, label: t('navGovernance') }
+      { id: 'my-r1', icon: ICONS.r1, label: t('navMyR1'), count: L('本机', 'Local') }
     ];
 
     const renderNavList = (items) => items.map((it) => `
@@ -897,7 +870,6 @@
     $('#rail-nav').innerHTML = `
       <div class="sb-group-title">${esc(t('grpWork'))}</div>
       ${renderNavList(workItems)}
-      ${isAdmin() ? `<div class="sb-group-title">${esc(t('grpAdmin'))}</div>${renderNavList(adminItems)}` : ''}
     `;
 
     $$('[data-tab]', $('#rail-nav')).forEach((btn) => {
@@ -2230,10 +2202,9 @@
     const q = (state.todaySearch || '').trim().toLowerCase();
 
     const matchesFilter = (a) => {
-      if (filter === 'pending' && !a.nudge) return false;
-      if (filter === 'prompt' && a.captureKind !== 'prompt') return false;
-      if (filter === 'session' && a.captureKind === 'prompt') return false;
-      if (filter === 'private' && a.visibility !== 'private') return false;
+      if (filter === 'l2' && a._valueTier !== 'L2_ACTIONABLE_OR_DECISION') return false;
+      if (filter === 'l1' && a._valueTier !== 'L1_DISCUSSION_OR_NOTE') return false;
+      if (filter === 'noise' && !a._isFilteredNoise) return false;
       if (q) {
         const hay = [
           pick(a.title), pick(a.shortTitle), pick(a.keyFact?.note || ''),
@@ -2271,30 +2242,29 @@
     const renderFeedRow = (a) => {
       const sel = asset && a.id === asset.id;
       const isLiveLocal = Boolean(a._isLiveLocal);
-      const isPrompt = a.captureKind === 'prompt';
-      const isPriv = a.visibility === 'private';
-      const hasNudge = Boolean(a.nudge);
+      const isNoise = Boolean(a._isFilteredNoise);
+      const isL1Note = a._valueTier === 'L1_DISCUSSION_OR_NOTE';
       const spkNames = (a.participants || []).map((p) => {
         if (p.displayName) return p.displayName;
         const m = memberById(p.memberId);
         return (state.speakerAliases?.[p.memberId] || m?.name || p.memberId).split(' ')[0];
       }).join(' · ');
-      const appBadges = (a.deliveries || []).slice(0, 3).map((d) => renderToolMark(d.appId, 'sm')).join('');
+      const appBadges = isNoise ? '' : (a.deliveries || []).slice(0, 3).map((d) => renderToolMark(d.appId, 'sm')).join('');
       return `
-        <button type="button" class="td-feed-item ${sel ? 'is-active' : ''}" data-select-asset="${esc(a.id)}">
+        <button type="button" class="td-feed-item ${sel ? 'is-active' : ''} ${isNoise ? 'is-noise-row' : ''}" data-select-asset="${esc(a.id)}">
           <div class="tdf-top">
             <span class="tdf-time">${esc(pick(a.when))}</span>
-            <span class="tdf-kind ${isLiveLocal ? 'is-live-local' : isPrompt ? 'is-prompt' : isPriv ? 'is-priv' : ''}">
-              ${isLiveLocal ? L('● 本机实录', '● Live') : isPrompt ? L('⚡ 口述', '⚡ Prompt') : isPriv ? L('私密', 'Private') : L('会话', 'Session')}
+            <span class="tdf-kind ${isNoise ? 'is-priv' : isLiveLocal ? 'is-live-local' : ''}">
+              ${isNoise ? L('L0 杂音', 'L0 Noise') : isL1Note ? L('L1 讨论', 'L1 Note') : L('● L2 有效', '● L2 Live')}
             </span>
-            <span class="tdf-status ${hasNudge ? 'is-pending' : isLiveLocal ? 'is-ok' : isPriv ? 'is-priv' : 'is-ok'}">
-              ${hasNudge ? L('● 待确认', '● Draft') : isLiveLocal ? L('✓ 0 弹窗送达', '✓ Auto-sent') : isPriv ? L('仅本机', 'Local') : L('✓ 已同步', '✓ Synced')}
+            <span class="tdf-status ${isNoise ? 'is-priv' : isL1Note ? '' : 'is-ok'}">
+              ${isNoise ? L('已拦截出白板', 'Filtered') : isL1Note ? L('仅留档召回', 'L3 Recall') : L('✓ 已同步三端', '✓ Synced')}
             </span>
           </div>
           <div class="tdf-title">${esc(pick(a.shortTitle))}</div>
           <div class="tdf-meta">
             <span>${esc(spkNames)} · ${esc(a.duration)}</span>
-            <span class="tdf-icons">${appBadges || (hasNudge ? renderToolMark('gmail', 'sm') : '')}</span>
+            <span class="tdf-icons">${appBadges}</span>
           </div>
         </button>
       `;
@@ -2503,11 +2473,18 @@
             </div>
           `;
         }).join('');
+      } else if (asset._isFilteredNoise) {
+        dispatchHTML = `
+          <div class="td-dispatch-empty" style="background:#F8FAFC;border-style:dashed;">
+            <span>${ICONS.shield} <strong>PRISM (Agent) ${L('已拦截出白板与热推', 'Filtered Out of Whiteboard & Push')}</strong>：${esc(asset._routingReason || L('判定为试麦或闲聊杂音，仅保留本机原始录音留档。', 'Detected as mic test or casual banter — kept locally only.'))}</span>
+            <button type="button" class="btn btn-default btn-sm" id="btn-td-ask-agent-empty">${ICONS.agent}<span>${L('查看 PRISM 决策', 'Open PRISM')}</span></button>
+          </div>
+        `;
       } else {
         dispatchHTML = `
           <div class="td-dispatch-empty">
-            <span>${ICONS.lock} ${L('仅保存在你的本机 Mac，未外发任何团队工具。', 'Stored privately on your Mac — not sent to any team app.')}</span>
-            <button type="button" class="btn btn-default btn-sm" id="btn-td-ask-agent-empty">${ICONS.agent}<span>${L('问 Agent', 'Ask Agent')}</span></button>
+            <span>${ICONS.lock} ${L('仅保存在你的本机档案柜（L3），支持随时按需召回。', 'Stored locally in L3 archive — ready for on-demand recall.')}</span>
+            <button type="button" class="btn btn-default btn-sm" id="btn-td-ask-agent-empty">${ICONS.agent}<span>${L('打开 PRISM (Agent)', 'Open PRISM')}</span></button>
           </div>
         `;
       }
@@ -2567,7 +2544,23 @@
         </div>
       `;
     } else {
-      detailHTML = `<div class="td-empty-pane">${L('没有匹配的记录，试试清空筛选条件。', 'No matching captures — try clearing filters.')}</div>`;
+      detailHTML = `
+        <div class="td-empty-pane" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:64px 32px;text-align:center;">
+          <div style="width:44px;height:44px;border-radius:12px;background:#111827;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;">R</div>
+          <strong style="font-size:15px;color:var(--ink);">${liveNow ? L('还没有本机语音记录', 'No Local Captures Yet') : L('未连接到本机 Rutta 引擎', 'Connect Your Local Rutta Engine')}</strong>
+          <p style="max-width:420px;font-size:12.5px;color:var(--label-3);line-height:1.55;margin:0;">
+            ${liveNow
+              ? L('点击右上角「开启 24h 自动拾音」直接开口说话，或点「导入录音」测试多人声纹分离；PRISM (Agent) 会自动去噪、整理拍板并分发到你已连的 AI。', 'Click "Start 24h Mic" or "Import Audio" above. PRISM (Agent) will automatically filter noise, update decisions, and dispatch to your connected AI apps.')
+              : L('本页面已移除所有演示假数据。请先在本机启动 Rutta Bar 引擎（127.0.0.1:41730），即可在此查看真实录音、原文本回溯与 PRISM (Agent) 状态机。', 'All mock demo data has been removed. Start the local Rutta engine on 127.0.0.1:41730 to view your real captures and PRISM (Agent) state machine.')}
+          </p>
+          <div style="display:flex;gap:8px;margin-top:4px;">
+            ${liveNow
+              ? `<button type="button" class="btn btn-primary btn-sm" id="btn-empty-start-mic">${L('开启 24h 自动拾音', 'Start 24h Mic')}</button>
+                 <button type="button" class="btn btn-default btn-sm" id="btn-empty-open-prism">${L('查看 PRISM (Agent)', 'Open PRISM (Agent)')}</button>`
+              : `<a class="btn btn-primary btn-sm" href="http://127.0.0.1:41730/?role=leo&tab=today&skip=1" style="text-decoration:none;display:inline-flex;align-items:center;">${L('切换本机直连 (127.0.0.1:41730) ↗', 'Open Local Engine ↗')}</a>`}
+          </div>
+        </div>
+      `;
     }
 
     root.innerHTML = `
@@ -2602,8 +2595,9 @@
               <div class="td-filter-row">
                 ${[
                   ['all', L('全部', 'All')],
-                  ['pending', L('待确认', 'Drafts')],
-                  ['prompt', L('⚡ 口述', '⚡ Prompts')]
+                  ['l2', L('L2 拍板', 'L2 Decisions')],
+                  ['l1', L('L1 讨论', 'L1 Notes')],
+                  ['noise', L('已拦截杂音', 'Filtered')]
                 ].map(([k, lbl]) => `<button type="button" class="td-fchip ${filter === k ? 'is-active' : ''}" data-td-filter="${k}">${lbl}</button>`).join('')}
               </div>
             </div>
@@ -2621,6 +2615,9 @@
     `;
 
     wireHardwareCapsule(root);
+
+    $('#btn-empty-start-mic', root)?.addEventListener('click', () => $('#btn-toggle-session', root)?.click());
+    $('#btn-empty-open-prism', root)?.addEventListener('click', () => { state.activeTab = 'agent'; renderAll(); });
 
     // Top Capture Controls
     $('#btn-quick-prompt', root)?.addEventListener('click', triggerQuickPromptCapture);
@@ -3065,155 +3062,236 @@
   }
 
   function renderAgentView(root) {
-    const vis = visibleAssetsForCurrentUser();
-    const msgs = state.agentMessages || [];
-    const subUri = state.subscriptions?.mcpUri || 'mcp://localhost:41730/rutta-r1/stream';
-    const quickChips = [
-      { icon: 'claude', label: L('为什么把上线改到 12 月 10 日？', 'Why did launch move to Dec 10?'), q: L('为什么把上线改到 12 月 10 日？', 'Why did launch move to Dec 10?') },
-      { icon: 'hubspot', label: L('把 Acme 复盘发到 HubSpot 和 Gmail', 'Draft Acme debrief (HubSpot + Gmail)'), q: L('把 Acme 复盘发到 HubSpot 和 Gmail', 'Draft Acme debrief for HubSpot & Gmail') },
-      { icon: 'codex', label: L('整理给 Claude / Codex 的项目简报', 'Build brief for Claude & Codex'), q: L('整理给 Claude / Codex 的项目简报', 'Build a brief for Claude & Codex') },
-      { icon: 'notion', label: L('加一条自定义同步规则', 'Add a custom sync rule'), q: L('以后聊到的客户吐槽，不要进待办，直接写入 Notion「用户原声库」并标出紧急度', 'Save customer feedback into Notion Customer VoC DB with priority') }
-    ];
+    const live = liveEngine();
+    const liveSt = live ? live.getStatus() : null;
+    const sessions = live ? (live.getSessions() || []) : [];
+    const stObj = liveSt?.state || { decisions: [], openItems: [], openQuestions: [], recentSessions: [], filteredNoiseCount: 0 };
+    const decisions = stObj.decisions || [];
+    const openItems = (stObj.openItems || []).filter((x) => x.status !== 'done');
+    const resolvedItems = (stObj.openItems || []).filter((x) => x.status === 'done');
+    const openQuestions = (stObj.openQuestions || []).filter((x) => x.status !== 'resolved');
+    const noiseCount = Number(stObj.filteredNoiseCount || sessions.filter((s) => s.value_tier === 'L0_NOISE_OR_BANTER').length || 0);
+    const subUri = liveSt?.mcpEndpoint || 'http://127.0.0.1:41730/mcp';
+    const connectedAi = LIVE_SUPPORTED_AI_IDS.filter((id) => isAppConnected(id));
+    if (!state.prismTab) state.prismTab = 'decisions'; // 'decisions' | 'actions' | 'questions' | 'trace'
+    const pTab = state.prismTab;
+    const qResult = state.prismQueryResult || null;
 
-    const renderDraftCard = (card) => {
-      const isDone = Boolean(state.agentConfirmedCards?.[card.id]);
+    const sampleQueries = decisions.length
+      ? [
+          L('北极星上线时间和预算定了吗？', 'What is Northstar launch time & budget?'),
+          L('莫哥对团队和产品是怎么分工的？', 'How did we divide team responsibilities?'),
+          L('按刚才口头说的理一下当前待办', 'List open actions from our latest talk')
+        ]
+      : [L('按刚才口头说的总结最新决定', 'Summarize our latest spoken decision')];
+
+    const renderLedgerTabBody = () => {
+      if (!live) {
+        return `<div class="prism-empty">${L('连接本机 Rutta 引擎（127.0.0.1:41730）后，PRISM (Agent) 的实时状态机账本与逐场分流决策将自动呈现在此。', 'Connect to local Rutta engine (127.0.0.1:41730) to inspect PRISM (Agent) live state ledger and routing trace.')}</div>`;
+      }
+      if (pTab === 'decisions') {
+        if (!decisions.length) return `<div class="prism-empty">${L('暂无正式拍板记录。PRISM 仅将高信噪比的明确拍板写入此区。', 'No active decisions yet. PRISM only promotes high-signal decisions here.')}</div>`;
+        return `
+          <div class="prism-ledger-list">
+            ${decisions.map((d) => `
+              <div class="prism-ledger-item">
+                <div class="pli-head">
+                  <span class="pli-topic">${esc(d.topic || '项目拍板')}</span>
+                  <span class="pli-slug">${esc(d.topic_key || '')}</span>
+                  <span class="pli-meta">${esc(d.owner ? `负责：${d.owner}` : '')} · ${esc(d.updated_label || '')}</span>
+                </div>
+                <div class="pli-stmt">${esc(d.statement)}</div>
+                ${d.supersedes ? `<div class="pli-sup">${L('已覆盖旧口径', 'Supersedes')}：${esc(d.supersedes)}</div>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+      if (pTab === 'actions') {
+        return `
+          <div class="prism-ledger-list">
+            ${openItems.length ? openItems.map((it) => `
+              <div class="prism-ledger-item">
+                <div class="pli-head">
+                  <span class="pli-badge is-open">${L('待推进', 'Open')}</span>
+                  <span class="pli-topic">${esc(it.owner || L('待定', 'Unassigned'))}</span>
+                  <span class="pli-meta">${esc(it.session_id || '')}</span>
+                </div>
+                <div class="pli-stmt">${esc(it.text)}</div>
+              </div>
+            `).join('') : `<div class="prism-empty">${L('暂无未闭环待办', 'No open action items')}</div>`}
+            ${resolvedItems.length ? `
+              <div class="prism-resolved-strip">
+                <strong>${L('近期口头确认已自动闭环', 'Auto-Resolved via Voice')}：</strong>
+                ${resolvedItems.map((r) => `<span>✓ ${esc(r.text)}（${esc(r.resolution_note || '已完成')}）</span>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+      if (pTab === 'questions') {
+        if (!openQuestions.length) return `<div class="prism-empty">${L('暂无待定事项 — 所有关键问题均已拍板。', 'No open questions — all key topics decided.')}</div>`;
+        return `
+          <div class="prism-ledger-list">
+            ${openQuestions.map((q) => `
+              <div class="prism-ledger-item is-question">
+                <div class="pli-head">
+                  <span class="pli-badge is-tbd">${L('明确待定 · 绝不冒充拍板', 'Open Question · TBD')}</span>
+                  <span class="pli-meta">${esc(q.owner && q.owner !== '待定' ? `跟进：${q.owner}` : L('待确认', 'Unassigned'))} · ${esc(q.session_id || '')}</span>
+                </div>
+                <div class="pli-stmt">${esc(q.question)}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+      // Tab: 'trace' — Per-session refraction & routing audit trail!
+      if (!sessions.length) return `<div class="prism-empty">${L('尚无已处理的本机实录', 'No processed recordings yet')}</div>`;
       return `
-        <div class="ag-draft-card ${isDone ? 'is-done' : ''}">
-          <div class="ag-dc-top">
-            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-              ${renderToolMark(card.appId, 'sm')}
-              <strong style="font-size:12.5px;color:var(--ink);">${esc(card.appName)}</strong>
-              <span class="ag-arch-tag">${esc(card.arch)}</span>
-            </div>
-            <span class="ag-dc-dest">${esc(card.dest)}</span>
-          </div>
-          <div class="ag-dc-body">
-            <div class="ag-dc-title">${esc(card.title)}</div>
-            <div class="ag-dc-text">${esc(card.body)}</div>
-          </div>
-          <div class="ag-dc-foot">
-            <span class="ag-dc-guard">${ICONS.shield}<span>${esc(card.guardrail)}</span></span>
-            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-              ${card.mdCopy ? `<button type="button" class="btn btn-default btn-sm" data-ag-copy-md="${esc(card.id)}">${ICONS.copy}<span>${L('复制 .md', 'Copy .md')}</span></button>` : ''}
-              ${isDone
-                ? `<span class="tag tag-green">✓ ${L('已确认', 'Confirmed')}</span>`
-                : `<button type="button" class="btn btn-primary btn-sm" data-ag-confirm="${esc(card.id)}" data-ag-app="${esc(card.appId)}" data-ag-appname="${esc(card.appName)}" data-ag-title="${esc(card.title)}">${esc(card.cta)}</button>`}
-            </div>
-          </div>
+        <div class="prism-trace-list">
+          ${sessions.map((s) => {
+            const tier = s.value_tier || 'L2_ACTIONABLE_OR_DECISION';
+            const isL0 = tier === 'L0_NOISE_OR_BANTER';
+            const isL1 = tier === 'L1_DISCUSSION_OR_NOTE';
+            const tierCls = isL0 ? 'is-l0' : isL1 ? 'is-l1' : 'is-l2';
+            const tierLbl = isL0 ? L('L0 杂音拦截', 'L0 Filtered') : isL1 ? L('L1 讨论留档', 'L1 Note') : L('L2 拍板/待办', 'L2 Decision');
+            const l1On = !isL0 && s.routing?.push_l1 !== false;
+            const l2On = !isL0 && !isL1 && s.routing?.update_l2 !== false;
+            const ops = (s.state_ops_applied || []).slice(0, 4);
+            const spks = (s.participants || []).map((p) => p.name).join(' · ');
+            return `
+              <button type="button" class="prism-trace-row ${isL0 ? 'is-blocked' : ''}" data-prism-open-session="live-${esc(s.session_id)}">
+                <div class="ptr-main">
+                  <div class="ptr-top">
+                    <span class="ptr-seq">#${esc(s.seq || '')}</span>
+                    <span class="ptr-tier ${tierCls}">${tierLbl}</span>
+                    <strong>${esc(s.title || s.session_id)}</strong>
+                    <span class="ptr-who">${esc(spks)}</span>
+                  </div>
+                  <div class="ptr-reason">${esc(s.routing?.reason || s.summary || '')}</div>
+                  ${ops.length ? `<div class="ptr-ops">${ops.map((op) => `<code>${esc(op)}</code>`).join('')}</div>` : ''}
+                </div>
+                <div class="ptr-lamps">
+                  <span class="prism-lamp ${l1On ? 'is-on' : ''}">L1 热推</span>
+                  <span class="prism-lamp ${l2On ? 'is-on' : ''}">L2 白板</span>
+                  <span class="prism-lamp is-on">L3 原档</span>
+                </div>
+              </button>
+            `;
+          }).join('')}
         </div>
       `;
     };
 
-    const threadHTML = msgs.length ? `
-      <div class="ag-thread">
-        ${msgs.map((m, idx) => {
-          if (m.role === 'user') {
-            return `<div class="ag-row-user"><div class="ag-user-pill">${esc(m.text)}</div></div>`;
-          }
-          const rd = m.ruleDraft;
-          return `
-            <div class="ag-row-agent">
-              <span class="ag-avatar-r" aria-hidden="true">R</span>
-              <div class="ag-agent-col">
-                <p class="ag-reply-p">${esc(m.text)}</p>
-                ${m.whyNot ? `<div class="ag-whynot-line">${esc(m.whyNot)}</div>` : ''}
-                ${m.sourceAssetId ? `<button type="button" class="ag-source-link" data-ag-source="${esc(m.sourceAssetId)}">${ICONS.playCircle}<span>${esc(m.sourceLabel || L('查看原声', 'Check source'))}</span></button>` : ''}
-                ${(m.cards || []).length ? `<div class="ag-cards-stack">${m.cards.map(renderDraftCard).join('')}</div>` : ''}
-                ${rd ? `
-                  <div class="ag-draft-card ${state.agentConfirmedCards?.['rule-' + idx] ? 'is-done' : ''}">
-                    <div class="ag-dc-top">
-                      <div style="display:flex;align-items:center;gap:8px;">
-                        ${renderToolMark(rd.appId, 'sm')}
-                        <strong style="font-size:12.5px;color:var(--ink);">${esc(rd.appName)} · ${esc(humanOpLabel(rd.op))}</strong>
-                      </div>
-                      <span class="ag-dc-dest">${esc(rd.target)}</span>
-                    </div>
-                    <div class="ag-dc-body">
-                      <div class="ag-dc-title">${esc(rd.previewTitle)}</div>
-                      <div class="wc-props-grid" style="margin-top:6px;">
-                        ${(rd.previewProps || []).map((pr) => `<span class="wc-prop-pill"><small>${esc(pr.k)}</small><strong>${esc(pr.v)}</strong></span>`).join('')}
-                      </div>
-                    </div>
-                    <div class="ag-dc-foot">
-                      <span class="ag-dc-guard">${ICONS.shield}<span>${esc(rd.safetyText)}</span></span>
-                      ${state.agentConfirmedCards?.['rule-' + idx]
-                        ? `<span class="tag tag-green">✓ ${L('规则已开启', 'Rule Active')}</span>`
-                        : `<button type="button" class="btn btn-primary btn-sm" data-ag-enable-rule="${idx}">${ICONS.check}<span>${L('开启自动同步', 'Enable Rule')}</span></button>`}
-                    </div>
-                  </div>
-                ` : ''}
-              </div>
-            </div>
-          `;
-        }).join('')}
-      </div>
-    ` : `
-      <div class="ag-hero">
-        <div class="ag-emblem-wrap" aria-hidden="true">
-          <svg class="ag-wave-svg" viewBox="0 0 280 76" fill="none">
-            <path d="M8 38 C 46 14, 72 62, 112 38 S 176 14, 214 38 S 254 54, 272 38" stroke="rgba(47,149,160,0.34)" stroke-width="1.35"/>
-            <path d="M18 38 C 56 58, 86 16, 126 38 S 188 60, 226 38 S 256 26, 270 38" stroke="rgba(0,122,255,0.24)" stroke-width="1.2"/>
-            <path d="M28 38 C 68 24, 98 52, 140 38 S 204 24, 252 38" stroke="rgba(47,149,160,0.18)" stroke-width="1"/>
-          </svg>
-          <div class="ag-r-mark">
-            <svg width="16" height="19" viewBox="-1 -1 21 26" fill="#FFFFFF"><path d="M0 2.3Q0 0 2.2 0h8.2C18.3 0 20.5 10.7 12.2 15.1l5.7 7.55q.8 1.15-.7 1.15h-2.7q-1.55 0-2.63-1.55C9.8 18.75 8.15 15.4 8.15 10.7h3.1q.75 0 .32-.62L7.76 5.25q-.85-1.12-1.75.1L2.5 10.03q-.5.67.31.67h2.71c-.88 3.9-1.73 8.44-1.91 13.1H2.25Q0 23.8 0 21.6Z"/></svg>
-          </div>
-        </div>
-        <h2>${L('今天要推进什么？', 'What should we do next?')}</h2>
-        <p>${L('基于你的本机已授权对话 · 发往团队工具前先预览确认', 'Grounded in your local talks · Preview before any team app')}</p>
-        <div class="ag-chips-grid">
-          ${quickChips.map((ch) => `
-            <button type="button" class="ag-chip" data-ag-quick="${esc(ch.q)}">
-              ${renderToolMark(ch.icon, 'sm')}
-              <span>${esc(ch.label)}</span>
-            </button>
-          `).join('')}
-        </div>
-      </div>
-    `;
-
     root.innerHTML = `
       <header class="pane-bar">
         <div class="pb-title">
-          <span>Agent</span>
+          <span>PRISM (Agent)</span>
+          <span class="pb-meta">${L('语音语境折射与状态机分发中枢', 'Context Refraction & Dispatch Engine')}</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
+          ${live ? `<button type="button" class="btn btn-default btn-sm" id="btn-prism-recompute">↻ ${L('重跑 V2 状态机', 'Recompute V2 State')}</button>` : ''}
           <button type="button" class="btn btn-default btn-sm" id="btn-ag-copy-mcp" title="${esc(subUri)}">
-            <span class="led-dot is-ready" style="width:6px;height:6px;"></span>
+            <span class="led-dot ${live ? 'is-ready' : 'is-off'}" style="width:6px;height:6px;"></span>
             <span style="font-family:var(--mono);font-size:11px;">MCP · 41730</span>
           </button>
         </div>
       </header>
 
       <div class="scroll-y">
-        <div class="agent-wrap">
-          <div class="ag-scope-bar">
-            <div class="ag-scope-left">
-              <span class="ag-scope-label">${L('上下文范围', 'Scope')}</span>
-              <select class="ag-scope-select" id="sel-ag-scope" aria-label="${L('选择对话范围', 'Conversation scope')}">
-                <option value="today" ${state.agentScope === 'today' ? 'selected' : ''}>${L(`全部可见讨论 (${vis.length})`, `All visible talks (${vis.length})`)}</option>
-                ${vis.map((a) => `<option value="${esc(a.id)}" ${state.agentScope === a.id ? 'selected' : ''}>${esc(pick(a.when))} · ${esc(pick(a.shortTitle))}</option>`).join('')}
-              </select>
+        <div class="prism-wrap">
+          <!-- Futuristic Dark-Glass PRISM Telemetry Hero -->
+          <section class="prism-hero">
+            <div class="prism-hero-top">
+              <div class="prism-id">
+                <div class="prism-emblem" aria-hidden="true">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <polygon points="12,2.5 21.5,19.5 2.5,19.5" stroke="url(#prismG)" stroke-width="1.8" fill="rgba(99,102,241,0.16)"/>
+                    <line x1="12" y1="2.5" x2="12" y2="19.5" stroke="rgba(165,180,252,0.55)" stroke-width="1.1"/>
+                    <line x1="2.5" y1="19.5" x2="16.5" y2="11" stroke="rgba(56,189,248,0.65)" stroke-width="1.1"/>
+                    <defs><linearGradient id="prismG" x1="2" y1="3" x2="22" y2="20" gradientUnits="userSpaceOnUse"><stop stop-color="#38BDF8"/><stop offset="0.5" stop-color="#818CF8"/><stop offset="1" stop-color="#C084FC"/></linearGradient></defs>
+                  </svg>
+                </div>
+                <div>
+                  <div class="prism-name-row">
+                    <h2>PRISM (Agent)</h2>
+                    <span class="prism-live-pill ${live ? 'is-on' : ''}">${live ? L('● V2 状态机运行中', '● V2 State Machine Live') : L('离线预览', 'Offline')}</span>
+                  </div>
+                  <p>${L('把杂乱的多人日常录音实时折射为纯净项目状态：拦截试麦杂音、覆盖过期旧口径、拆清已拍板与待定项，并按需分发至已连 AI。', 'Refracts messy multi-speaker voice into clean project state: blocks banter, supersedes stale decisions, separates TBD items, and dispatches cleanly.')}</p>
+                </div>
+              </div>
+              ${live && liveSt?.rollingMd ? `<button type="button" class="prism-wb-btn" id="btn-prism-toggle-wb">${state.prismShowWb ? L('收起三端白板 ▴', 'Hide Whiteboard ▴') : L('透视三端同步白板 ▾', 'Inspect Live Whiteboard ▾')}</button>` : ''}
             </div>
-            <div style="display:flex;align-items:center;gap:6px;">
-              ${msgs.length ? `<button type="button" class="btn btn-ghost btn-sm" id="btn-ag-reset">${ICONS.refresh}<span>${L('新对话', 'Clear')}</span></button>` : ''}
-              <button type="button" class="btn btn-ghost btn-sm" id="btn-ag-go-hub">${L('← 今日记录', '← Today')}</button>
+
+            <div class="prism-stats">
+              <div class="pstat"><strong>${decisions.length}</strong><span>${L('有效拍板（同主题覆写）', 'Active Decisions')}</span></div>
+              <div class="pstat"><strong>${openItems.length}</strong><span>${L('待推进动作（口头消项）', 'Open Actions')}</span></div>
+              <div class="pstat"><strong>${openQuestions.length}</strong><span>${L('明确待定（绝不冒充结论）', 'Open Questions (TBD)')}</span></div>
+              <div class="pstat is-shield"><strong>${noiseCount}</strong><span>${L('已拦截试麦/闲聊杂音', 'Filtered Noise Clips')}</span></div>
             </div>
-          </div>
 
-          ${threadHTML}
+            <div class="prism-pipeline">
+              <div class="pp-node"><b>01 实录输入</b><small>${sessions.length} ${L('段本机原声', 'local clips')}</small></div>
+              <span class="pp-arr">→</span>
+              <div class="pp-node"><b>02 L0 杂音闸门</b><small>${L(`已挡下 ${noiseCount} 段杂音`, `${noiseCount} noise blocked`)}</small></div>
+              <span class="pp-arr">→</span>
+              <div class="pp-node is-core"><b>03 PRISM 状态机</b><small>CREATE · SUPERSEDE · RESOLVE</small></div>
+              <span class="pp-arr">→</span>
+              <div class="pp-node"><b>04 三端直连输出</b><small>${connectedAi.length ? connectedAi.map((x) => x.toUpperCase()).join(' · ') : L('待连接 AI', 'Connect AI')}</small></div>
+            </div>
+          </section>
 
-          <div class="ag-composer-dock">
-            ${msgs.length ? `
-              <div class="ag-mini-chips">
-                ${quickChips.slice(0, 3).map((ch) => `<button type="button" class="ag-mini-chip" data-ag-quick="${esc(ch.q)}">${esc(ch.label)}</button>`).join('')}
+          ${live && state.prismShowWb && liveSt?.rollingMd ? `
+            <section class="prism-wb-drawer">
+              <div class="pwd-head">
+                <strong>${L('当前正实时同步至 Antigravity / Codex / Claude Code 的 L2 白板全文', 'Live L2 Whiteboard Synced Across Antigravity / Codex / Claude Code')}</strong>
+                <button type="button" class="btn btn-default btn-sm" id="btn-prism-copy-wb">${ICONS.copy}<span>${L('复制白板', 'Copy')}</span></button>
+              </div>
+              <pre class="txr-pre">${esc(liveSt.rollingMd)}</pre>
+            </section>
+          ` : ''}
+
+          <!-- Live State Machine Ledger + Per-Session Routing Trace -->
+          <section class="prism-board">
+            <div class="prism-tabs">
+              ${[
+                ['decisions', L(`有效拍板 (${decisions.length})`, `Decisions (${decisions.length})`)],
+                ['actions', L(`待推进动作 (${openItems.length})`, `Actions (${openItems.length})`)],
+                ['questions', L(`明确待定 (${openQuestions.length})`, `Open TBD (${openQuestions.length})`)],
+                ['trace', L(`逐场分流审计 (${sessions.length})`, `Routing Trace (${sessions.length})`)]
+              ].map(([k, lbl]) => `<button type="button" class="prism-tab ${pTab === k ? 'is-active' : ''}" data-prism-tab="${k}">${lbl}</button>`).join('')}
+            </div>
+            <div class="prism-board-body">
+              ${renderLedgerTabBody()}
+            </div>
+          </section>
+
+          <!-- Live Local Recall Verification Bar (Replaces Fake Chatbox!) -->
+          <section class="prism-query-box">
+            <div class="pqb-head">
+              <strong>${L('向 PRISM (Agent) 验证召回与状态回答', 'Test Live PRISM Recall & State')}</strong>
+              <span style="font-size:11.5px;color:var(--label-3);">${L('直查本机状态账本与逐字档案，实时展示命中策略', 'Queries real local ledger & transcripts with recall trace')}</span>
+            </div>
+            <div class="pqb-chips">
+              ${sampleQueries.map((sq) => `<button type="button" class="pqb-chip" data-prism-q="${esc(sq)}">${esc(sq)}</button>`).join('')}
+            </div>
+            <div class="ag-composer" style="margin-top:8px;">
+              <input type="text" id="prism-query-input" value="${esc(state.agentInput || '')}" placeholder="${L('输入任意自然口语测试 PRISM 召回，如“前面谈的北极星预算定了吗？”…', 'Ask naturally to test PRISM recall…')}">
+              <button type="button" class="ag-send-btn" id="btn-prism-query" aria-label="${L('验证', 'Run')}">${ICONS.send}</button>
+            </div>
+            ${qResult ? `
+              <div class="pqb-result">
+                <div class="pqbr-meta">
+                  <span class="pli-badge is-open">${esc(qResult.recallMode || '召回完成')}</span>
+                  <span>${L(`命中 ${qResult.matchedDecisions?.length || 0} 条拍板 · ${qResult.matchedQuestions?.length || 0} 条待定 · ${qResult.matchedSessions?.length || 0} 段原话`, `Matched ${qResult.matchedDecisions?.length || 0} decisions · ${qResult.matchedQuestions?.length || 0} TBD · ${qResult.matchedSessions?.length || 0} clips`)}</span>
+                </div>
+                ${(qResult.matchedDecisions || []).length ? `<div class="pqbr-sec"><b>${L('相关拍板', 'Decisions')}</b>${qResult.matchedDecisions.map((d) => `<div>• <b>${esc(d.topic)}</b>：${esc(d.statement)}${d.supersedes ? ` <em>(${L('替代', 'was')}: ${esc(d.supersedes)})</em>` : ''}</div>`).join('')}</div>` : ''}
+                ${(qResult.matchedQuestions || []).length ? `<div class="pqbr-sec"><b>${L('明确待定', 'Open TBD')}</b>${qResult.matchedQuestions.map((q) => `<div>• ${esc(q.question)}</div>`).join('')}</div>` : ''}
+                ${(qResult.matchedSessions || []).length ? `<div class="pqbr-sec"><b>${L('命中的本机逐字原话', 'Matched Verbatim Quotes')}</b>${qResult.matchedSessions.map((ms) => `<div style="margin-top:4px;"><b>${esc(ms.title)}</b>（${esc((ms.participants || []).join(' · '))}）${(ms.quotes || []).map((qt) => `<div class="pqbr-quote">${esc(qt)}</div>`).join('')}</div>`).join('')}</div>` : ''}
+                ${!(qResult.matchedDecisions?.length || qResult.matchedQuestions?.length || qResult.matchedSessions?.length) ? `<div class="pqbr-sec" style="color:var(--label-3);">${L('本句与历史语音无关，PRISM 保持 100% 静默零注入（不会打扰你的日常编码/写作）。', 'Unrelated to voice archive — PRISM stays 100% silent with zero injection.')}</div>` : ''}
               </div>
             ` : ''}
-            <div class="ag-composer">
-              <input type="text" id="ag-input" value="${esc(state.agentInput || '')}" placeholder="${L('追问某次讨论、指定发往哪个 App，或加一条同步规则…', 'Ask about a talk, draft for an app, or add a sync rule…')}">
-              <button type="button" class="ag-send-btn" id="btn-ag-send" aria-label="${L('发送', 'Send')}">${ICONS.send}</button>
-            </div>
-          </div>
+          </section>
         </div>
       </div>
     `;
@@ -3222,92 +3300,54 @@
 
     $('#btn-ag-copy-mcp', root)?.addEventListener('click', () => {
       navigator.clipboard?.writeText(subUri).catch(() => {});
-      showToast(L('已复制本机 MCP 地址（Claude / Codex / OpenClaw 可直连）', 'Local MCP URI copied (ready for Claude, Codex & OpenClaw)'));
+      showToast(L('已复制本机开放 MCP 地址', 'Local Open MCP URL copied'));
     });
-    $('#sel-ag-scope', root)?.addEventListener('change', (e) => {
-      state.agentScope = e.target.value;
+    $('#btn-prism-toggle-wb', root)?.addEventListener('click', () => {
+      state.prismShowWb = !state.prismShowWb;
       renderView();
     });
-    $('#btn-ag-reset', root)?.addEventListener('click', () => {
-      state.agentMessages = [];
-      renderView();
+    $('#btn-prism-copy-wb', root)?.addEventListener('click', () => {
+      if (liveSt?.rollingMd) navigator.clipboard?.writeText(liveSt.rollingMd).catch(() => {});
+      showToast(L('已复制当前三端同步白板内容', 'Copied live whiteboard'));
     });
-    $('#btn-ag-go-hub', root)?.addEventListener('click', () => {
+    $('#btn-prism-recompute', root)?.addEventListener('click', async () => {
+      const btn = $('#btn-prism-recompute', root);
+      if (btn) { btn.disabled = true; btn.textContent = L('PRISM V2 状态机重算中…', 'Recomputing…'); }
+      showToast(L('PRISM (Agent) 正在用 V2 状态机重跑全部实录…', 'PRISM (Agent) recomputing all recordings…'));
+      const r = await live?.recomputeAgent();
+      if (r && r.ok) showToast(L('✓ V2 状态机重算完成，已同步刷新三端白板', '✓ V2 State Machine recomputed & synced'));
+      else showToast(L(`重算失败：${r?.error || 'engine_error'}`, `Failed: ${r?.error || 'error'}`));
+      renderAll();
+    });
+    $$('[data-prism-tab]', root).forEach((b) => b.addEventListener('click', () => {
+      state.prismTab = b.dataset.prismTab;
+      renderView();
+    }));
+    $$('[data-prism-open-session]', root).forEach((b) => b.addEventListener('click', () => {
+      state.selectedAssetId = b.dataset.prismOpenSession;
       state.activeTab = 'today';
       renderAll();
-    });
-    $$('[data-ag-quick]', root).forEach((b) => b.addEventListener('click', () => submitAgentPrompt(b.dataset.agQuick)));
-    $('#btn-ag-send', root)?.addEventListener('click', () => submitAgentPrompt($('#ag-input', root)?.value || ''));
-    $('#ag-input', root)?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') submitAgentPrompt(e.target.value);
-    });
-    $$('[data-ag-source]', root).forEach((b) => b.addEventListener('click', () => {
-      const target = state.assets.find((a) => a.id === b.dataset.agSource);
-      if (target) {
-        state.selectedAssetId = target.id;
-        state.timelineDay = target.timelineDay || 'today';
+    }));
+
+    const runPrismQuery = async (text) => {
+      const q = String(text || '').trim();
+      if (!q) return;
+      state.agentInput = q;
+      if (!live) {
+        showToast(L('请先连接本机 Rutta 引擎后再测试实时召回', 'Connect local Rutta engine to test live recall'));
+        return;
       }
-      state.activeTab = 'today';
-      renderAll();
-    }));
-    $$('[data-ag-copy-md]', root).forEach((b) => b.addEventListener('click', () => {
-      const cid = b.dataset.agCopyMd;
-      let md = '';
-      (state.agentMessages || []).forEach((m) => (m.cards || []).forEach((c) => { if (c.id === cid && c.mdCopy) md = c.mdCopy; }));
-      if (md) navigator.clipboard?.writeText(md).catch(() => {});
-      showToast(L('已复制 Markdown 项目简报（可直接贴入 Claude / Codex）', 'Copied Markdown brief for Claude & Codex'));
-    }));
-    $$('[data-ag-confirm]', root).forEach((b) => b.addEventListener('click', () => {
-      const cid = b.dataset.agConfirm;
-      const appId = b.dataset.agApp;
-      const appName = b.dataset.agAppname;
-      const title = b.dataset.agTitle;
-      if (!state.agentConfirmedCards) state.agentConfirmedCards = {};
-      state.agentConfirmedCards[cid] = true;
-      if (appId === 'gcal') state.gcalSlot = '16:00';
-      if (appId === 'gmail') {
-        const gmAsset = state.assets.find((a) => a.id === 'asset-gmail-nudge');
-        if (gmAsset && gmAsset.nudge) activateGmailNudgeForAsset(gmAsset, { silentToast: true });
+      const res = await live.queryAgent(q);
+      if (res && res.ok) {
+        state.prismQueryResult = res;
+        renderView();
       }
-      state.deliveryFeed.unshift({
-        time: L('刚刚', 'Just now'),
-        appId: appId === 'gcal' ? 'gmail' : appId,
-        appName,
-        scope: isTeamApp(appId) ? 'team' : 'private',
-        ownerId: state.currentAccountId,
-        assetId: 'asset-hubspot-debrief',
-        zh: `Agent 确认写入：${title}`,
-        en: `Confirmed via Agent: ${title}`
-      });
-      renderView();
-      showToast(L(`已确认并写入 ${appName}`, `Confirmed & sent to ${appName}`));
-    }));
-    $$('[data-ag-enable-rule]', root).forEach((b) => b.addEventListener('click', () => {
-      const idx = Number(b.dataset.agEnableRule);
-      const msg = (state.agentMessages || [])[idx];
-      const d = msg?.ruleDraft;
-      if (!d) return;
-      if (!state.agentConfirmedCards) state.agentConfirmedCards = {};
-      state.agentConfirmedCards['rule-' + idx] = true;
-      if (!state.appRoutes[d.appId]) state.appRoutes[d.appId] = [];
-      state.appRoutes[d.appId].unshift({
-        id: `rt-custom-${Date.now().toString(36)}`,
-        enabled: true,
-        op: d.op,
-        opCls: d.opCls,
-        feature: d.appId === 'notion' ? { zh: 'Database · 用户原声库', en: 'Database · VoC' } : d.name,
-        scopeTag: { zh: d.target.replace(/\s*\(DB\)|\s*\(Page\)/g, ''), en: d.target.replace(/\s*\(DB\)|\s*\(Page\)/g, '') },
-        name: d.name,
-        capability: { zh: d.previewTitle, en: d.previewTitle },
-        trigger: d.trigger,
-        target: d.target,
-        targetOpts: d.targetOpts,
-        fields: d.fields,
-        samplePreview: { zh: d.previewTitle, en: d.previewTitle }
-      });
-      renderAll();
-      showToast(L(`已开启规则并同步至 ${d.appName}`, `Rule enabled for ${d.appName}`));
-    }));
+    };
+    $$('[data-prism-q]', root).forEach((b) => b.addEventListener('click', () => runPrismQuery(b.dataset.prismQ)));
+    $('#btn-prism-query', root)?.addEventListener('click', () => runPrismQuery($('#prism-query-input', root)?.value));
+    $('#prism-query-input', root)?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') runPrismQuery(e.target.value);
+    });
   }
 
   /* =====================================================================
@@ -7703,21 +7743,22 @@
     const agOn = Boolean(liveStatus?.clients?.antigravity?.installed);
     const cxOn = Boolean(liveStatus?.clients?.codex?.installed);
     const clOn = Boolean(liveStatus?.clients?.claude?.installed);
+    const isNoise = s.value_tier === 'L0_NOISE_OR_BANTER';
     const deliveries = [];
-    if (agOn) {
+    if (!isNoise && agOn) {
       deliveries.push({
         appId: 'antigravity',
         appName: 'Antigravity',
         badge: { zh: `已 0 弹窗送达 · ${timeLabel}`, en: `Zero-Popup Delivered · ${timeLabel}` },
         destTitle: '~/.gemini/config/plugins/rutta-bar (L1 Hook + L2 AGENTS.md)',
         bodyLines: [
-          { zh: `已通过 L1 实时热推 Hook + L2 独立白板送达（序列 #${s.seq || 1}），切回 Antigravity 直接开口即可引用。`, en: `Delivered via L1 PreInvocation Hook + L2 isolated AGENTS.md (#${s.seq || 1}). Return to Antigravity and ask directly.` }
+          { zh: `已由 PRISM (Agent) 通过 L1 实时热推 Hook + L2 独立白板送达（序列 #${s.seq || 1}），切回 Antigravity 直接开口即可引用。`, en: `Delivered via PRISM L1 Hook + L2 isolated AGENTS.md (#${s.seq || 1}).` }
         ],
-        promptHint: { zh: '零审批弹窗 · 原声仅留本机 Mac', en: 'Zero approval popups · Audio stays on Mac' },
-        ctaLabel: { zh: '预览注入效果', en: 'Preview Injection' }
+        promptHint: { zh: '零审批弹窗 · 原声仅留本机', en: 'Zero approval popups · Audio stays local' },
+        ctaLabel: { zh: '查看状态', en: 'Inspect' }
       });
     }
-    if (cxOn) {
+    if (!isNoise && cxOn) {
       deliveries.push({
         appId: 'codex',
         appName: 'Codex',
@@ -7726,19 +7767,19 @@
         bodyLines: [
           { zh: `已同步至 Codex 独立上下文区块与免弹窗只读 MCP（严格不触碰 Codex 原生 memories）。`, en: `Synced to Codex isolated context block & zero-popup MCP (native memories untouched).` }
         ],
-        ctaLabel: { zh: '查看 Codex 详情', en: 'Inspect Codex' }
+        ctaLabel: { zh: '查看 Codex', en: 'Inspect Codex' }
       });
     }
-    if (clOn) {
+    if (!isNoise && clOn) {
       deliveries.push({
         appId: 'claude',
         appName: 'Claude',
         badge: { zh: `已同步 · ${timeLabel}`, en: `Synced · ${timeLabel}` },
         destTitle: '~/.claude/CLAUDE.md + settings.json + Claude Desktop MCP',
         bodyLines: [
-          { zh: `已同步至本机 Claude（Claude Code 白板/Hook + Claude Desktop 单只读工具 MCP），保留原有配置零冲突。`, en: `Synced to local Claude (Claude Code Hook/CLAUDE.md + Desktop MCP) with existing config intact.` }
+          { zh: `已同步至本机 Claude（Claude Code 白板/Hook + Claude Desktop 单只读工具 MCP），保留原有配置零冲突。`, en: `Synced to local Claude (Code Hook/CLAUDE.md + Desktop MCP) with existing config intact.` }
         ],
-        ctaLabel: { zh: '查看 Claude 详情', en: 'Inspect Claude' }
+        ctaLabel: { zh: '查看 Claude', en: 'Inspect Claude' }
       });
     }
     const palette = ['#2563EB', '#059669', '#D97706', '#7C3AED', '#DC2626'];
@@ -7778,6 +7819,10 @@
       id: `live-${s.session_id}`,
       _isLiveLocal: true,
       _liveSeq: Number(s.seq) || 0,
+      _valueTier: s.value_tier || 'L2_ACTIONABLE_OR_DECISION',
+      _isFilteredNoise: isNoise,
+      _routingReason: s.routing?.reason || '',
+      _stateOps: s.state_ops_applied || [],
       _liveGraph: s.conversation_graph || null,
       _liveMetrics: s.audio_metrics || null,
       captureKind: durSec <= 22 && speakerNames.length <= 1 ? 'prompt' : 'session',
@@ -7828,9 +7873,9 @@
     if (Array.isArray(sessions)) {
       const baseUrl = window.RuttaLive?.getBaseUrl() || '';
       const mapped = sessions.map((s) => mapLiveSessionToAsset(s, status, baseUrl));
-      const demoOnly = state.assets.filter((a) => !a._isLiveLocal);
-      state.assets = [...mapped, ...demoOnly];
-      if (mapped.length && (selectLatest || !liveInitialized)) {
+      // Real software: ONLY real local recordings, zero mock demo sessions!
+      state.assets = mapped;
+      if (mapped.length && (selectLatest || !liveInitialized || !mapped.some((m) => m.id === state.selectedAssetId))) {
         state.selectedAssetId = mapped[0].id;
       }
       liveInitialized = true;
