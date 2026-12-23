@@ -564,6 +564,17 @@
     return out || { ok: false };
   }
 
+  async function rebuildMemoryIndex() {
+    if (!online) return { ok: false, error: 'offline' };
+    const out = await fetchJson(`${baseUrl}/api/memory/rebuild`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ forceAll: true })
+    }, 30000);
+    await refresh();
+    return out || { ok: false };
+  }
+
   window.RuttaLive = {
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     probe: probeEngine,
@@ -585,6 +596,7 @@
     processAudioFile,
     toggleNativeDaemon,
     recomputeAgent,
-    queryAgent
+    queryAgent,
+    rebuildMemoryIndex
   };
 })();

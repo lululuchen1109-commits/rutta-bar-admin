@@ -3071,6 +3071,9 @@
     const resolvedItems = (stObj.openItems || []).filter((x) => x.status === 'done');
     const openQuestions = (stObj.openQuestions || []).filter((x) => x.status !== 'resolved');
     const noiseCount = Number(stObj.filteredNoiseCount || sessions.filter((s) => s.value_tier === 'L0_NOISE_OR_BANTER').length || 0);
+    const llmEng = liveSt?.llmEngine || null;
+    const memStats = liveSt?.memoryStats || null;
+    const hotKb = liveSt?.rollingMdBytes ? (liveSt.rollingMdBytes / 1024).toFixed(1) : (liveSt?.rollingMd ? (new Blob([liveSt.rollingMd]).size / 1024).toFixed(1) : '0.0');
     const subUri = liveSt?.mcpEndpoint || 'http://127.0.0.1:41730/mcp';
     const connectedAi = LIVE_SUPPORTED_AI_IDS.filter((id) => isAppConnected(id));
     if (!state.prismTab) state.prismTab = 'decisions'; // 'decisions' | 'actions' | 'questions' | 'trace'
@@ -3079,11 +3082,15 @@
 
     const sampleQueries = decisions.length
       ? [
+          L('新项目的发布排期推迟到哪天了？', 'When was the new launch pushed to?'),
           L('北极星上线时间和预算定了吗？', 'What is Northstar launch time & budget?'),
-          L('莫哥对团队和产品是怎么分工的？', 'How did we divide team responsibilities?'),
-          L('按刚才口头说的理一下当前待办', 'List open actions from our latest talk')
+          L('老对话不重启怎么拿到刚聊完的新记忆？', 'How do old sessions get latest memory?'),
+          L('帮我把这个按钮颜色改成蓝色', 'Change this button color to blue (0-pollution test)')
         ]
-      : [L('按刚才口头说的总结最新决定', 'Summarize our latest spoken decision')];
+      : [
+          L('按刚才口头说的总结最新决定', 'Summarize our latest spoken decision'),
+          L('帮我把这个按钮颜色改成蓝色', 'Change this button color to blue')
+        ];
 
     const renderLedgerTabBody = () => {
       if (!live) {
@@ -3187,10 +3194,11 @@
       <header class="pane-bar">
         <div class="pb-title">
           <span>PRISM (Agent)</span>
-          <span class="pb-meta">${L('语音语境折射与状态机分发中枢', 'Context Refraction & Dispatch Engine')}</span>
+          <span class="pb-meta">${L('冷/温/热三层记忆与门控混合 RAG 分发中枢', 'Hot/Warm/Cold Memory & Gated Hybrid RAG Hub')}</span>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;">
-          ${live ? `<button type="button" class="btn btn-default btn-sm" id="btn-prism-recompute">↻ ${L('重跑 V2 状态机', 'Recompute V2 State')}</button>` : ''}
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          ${live ? `<button type="button" class="btn btn-default btn-sm" id="btn-prism-rebuild-mem">⚡ ${L('刷新向量索引', 'Rebuild Index')}</button>` : ''}
+          ${live ? `<button type="button" class="btn btn-default btn-sm" id="btn-prism-recompute">↻ ${L('重跑 V2 状态机', 'Recompute V2')}</button>` : ''}
           <button type="button" class="btn btn-default btn-sm" id="btn-ag-copy-mcp" title="${esc(subUri)}">
             <span class="led-dot ${live ? 'is-ready' : 'is-off'}" style="width:6px;height:6px;"></span>
             <span style="font-family:var(--mono);font-size:11px;">MCP · 41730</span>
@@ -3212,32 +3220,43 @@
                     <defs><linearGradient id="prismG" x1="2" y1="3" x2="22" y2="20" gradientUnits="userSpaceOnUse"><stop stop-color="#38BDF8"/><stop offset="0.5" stop-color="#818CF8"/><stop offset="1" stop-color="#C084FC"/></linearGradient></defs>
                   </svg>
                 </div>
-                <div>
+                <div style="min-width:0;flex:1;">
                   <div class="prism-name-row">
                     <h2>PRISM (Agent)</h2>
-                    <span class="prism-live-pill ${live ? 'is-on' : ''}">${live ? L('● V2 状态机运行中', '● V2 State Machine Live') : L('离线预览', 'Offline')}</span>
+                    <span class="prism-live-pill ${live ? 'is-on' : ''}">${live ? L('● V2 状态机在线', '● V2 Live') : L('离线预览', 'Offline')}</span>
+                    ${llmEng ? `<span class="prism-engine-pill ${llmEng.active ? 'is-ai' : ''}">${esc(llmEng.active ? `AI · ${llmEng.source} (${llmEng.model})` : llmEng.source)}</span>` : ''}
+                    ${memStats ? `<span class="prism-engine-pill is-vec">${esc(memStats.embedWorkerReady ? `ONNX · ${memStats.embedModel} (${memStats.embedDim}d)` : 'FTS5 词法索引')}</span>` : ''}
                   </div>
-                  <p>${L('把杂乱的多人日常录音实时折射为纯净项目状态：拦截试麦杂音、覆盖过期旧口径、拆清已拍板与待定项，并按需分发至已连 AI。', 'Refracts messy multi-speaker voice into clean project state: blocks banter, supersedes stale decisions, separates TBD items, and dispatches cleanly.')}</p>
+                  <p>${L('冷/温/热三层独立语音记忆底座：恒定 2–4 KB 热白板保底新会话，SQLite FTS5 + 512 维 ONNX 温记忆库支撑 365 天递增与旧会话零污染门控秒接。', '3-tier local voice memory: 2–4 KB Hot State, 365-day Warm SQLite FTS5 + 512d ONNX Hybrid RAG for zero-pollution old-session recall, and permanent Cold Archive.')}</p>
                 </div>
               </div>
-              ${live && liveSt?.rollingMd ? `<button type="button" class="prism-wb-btn" id="btn-prism-toggle-wb">${state.prismShowWb ? L('收起三端白板 ▴', 'Hide Whiteboard ▴') : L('透视三端同步白板 ▾', 'Inspect Live Whiteboard ▾')}</button>` : ''}
+              ${live && liveSt?.rollingMd ? `<button type="button" class="prism-wb-btn" id="btn-prism-toggle-wb">${state.prismShowWb ? L('收起三端白板 ▴', 'Hide Whiteboard ▴') : L('透视热白板 ▾', 'Inspect Hot State ▾')}</button>` : ''}
             </div>
 
             <div class="prism-stats">
               <div class="pstat"><strong>${decisions.length}</strong><span>${L('有效拍板（同主题覆写）', 'Active Decisions')}</span></div>
               <div class="pstat"><strong>${openItems.length}</strong><span>${L('待推进动作（口头消项）', 'Open Actions')}</span></div>
-              <div class="pstat"><strong>${openQuestions.length}</strong><span>${L('明确待定（绝不冒充结论）', 'Open Questions (TBD)')}</span></div>
-              <div class="pstat is-shield"><strong>${noiseCount}</strong><span>${L('已拦截试麦/闲聊杂音', 'Filtered Noise Clips')}</span></div>
+              <div class="pstat"><strong>${openQuestions.length}</strong><span>${L('明确待定（绝不冒充结论）', 'Open TBD')}</span></div>
+              <div class="pstat is-shield"><strong>${noiseCount}</strong><span>${L('已拦截试麦/闲聊杂音', 'Filtered Noise')}</span></div>
             </div>
 
-            <div class="prism-pipeline">
-              <div class="pp-node"><b>01 实录输入</b><small>${sessions.length} ${L('段本机原声', 'local clips')}</small></div>
-              <span class="pp-arr">→</span>
-              <div class="pp-node"><b>02 L0 杂音闸门</b><small>${L(`已挡下 ${noiseCount} 段杂音`, `${noiseCount} noise blocked`)}</small></div>
-              <span class="pp-arr">→</span>
-              <div class="pp-node is-core"><b>03 PRISM 状态机</b><small>CREATE · SUPERSEDE · RESOLVE</small></div>
-              <span class="pp-arr">→</span>
-              <div class="pp-node"><b>04 三端直连输出</b><small>${connectedAi.length ? connectedAi.map((x) => x.toUpperCase()).join(' · ') : L('待连接 AI', 'Connect AI')}</small></div>
+            <div class="prism-tiers">
+              <div class="pt-card">
+                <div class="pt-head"><b>① 热白板 · Hot State</b><span class="pt-tag is-hot">${esc(hotKb)} KB</span></div>
+                <small>${L('Upsert 覆写不膨胀 · 同步三端规则区', 'Fixed 2–4 KB Upsert · Synced to 3 AIs')}</small>
+              </div>
+              <div class="pt-card is-core">
+                <div class="pt-head"><b>② 温检索库 · Warm RAG</b><span class="pt-tag is-warm">${esc(memStats ? `${memStats.chunkCount} 段 / ${memStats.vectorCount} 向量` : 'SQLite + ONNX')}</span></div>
+                <small>${esc(memStats ? `FTS5 + 512d · 内存 ${memStats.ramVectorKb} KB（2万条仅 ${memStats.projectedYear20kMb} MB）` : 'SQLite FTS5 + 512d local ONNX vectors')}</small>
+              </div>
+              <div class="pt-card">
+                <div class="pt-head"><b>③ 冷档案 · Cold Archive</b><span class="pt-tag">${esc(liveSt?.sessionCount ?? sessions.length)} ${L('场原录', 'clips')}</span></div>
+                <small>${L('完整原声与逐字稿永久留存本机', 'Full audio & verbatim kept locally')}</small>
+              </div>
+              <div class="pt-card">
+                <div class="pt-head"><b>④ 门控输出 · Gated</b><span class="pt-tag is-gate">0 污染</span></div>
+                <small>${esc(connectedAi.length ? `${connectedAi.map((x) => x.toUpperCase()).join(' · ')} · 无关返 {}` : L('待连接 AI · 无关返回 {}', 'Connect AI · {} on unrelated'))}</small>
+              </div>
             </div>
           </section>
 
@@ -3266,29 +3285,31 @@
             </div>
           </section>
 
-          <!-- Live Local Recall Verification Bar (Replaces Fake Chatbox!) -->
+          <!-- Live Local Hybrid RAG + Strict Gate Verification Bar -->
           <section class="prism-query-box">
             <div class="pqb-head">
-              <strong>${L('向 PRISM (Agent) 验证召回与状态回答', 'Test Live PRISM Recall & State')}</strong>
-              <span style="font-size:11.5px;color:var(--label-3);">${L('直查本机状态账本与逐字档案，实时展示命中策略', 'Queries real local ledger & transcripts with recall trace')}</span>
+              <strong>${L('门控混合 RAG（FTS5 + 512 维 ONNX 向量）实机验证台', 'Live Gated Hybrid RAG (FTS5 + 512d ONNX) Tester')}</strong>
+              <span style="font-size:11.5px;color:var(--label-3);">${L('与门控 Hook / MCP 共用同一引擎，实时透明展示余弦分、FTS5 分与耗时', 'Runs the exact same local engine powering Hook & MCP with live telemetry')}</span>
             </div>
             <div class="pqb-chips">
               ${sampleQueries.map((sq) => `<button type="button" class="pqb-chip" data-prism-q="${esc(sq)}">${esc(sq)}</button>`).join('')}
             </div>
             <div class="ag-composer" style="margin-top:8px;">
-              <input type="text" id="prism-query-input" value="${esc(state.agentInput || '')}" placeholder="${L('输入任意自然口语测试 PRISM 召回，如“前面谈的北极星预算定了吗？”…', 'Ask naturally to test PRISM recall…')}">
+              <input type="text" id="prism-query-input" value="${esc(state.agentInput || '')}" placeholder="${L('输入任意跨表述问题或无关代码问题，实测余弦分与 0 污染门控…', 'Test semantic paraphrase or unrelated code prompt…')}">
               <button type="button" class="ag-send-btn" id="btn-prism-query" aria-label="${L('验证', 'Run')}">${ICONS.send}</button>
             </div>
             ${qResult ? `
-              <div class="pqb-result">
+              <div class="pqb-result ${qResult.gated ? 'is-pass' : 'is-blocked'}">
                 <div class="pqbr-meta">
-                  <span class="pli-badge is-open">${esc(qResult.recallMode || '召回完成')}</span>
-                  <span>${L(`命中 ${qResult.matchedDecisions?.length || 0} 条拍板 · ${qResult.matchedQuestions?.length || 0} 条待定 · ${qResult.matchedSessions?.length || 0} 段原话`, `Matched ${qResult.matchedDecisions?.length || 0} decisions · ${qResult.matchedQuestions?.length || 0} TBD · ${qResult.matchedSessions?.length || 0} clips`)}</span>
+                  <span class="pli-badge ${qResult.gated ? 'is-pass' : 'is-block'}">${qResult.gated ? '✓ ' : '⊘ '}${esc(qResult.recallMode || (qResult.gated ? '门控放行' : '静默拦截'))}</span>
+                  ${qResult.latency_ms ? `<span class="pqbr-pill">${L('总耗时', 'Total')} ${esc(qResult.latency_ms.total)}ms · ONNX ${esc(qResult.latency_ms.embed_ms)}ms · ${L('点积', 'Dot')} ${esc(qResult.latency_ms.vec_scan_ms)}ms · FTS5 ${esc(qResult.latency_ms.fts_ms)}ms</span>` : ''}
+                  <span class="pqbr-pill">${L('最高向量余弦', 'Max Cos')} ${esc(Number(qResult.top_vec_sim || 0).toFixed(3))} · FTS5 ${esc(Number(qResult.top_fts_score || 0).toFixed(2))}</span>
                 </div>
+                ${qResult.gate_reason ? `<div class="pqbr-reason">${L('门控依据', 'Gate')}：${esc(qResult.gate_reason)}</div>` : ''}
                 ${(qResult.matchedDecisions || []).length ? `<div class="pqbr-sec"><b>${L('相关拍板', 'Decisions')}</b>${qResult.matchedDecisions.map((d) => `<div>• <b>${esc(d.topic)}</b>：${esc(d.statement)}${d.supersedes ? ` <em>(${L('替代', 'was')}: ${esc(d.supersedes)})</em>` : ''}</div>`).join('')}</div>` : ''}
                 ${(qResult.matchedQuestions || []).length ? `<div class="pqbr-sec"><b>${L('明确待定', 'Open TBD')}</b>${qResult.matchedQuestions.map((q) => `<div>• ${esc(q.question)}</div>`).join('')}</div>` : ''}
-                ${(qResult.matchedSessions || []).length ? `<div class="pqbr-sec"><b>${L('命中的本机逐字原话', 'Matched Verbatim Quotes')}</b>${qResult.matchedSessions.map((ms) => `<div style="margin-top:4px;"><b>${esc(ms.title)}</b>（${esc((ms.participants || []).join(' · '))}）${(ms.quotes || []).map((qt) => `<div class="pqbr-quote">${esc(qt)}</div>`).join('')}</div>`).join('')}</div>` : ''}
-                ${!(qResult.matchedDecisions?.length || qResult.matchedQuestions?.length || qResult.matchedSessions?.length) ? `<div class="pqbr-sec" style="color:var(--label-3);">${L('本句与历史语音无关，PRISM 保持 100% 静默零注入（不会打扰你的日常编码/写作）。', 'Unrelated to voice archive — PRISM stays 100% silent with zero injection.')}</div>` : ''}
+                ${(qResult.matchedSessions || []).length ? `<div class="pqbr-sec"><b>${L('命中的本机逐字原话', 'Matched Verbatim Quotes')}</b>${qResult.matchedSessions.map((ms) => `<div style="margin-top:6px;"><b>${esc(ms.title)}</b>（${esc((ms.participants || []).join(' · '))}） <span class="pqbr-score-tag">Cos ${esc(Number(ms.vec_sim || 0).toFixed(3))} · FTS5 ${esc(Number(ms.fts_score || 0).toFixed(2))} · 融合 ${esc(Number(ms.fused_score || 0).toFixed(2))}</span>${(ms.quotes || []).map((qt) => `<div class="pqbr-quote">${esc(qt)}</div>`).join('')}</div>`).join('')}</div>` : ''}
+                ${!qResult.gated ? `<div class="pqbr-sec" style="color:var(--label-2);">${L('门控判定与语音记忆无关 → Hook 直接向 AI 返回空对象', 'Below gate threshold → Hook emits empty')} <code>{}</code>${L('（0 Token 注入、0 Context Rot 污染）。', ' (0 tokens, 0 Context Rot).')}</div>` : ''}
               </div>
             ` : ''}
           </section>
@@ -3309,6 +3330,14 @@
     $('#btn-prism-copy-wb', root)?.addEventListener('click', () => {
       if (liveSt?.rollingMd) navigator.clipboard?.writeText(liveSt.rollingMd).catch(() => {});
       showToast(L('已复制当前三端同步白板内容', 'Copied live whiteboard'));
+    });
+    $('#btn-prism-rebuild-mem', root)?.addEventListener('click', async () => {
+      const btn = $('#btn-prism-rebuild-mem', root);
+      if (btn) { btn.disabled = true; btn.textContent = L('构建 FTS5 + 向量索引中…', 'Indexing…'); }
+      const r = await live?.rebuildMemoryIndex();
+      if (r && r.ok) showToast(L(`✓ 温记忆库已刷新：${r.chunkCount} 段切片 / ${r.vectorCount} 条 512 维向量 (${r.elapsed_ms}ms)`, `✓ Warm index rebuilt: ${r.chunkCount} chunks`));
+      else showToast(L(`索引刷新失败：${r?.error || 'error'}`, `Failed: ${r?.error || 'error'}`));
+      renderAll();
     });
     $('#btn-prism-recompute', root)?.addEventListener('click', async () => {
       const btn = $('#btn-prism-recompute', root);
