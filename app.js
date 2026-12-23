@@ -3638,19 +3638,35 @@
         ${!nConn ? `
           <div class="notion-setup-card">
             <div class="nsc-head">
-              <strong>${L('3 步直连你当前打开的 Notion（30 秒本机实测）', 'Connect Your Open Notion in 3 Steps (30s)')}</strong>
-              <a class="btn btn-default btn-sm" href="https://www.notion.so/profile/integrations" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">${L('去 Notion 新建 Token ↗', 'Get Notion Token ↗')}</a>
+              <strong>${L('一键授权连接 Notion（与海外客户体验 100% 一致）', '1-Click Connect Notion (Official OAuth 2.0)')}</strong>
+              <span class="pli-badge ${notionStatus?.oauthReady ? 'is-pass' : 'is-open'}">${notionStatus?.oauthReady ? L('● OAuth 已就绪', '● OAuth Ready') : L('待填入一次厂商凭证', '1-Time App Setup')}</span>
             </div>
-            <ol class="nsc-steps">
-              <li>${L('点击右上角「去 Notion 新建 Token」，新建一个 <b>Internal Integration</b>，复制以 <code>ntn_</code> 开头的 Secret Token。', 'Click <b>Get Notion Token</b>, create an Internal Integration, and copy the <code>ntn_...</code> secret.')}</li>
-              <li>${L('切回你已打开的 Notion 页面或数据库，点右上角 <b>··· → Connections → 勾选你的 Integration</b>（Notion 严格按页授权，未勾选页面 Rutta 完全不可见）。', 'In your Notion page/database, click <b>··· → Connections</b> and select your integration.')}</li>
-              <li>${L('把 Token 粘贴到下方（仅以 <code>0600</code> 权限保存在你本机 <code>~/.rutta/notion.json</code>，绝不上传），点击连接即可自动扫描你的现有表结构。', 'Paste the token below (stored locally in <code>~/.rutta/notion.json</code>) and scan your databases.')}</li>
-            </ol>
-            <div class="nsc-input-row">
-              <input type="password" id="notion-token-input" placeholder="ntn_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off">
-              <button type="button" class="btn btn-primary" id="btn-notion-connect" ${!live ? 'disabled' : ''}>${L('连接并扫描表结构', 'Connect & Scan')}</button>
-            </div>
-            ${notionStatus?.oauthReady ? `<div style="margin-top:8px;"><a class="btn btn-default btn-sm" href="${esc(live?.getBaseUrl() || 'http://127.0.0.1:41730')}/api/notion/oauth/start" style="text-decoration:none;">${L('或使用正式 Notion OAuth 2.0 一键授权 ↗', 'Or Connect via Notion OAuth 2.0 ↗')}</a></div>` : ''}
+            <p style="margin:0;font-size:12px;color:var(--label-2);line-height:1.55;">
+              ${L('客户点击下方按钮后直接弹出 Notion 官方选页授权窗，勾选想要同步的页面/数据库点 Allow 即可完成，无需复制任何 Token，之后由 PRISM Agent 自动识别全部表结构与 Relation 关联。', 'Click below to open Notion’s official Page Picker, approve access once, and PRISM automatically maps your databases and Relations.')}
+            </p>
+            ${notionStatus?.oauthReady ? `
+              <div style="display:flex;align-items:center;gap:10px;margin-top:4px;flex-wrap:wrap;">
+                <a class="btn btn-primary" href="${esc(live?.getBaseUrl()?.replace('127.0.0.1', 'localhost') || 'http://localhost:41730')}/api/notion/oauth/start" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;">${L('一键授权连接 Notion ↗', 'Connect Notion with 1 Click ↗')}</a>
+                <span style="font-size:11px;color:var(--label-3);font-family:var(--mono);">Client: ${esc(notionStatus.oauthClientIdMasked || '')}</span>
+              </div>
+            ` : `
+              <div class="notion-empty-db-box" style="margin-top:2px;">
+                <strong>${L('首次启用一键 OAuth：粘贴一次 Rutta 厂商凭证（仅需配置 1 次，所有用户永久免配）', '1-Time Vendor OAuth Setup (Never Shown to End Users)')}</strong>
+                <div style="font-size:11.5px;margin-top:4px;">${L('在 Notion 开发者页新建 Public (OAuth) 连接，Redirect URI 填：', 'Register a Public (OAuth) connection in Notion with Redirect URI:')} <code>${esc(notionStatus?.oauthRedirectUri || 'http://localhost:41730/api/notion/oauth/callback')}</code></div>
+                <div class="nsc-input-row" style="margin-top:8px;">
+                  <input type="text" id="notion-oauth-cid" placeholder="OAuth Client ID" autocomplete="off">
+                  <input type="password" id="notion-oauth-csec" placeholder="OAuth Client Secret" autocomplete="off">
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-notion-save-oauth" ${!live ? 'disabled' : ''}>${L('保存并开启一键授权', 'Save & Enable')}</button>
+                </div>
+              </div>
+            `}
+            <details style="margin-top:4px;font-size:11.5px;color:var(--label-3);">
+              <summary style="cursor:pointer;user-select:none;">${L('研发调试兜底：使用 Internal Integration Token (ntn_...) 连接', 'Developer Fallback: Connect with Internal Integration Token')}</summary>
+              <div class="nsc-input-row" style="margin-top:8px;">
+                <input type="password" id="notion-token-input" placeholder="ntn_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off">
+                <button type="button" class="btn btn-default btn-sm" id="btn-notion-connect" ${!live ? 'disabled' : ''}>${L('用 Token 连接', 'Connect Token')}</button>
+              </div>
+            </details>
           </div>
         ` : `
           <div class="notion-live-card">
@@ -3772,6 +3788,19 @@
         <button type="button" class="btn btn-default" id="btn-ad-preview">${ICONS.playCircle}<span>${L('看写入示意', 'Workflow Demo')}</span></button>
         <button type="button" class="btn btn-primary" id="btn-ad-done">${L('完成', 'Done')}</button>
       `;
+
+      $('#btn-notion-save-oauth', body)?.addEventListener('click', async () => {
+        const cid = String($('#notion-oauth-cid', body)?.value || '').trim();
+        const csec = String($('#notion-oauth-csec', body)?.value || '').trim();
+        if (!cid || !csec) { showToast(L('请填完 OAuth Client ID 和 Client Secret', 'Enter both Client ID and Client Secret')); return; }
+        const r = await live.saveNotionOAuthApp({ clientId: cid, clientSecret: csec });
+        if (r?.ok) {
+          showToast(L('✓ 已保存 OAuth 凭证！现在直接点「一键授权连接 Notion」即可', '✓ OAuth ready — click Connect Notion now'));
+          renderAppDetailSheet();
+        } else {
+          showToast(r?.error || 'Save failed');
+        }
+      });
 
       $('#btn-notion-connect', body)?.addEventListener('click', async () => {
         const inp = $('#notion-token-input', body);

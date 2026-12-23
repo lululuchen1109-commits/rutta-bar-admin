@@ -586,6 +586,17 @@
     return out || { ok: false, error: 'network_error' };
   }
 
+  async function saveNotionOAuthApp(payload) {
+    if (!online) return { ok: false, error: 'offline' };
+    const out = await fetchJson(`${baseUrl}/api/notion/oauth/app-config`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload || {})
+    }, 10000);
+    await refresh();
+    return out || { ok: false };
+  }
+
   async function disconnectNotion() {
     if (!online) return { ok: false, error: 'offline' };
     const out = await fetchJson(`${baseUrl}/api/notion/disconnect`, { method: 'POST' }, 8000);
@@ -667,6 +678,7 @@
     queryAgent,
     rebuildMemoryIndex,
     connectNotion,
+    saveNotionOAuthApp,
     disconnectNotion,
     scanNotion,
     updateNotionConfig,
