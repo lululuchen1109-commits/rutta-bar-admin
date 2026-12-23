@@ -2815,6 +2815,7 @@
         const k = b.dataset.tdOpenExt;
         if (k.endsWith(':antigravity')) { openAppDetailSheet('antigravity'); return; }
         if (k.endsWith(':codex') && asset._isLiveLocal) { openAppDetailSheet('codex'); return; }
+        if (k.endsWith(':claude') && asset._isLiveLocal) { openAppDetailSheet('claude'); return; }
         if (!state.confirmedDeliveries) state.confirmedDeliveries = {};
         state.confirmedDeliveries[k] = true;
         renderView();
@@ -3313,9 +3314,11 @@
     const hwBlocked = isAppHardwareBlocked(aid);
     const canAuth = canManageAppAuth(aid);
     const displayName = aid === 'gmail' ? 'Gmail & Google Calendar' : (c?.name || aid);
-    const isLiveNativeClient = aid === 'antigravity' || aid === 'codex';
+    const isLiveNativeClient = aid === 'antigravity' || aid === 'codex' || aid === 'claude';
     const live = liveEngine();
     const liveStatus = live ? live.getStatus() : null;
+    const liveClientInfo = liveStatus?.clients?.[aid] || null;
+    const isNotInstalledLocally = Boolean(live && isLiveNativeClient && liveClientInfo && liveClientInfo.detected === false);
     const amb = live ? live.getAmbientState() : null;
 
     $('#ad-app-icon').innerHTML = renderToolMark(aid, 'lg');
@@ -3326,16 +3329,50 @@
     const act = $('#ad-actions');
 
     const oneClickAuthCardHTML = isLiveNativeClient ? (() => {
+      if (isNotInstalledLocally) {
+        const dlUrl = liveClientInfo?.downloadUrl || '#';
+        const memNote = liveClientInfo?.membershipNote || L('接入层免费，不锁高阶企业会员', 'Local connector is free — no enterprise paywall');
+        return `
+          <div class="ad-missing-card">
+            <div class="ad-live-head">
+              <strong>${L(`本机未检测到 ${displayName}`, `${displayName} Not Installed on This Mac`)}</strong>
+              <span class="ad-live-pill is-muted">${L('未安装', 'Not Installed')}</span>
+            </div>
+            <p class="ad-missing-desc">
+              ${L(`为了保持本机干净，Rutta Bar 不会为未安装的应用写入任何配置文件。下载并安装 ${displayName} 后，点击下方「重新检测」即可 1 键连通。`, `To keep your Mac clean, Rutta Bar never writes orphan config files. Install ${displayName} and click Re-detect below for 1-click setup.`)}
+            </p>
+            <div class="ad-missing-meta">
+              <span>${ICONS.shield} ${esc(memNote)}</span>
+            </div>
+            <div class="ad-missing-meta" style="margin-top:4px;opacity:0.85;">
+              <span>${L(`也可直接使用本机开放 MCP（${liveStatus?.mcpEndpoint || 'http://127.0.0.1:41730/mcp'}）接入其他任意 Agent`, `Or subscribe directly via Open Local MCP (${liveStatus?.mcpEndpoint || 'http://127.0.0.1:41730/mcp'})`)}</span>
+            </div>
+          </div>
+        `;
+      }
       const isAg = aid === 'antigravity';
+      const isClaude = aid === 'claude';
+      const claudeSurfaces = liveClientInfo?.surfaces || {};
+      const ccDet = Boolean(claudeSurfaces.claude_code?.detected);
+      const cdDet = Boolean(claudeSurfaces.claude_desktop?.detected);
+      const claudeSurfaceLabel = (ccDet && cdDet)
+        ? L('同时打通 Claude Code（Hook + CLAUDE.md + 免审批 MCP）与 Claude Desktop（本机 MCP）', 'Connects both Claude Code (Hook + CLAUDE.md + MCP) and Claude Desktop (Local MCP)')
+        : ccDet
+          ? L('写入 Claude Code Hook + CLAUDE.md 独立区块 + 预放行只读 MCP', 'Writes Claude Code Hook + isolated CLAUDE.md + auto-approved MCP')
+          : L('写入 Claude Desktop 单只读工具 MCP（claude_desktop_config.json）', 'Writes single read-only MCP into Claude Desktop (claude_desktop_config.json)');
       const step1Title = isAg
         ? L('写入零弹窗原生插件（~/.gemini/config/plugins/rutta-bar）', 'Install zero-popup plugin (~/.gemini/config/plugins/rutta-bar)')
-        : L('写入 Codex Hook 热推 + AGENTS.md 独立区块 + 本机 MCP', 'Write Codex Hook + isolated AGENTS.md block + local MCP');
+        : isClaude
+          ? claudeSurfaceLabel
+          : L('写入 Codex Hook 热推 + AGENTS.md 独立区块 + 免弹窗只读 MCP', 'Write Codex Hook + isolated AGENTS.md block + zero-popup MCP');
       const step1Sub = isAg
         ? L('启用 L1 5ms 实时热推 + L2 独立白板，绝不触碰你原有规则，全程 0 弹窗', 'Enables L1 5ms live hook + L2 isolated rules — zero popups, never touches existing rules')
-        : L('保留原有 AGENTS.md，严格不触碰 Codex 原生 memories 数据库', 'Preserves existing AGENTS.md — strictly never touches Codex native memories/');
+        : isClaude
+          ? L('100% 保留你原有的 MCP 与 CLAUDE.md 规则；Desktop 版首次生效需重启一次 Claude，免费版即可直连 MCP', 'Preserves existing MCPs & CLAUDE.md; Desktop needs 1 restart and works even on Claude Free')
+          : L('保留原有 Obsidian 等 AGENTS.md 规则，绝不触碰 memories/；L2+L3 立刻 0 弹窗生效（输入一次 /hooks 可加开老窗口热推）', 'Preserves existing AGENTS.md & memories/; L2+L3 work zero-popup right away (run /hooks once for live push)');
       const step2Title = L('开启 Mac 24h 连续自动拾音（模拟 R1 常驻）', 'Enable Mac 24h hands-free capture (R1 simulation)');
       const step2Sub = L('首次仅需点一次麦克风「允许」，之后每段话停顿 3.5 秒自动转写推送，无需点发送', 'Allow mic once — every utterance auto-dispatches after a 3.5s pause with zero manual clicks');
-      const step3Title = L('本机离线 Whisper 转写 + 开放 MCP 闭环', 'Local offline Whisper STT + Open MCP feed');
+      const step3Title = L('本机离线声纹分离转写 + 开放 MCP 闭环', 'Local offline diarization STT + Open MCP feed');
       const step3Sub = live
         ? L(`原声 100% 留存 ~/.rutta/recordings/ · MCP：${liveStatus?.mcpEndpoint || 'http://127.0.0.1:41730/mcp'}`, `Audio stays 100% local in ~/.rutta/recordings/ · MCP: ${liveStatus?.mcpEndpoint || 'http://127.0.0.1:41730/mcp'}`)
         : L('连接本机 Rutta 引擎后即刻生效，原声 100% 留存本机 Mac', 'Activates live when local Rutta engine runs — raw audio stays 100% on Mac');
@@ -3361,6 +3398,16 @@
               </div>
             </div>
           ` : ''}
+          ${live && isClaude ? `
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px;">
+              <span class="ad-live-pill ${claudeSurfaces.claude_code?.installed ? 'is-live' : (ccDet ? '' : 'is-muted')}">
+                Claude Code: ${claudeSurfaces.claude_code?.installed ? L('已直连', 'Connected') : (ccDet ? L('已检测到', 'Detected') : L('未安装', 'Not Installed'))}
+              </span>
+              <span class="ad-live-pill ${claudeSurfaces.claude_desktop?.installed ? 'is-live' : (cdDet ? '' : 'is-muted')}">
+                Claude Desktop: ${claudeSurfaces.claude_desktop?.installed ? L('已直连', 'Connected') : (cdDet ? L('已检测到', 'Detected') : L('未安装', 'Not Installed'))}
+              </span>
+            </div>
+          ` : ''}
           <div class="ad-live-steps">
             <div class="ad-live-step ${s1Done ? 'is-done' : ''}" id="ad-step-1">
               <span class="ad-step-num">${s1Done ? '✓' : '1'}</span>
@@ -3377,7 +3424,7 @@
           </div>
           ${live && isConn && liveStatus?.rollingMd ? `
             <details class="ad-l2-details">
-              <summary>${L('查看当前实时推送给 Antigravity 的白板内容（L2 rules/AGENTS.md）', 'Inspect live rolling snapshot (L2 rules/AGENTS.md)')}</summary>
+              <summary>${L(`查看当前实时推送给 ${displayName} 的白板内容（L2 滚动快照）`, `Inspect live rolling snapshot for ${displayName}`)}</summary>
               <pre class="ad-l2-pre">${esc(liveStatus.rollingMd)}</pre>
             </details>
           ` : ''}
@@ -3389,11 +3436,13 @@
       <div class="ad-status-row">
         <span class="asc-status-dot ${isConn ? '' : 'is-off'}">
           <i></i>
-          ${isConn
-            ? (live && isLiveNativeClient
-                ? (amb?.active ? L('本机已连接 · 24h 自动拾音中', 'Connected Live · 24h Mic Active') : L('本机插件已生效 · 零弹窗模式', 'Plugin Active · Zero-Popup Mode'))
-                : L('已连接 · 运行中', 'Connected · Active'))
-            : hwBlocked ? L('需配发个人 R1', 'Needs Personal R1') : L('未授权连接', 'Not Connected')}
+          ${isNotInstalledLocally
+            ? L('本机未安装此应用', 'Not Installed on This Mac')
+            : isConn
+              ? (live && isLiveNativeClient
+                  ? (amb?.active ? L('本机已连接 · 24h 自动拾音中', 'Connected Live · 24h Mic Active') : L('本机直连已生效 · 零弹窗模式', 'Connected Live · Zero-Popup Mode'))
+                  : L('已连接 · 运行中', 'Connected · Active'))
+              : hwBlocked ? L('需配发个人 R1', 'Needs Personal R1') : L('未授权连接', 'Not Connected')}
         </span>
         <span class="asc-scope-chip ${isTeam ? 'is-team' : ''}">${isTeam ? L('团队共享', 'Team Shared') : L('个人工具', 'Personal')}</span>
       </div>
@@ -3423,7 +3472,13 @@
       </div>
     `;
 
-    if (isLiveNativeClient && canAuth) {
+    if (isNotInstalledLocally) {
+      const dlUrl = liveClientInfo?.downloadUrl || 'https://rutta.io';
+      act.innerHTML = `
+        <button type="button" class="btn btn-default" id="btn-ad-redetect">${L('安装后重新检测', 'Re-detect App')}</button>
+        <a class="btn btn-primary" href="${esc(dlUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-flex;align-items:center;">${L(`前往下载 ${displayName} ↗`, `Download ${displayName} ↗`)}</a>
+      `;
+    } else if (isLiveNativeClient && canAuth) {
       act.innerHTML = isConn ? `
         <button type="button" class="btn btn-ghost" id="btn-ad-auth">${L('断开连接', 'Disconnect')}</button>
         <button type="button" class="btn btn-default" id="btn-ad-reauth">${L('重走一键授权流', 'Replay 1-Click Auth')}</button>
@@ -3468,6 +3523,15 @@
       renderAppDetailSheet();
     }));
 
+    $('#btn-ad-redetect', act)?.addEventListener('click', async () => {
+      if (live) await live.refresh();
+      renderAll();
+      renderAppDetailSheet();
+      const nowDet = Boolean(live?.getStatus()?.clients?.[aid]?.detected);
+      showToast(nowDet
+        ? L(`✓ 已检测到 ${displayName}，现在可一键授权连接`, `✓ Detected ${displayName} — ready for 1-click connect`)
+        : L(`仍未检测到 ${displayName}，请确认已拖入「应用程序」文件夹`, `${displayName} still not found in Applications`));
+    });
     $('#btn-ad-probe-local', body)?.addEventListener('click', async () => {
       const ok = await window.RuttaLive?.probe({ interactive: true });
       if (ok) {
@@ -3605,7 +3669,12 @@
         status: live ? L('Hook + AGENTS', 'Hook + AGENTS') : L('编程上下文 · R1-108', 'Dev context · Ticket'),
         offStatus: live ? L('点击一键授权', '1-Click Auth') : L('点击连接', 'Connect')
       },
-      { id: 'claude', name: 'Claude', status: L('项目背景已就绪', 'Context drafted') },
+      {
+        id: 'claude',
+        name: 'Claude',
+        status: live ? L('Code + Desktop 直连', 'Code + Desktop Live') : L('项目背景已就绪', 'Context drafted'),
+        offStatus: live ? L('点击一键授权', '1-Click Auth') : L('点击连接', 'Connect')
+      },
       { id: 'notion', name: 'Notion', status: L('排期原位更新', 'Roadmap updated') },
       { id: 'slack', name: 'Slack', status: L('#product 3 行草稿', '#product draft') },
       { id: 'hubspot', name: 'HubSpot', status: L('商机备注 · 金额锁定', 'Deal note drafted') },
@@ -3697,12 +3766,13 @@
             <div class="rfb-dispatch-list">
               ${flowRows.map((fr) => {
                 const conn = isAppConnected(fr.id);
-                const isLiveClient = Boolean(live && (fr.id === 'antigravity' || fr.id === 'codex'));
+                const isLiveClient = Boolean(live && (fr.id === 'antigravity' || fr.id === 'codex' || fr.id === 'claude'));
+                const notInstalled = Boolean(isLiveClient && liveStatus?.clients?.[fr.id]?.detected === false);
                 return `
-                  <button type="button" class="rfb-app-row ${conn ? '' : 'is-off'}" data-open-app-sheet="${fr.id}">
+                  <button type="button" class="rfb-app-row ${notInstalled ? 'is-not-installed' : (conn ? '' : 'is-off')}" data-open-app-sheet="${fr.id}">
                     ${renderToolMark(fr.id, 'sm')}
                     <strong class="rfb-app-name">${esc(fr.name)}</strong>
-                    <span class="rfb-app-status ${conn && isLiveClient ? 'is-live-on' : ''}">${conn ? esc(fr.status) : esc(fr.offStatus || L('点击连接', 'Connect'))}</span>
+                    <span class="rfb-app-status ${conn && isLiveClient ? 'is-live-on' : ''}">${notInstalled ? L('未安装', 'Not Installed') : (conn ? esc(fr.status) : esc(fr.offStatus || L('点击连接', 'Connect')))}</span>
                   </button>
                 `;
               }).join('')}
@@ -3712,19 +3782,40 @@
       </section>
     `;
 
+    const rawAiIds = ['antigravity', 'claude', 'codex'];
+    const sortedAiIds = live
+      ? [...rawAiIds].sort((a, b) => {
+          const rank = (id) => {
+            const info = liveStatus?.clients?.[id];
+            if (info && info.detected === false) return 2;
+            if (isAppConnected(id)) return 0;
+            return 1;
+          };
+          return rank(a) - rank(b);
+        })
+      : rawAiIds;
+    const anyAiDetected = !live || rawAiIds.some((id) => liveStatus?.clients?.[id]?.detected !== false);
+
     const groups = [
-      { title: L('AI 助手与编程', 'AI & Coding'), sub: L('零弹窗热推 Hook · 本机 MCP', 'Zero-popup hook · Local MCP'), ids: ['antigravity', 'claude', 'codex'] },
-      { title: L('项目文档与团队通知', 'Projects & Chat'), sub: L('原位更新 · 3 行精简草稿', 'In-place updates · 3-line digests'), ids: ['notion', 'slack'] },
-      { title: L('客户跟进与邮件', 'Sales & Mail'), sub: L('金额锁定 · 仅存草稿绝不代发', 'Amount locked · Drafts only'), ids: ['hubspot', 'gmail'] },
-      { title: L('本机私密与订阅流', 'Local Private & Feed'), sub: L('0ms 本机直写 · 零云端存储', '0ms on-Mac · Zero cloud'), ids: ['apple', '__voice_feed__'] }
+      { key: 'ai', title: L('AI 助手与编程', 'AI & Coding'), sub: L('零弹窗热推 Hook · 本机 MCP', 'Zero-popup hook · Local MCP'), ids: sortedAiIds },
+      { key: 'proj', title: L('项目文档与团队通知', 'Projects & Chat'), sub: L('原位更新 · 3 行精简草稿', 'In-place updates · 3-line digests'), ids: ['notion', 'slack'] },
+      { key: 'crm', title: L('客户跟进与邮件', 'Sales & Mail'), sub: L('金额锁定 · 仅存草稿绝不代发', 'Amount locked · Drafts only'), ids: ['hubspot', 'gmail'] },
+      { key: 'local', title: L('本机私密与订阅流', 'Local Private & Feed'), sub: L('0ms 本机直写 · 零云端存储', '0ms on-Mac · Zero cloud'), ids: ['apple', '__voice_feed__'] }
     ];
 
     const settingsListHTML = groups.map((g) => `
       <section class="apple-list-group">
         <div class="alg-head">
           <strong>${esc(g.title)}</strong>
-          <span>${esc(g.sub)}</span>
+          ${g.key === 'ai' && live
+            ? `<button type="button" class="alg-redetect-btn" id="btn-redetect-local-apps">${L('↻ 重新检测本机应用', '↻ Re-detect Local Apps')}</button>`
+            : `<span>${esc(g.sub)}</span>`}
         </div>
+        ${g.key === 'ai' && live && !anyAiDetected ? `
+          <div class="alg-empty-ai-banner">
+            <span>${L('本机暂未检测到 Antigravity / Claude / Codex — 安装任意一款后点「重新检测」，或直接使用下方的开放本机 MCP 订阅。', 'No supported AI apps detected yet — install any app above and Re-detect, or use Open Local MCP below.')}</span>
+          </div>
+        ` : ''}
         <div class="apple-list-card">
           ${g.ids.map((aid) => {
             if (aid === '__voice_feed__') {
@@ -3747,19 +3838,31 @@
             const hwBlocked = isAppHardwareBlocked(aid);
             const activeCnt = getActiveRouteCount(aid);
             const totalCnt = (state.appRoutes[aid] || []).length;
-            const isLiveClient = Boolean(live && (aid === 'antigravity' || aid === 'codex'));
+            const isLiveClient = Boolean(live && (aid === 'antigravity' || aid === 'codex' || aid === 'claude'));
+            const clientInfo = isLiveClient ? liveStatus?.clients?.[aid] : null;
+            const notInstalled = Boolean(isLiveClient && clientInfo && clientInfo.detected === false);
+            let liveConnBadge = L('本机直连', 'Live');
+            if (aid === 'claude' && clientInfo?.surfaces) {
+              const cc = clientInfo.surfaces.claude_code?.installed;
+              const cd = clientInfo.surfaces.claude_desktop?.installed;
+              if (cc && cd) liveConnBadge = L('Code + Desktop', 'Code + Desktop');
+              else if (cc) liveConnBadge = L('Claude Code', 'Claude Code');
+              else if (cd) liveConnBadge = L('Desktop MCP', 'Desktop MCP');
+            }
             return `
-              <button type="button" class="apple-app-row" data-open-app-sheet="${aid}">
+              <button type="button" class="apple-app-row ${notInstalled ? 'is-not-installed' : ''}" data-open-app-sheet="${aid}">
                 ${renderToolMark(aid, 'md')}
                 <span class="aar-main">
-                  <strong>${esc(appLabel(aid))}${isLiveClient && isConn ? '<span class="aar-live-dot" title="Local Engine Live"></span>' : ''}</strong>
-                  <small>${esc(pick(c?.trustBrief) || '')}</small>
+                  <strong>${esc(appLabel(aid))}${isLiveClient && isConn && !notInstalled ? '<span class="aar-live-dot" title="Local Engine Live"></span>' : ''}</strong>
+                  <small>${notInstalled ? L('本机未安装 · 点此查看下载与重新检测', 'Not installed on this Mac · Click to download or re-detect') : esc(pick(c?.trustBrief) || '')}</small>
                 </span>
                 <span class="aar-right">
-                  <span class="aar-state ${isConn ? 'is-on' : ''}">
-                    ${isConn
-                      ? (isLiveClient ? L('本机直连', 'Live') : L(`已开启 ${activeCnt}/${totalCnt}`, `${activeCnt}/${totalCnt} On`))
-                      : hwBlocked ? L('需个人 R1', 'Needs R1') : (isLiveClient ? L('一键授权', 'Authorize') : L('未连接', 'Off'))}
+                  <span class="aar-state ${notInstalled ? 'is-missing' : (isConn ? 'is-on' : '')}">
+                    ${notInstalled
+                      ? L('未安装', 'Not Installed')
+                      : isConn
+                        ? (isLiveClient ? liveConnBadge : L(`已开启 ${activeCnt}/${totalCnt}`, `${activeCnt}/${totalCnt} On`))
+                        : hwBlocked ? L('需个人 R1', 'Needs R1') : (isLiveClient ? L('一键授权', 'Authorize') : L('未连接', 'Off'))}
                   </span>
                   <span class="aar-chev">›</span>
                 </span>
@@ -3800,6 +3903,14 @@
     $('#btn-open-subscribe-sheet', root)?.addEventListener('click', () => openConnectWizard());
     $('#btn-row-voice-feed', root)?.addEventListener('click', () => openConnectWizard());
     $('#btn-open-prompt-pair', root)?.addEventListener('click', () => openPromptPairModal());
+    $('#btn-redetect-local-apps', root)?.addEventListener('click', async () => {
+      const lv = liveEngine();
+      if (lv) {
+        await lv.refresh();
+        renderAll();
+        showToast(L('已重新扫描本机已安装的 AI 客户端', 'Re-scanned local AI apps on this Mac'));
+      }
+    });
     $$('[data-open-app-sheet]', root).forEach((b) => b.addEventListener('click', () => openAppDetailSheet(b.dataset.openAppSheet)));
     $('#btn-rfb-live-mic', root)?.addEventListener('click', async () => {
       const lv = liveEngine();
@@ -7437,6 +7548,7 @@
     const summaryText = (s.summary || rawTitle).trim();
     const agOn = Boolean(liveStatus?.clients?.antigravity?.installed);
     const cxOn = Boolean(liveStatus?.clients?.codex?.installed);
+    const clOn = Boolean(liveStatus?.clients?.claude?.installed);
     const deliveries = [];
     if (agOn) {
       deliveries.push({
@@ -7458,9 +7570,21 @@
         badge: { zh: `已同步 · ${timeLabel}`, en: `Synced · ${timeLabel}` },
         destTitle: '~/.codex/hooks.json + AGENTS.md',
         bodyLines: [
-          { zh: `已同步至 Codex 独立上下文区块与本机 MCP（严格不触碰 Codex 原生 memories）。`, en: `Synced to Codex isolated context block & local MCP (native memories untouched).` }
+          { zh: `已同步至 Codex 独立上下文区块与免弹窗只读 MCP（严格不触碰 Codex 原生 memories）。`, en: `Synced to Codex isolated context block & zero-popup MCP (native memories untouched).` }
         ],
         ctaLabel: { zh: '查看 Codex 详情', en: 'Inspect Codex' }
+      });
+    }
+    if (clOn) {
+      deliveries.push({
+        appId: 'claude',
+        appName: 'Claude',
+        badge: { zh: `已同步 · ${timeLabel}`, en: `Synced · ${timeLabel}` },
+        destTitle: '~/.claude/CLAUDE.md + settings.json + Claude Desktop MCP',
+        bodyLines: [
+          { zh: `已同步至本机 Claude（Claude Code 白板/Hook + Claude Desktop 单只读工具 MCP），保留原有配置零冲突。`, en: `Synced to local Claude (Claude Code Hook/CLAUDE.md + Desktop MCP) with existing config intact.` }
+        ],
+        ctaLabel: { zh: '查看 Claude 详情', en: 'Inspect Claude' }
       });
     }
     const palette = ['#2563EB', '#059669', '#D97706', '#7C3AED', '#DC2626'];
@@ -7532,10 +7656,12 @@
     if (!status) return;
     const agOn = Boolean(status.clients?.antigravity?.installed);
     const cxOn = Boolean(status.clients?.codex?.installed);
+    const clOn = Boolean(status.clients?.claude?.installed);
     Object.values(state.userProfiles || {}).forEach((p) => {
       if (!p.personalConnected) p.personalConnected = {};
       p.personalConnected.antigravity = agOn;
       p.personalConnected.codex = cxOn;
+      p.personalConnected.claude = clOn;
       if (p.subscriptions && status.mcpEndpoint) {
         p.subscriptions.mcpUri = status.mcpEndpoint;
       }
