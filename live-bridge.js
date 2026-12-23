@@ -575,6 +575,74 @@
     return out || { ok: false };
   }
 
+  async function connectNotion(token) {
+    if (!online) return { ok: false, error: 'offline' };
+    const out = await fetchJson(`${baseUrl}/api/notion/connect`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token })
+    }, 25000);
+    await refresh();
+    return out || { ok: false, error: 'network_error' };
+  }
+
+  async function disconnectNotion() {
+    if (!online) return { ok: false, error: 'offline' };
+    const out = await fetchJson(`${baseUrl}/api/notion/disconnect`, { method: 'POST' }, 8000);
+    await refresh();
+    return out || { ok: false };
+  }
+
+  async function scanNotion() {
+    if (!online) return { ok: false, error: 'offline' };
+    const out = await fetchJson(`${baseUrl}/api/notion/scan`, { method: 'POST' }, 25000);
+    await refresh();
+    return out || { ok: false };
+  }
+
+  async function updateNotionConfig(patch) {
+    if (!online) return { ok: false, error: 'offline' };
+    const out = await fetchJson(`${baseUrl}/api/notion/config`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch || {})
+    }, 10000);
+    await refresh();
+    return out || { ok: false };
+  }
+
+  async function bootstrapNotion(parentPageId = '') {
+    if (!online) return { ok: false, error: 'offline' };
+    const out = await fetchJson(`${baseUrl}/api/notion/bootstrap`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ parentPageId })
+    }, 35000);
+    await refresh();
+    return out || { ok: false };
+  }
+
+  async function previewNotionSync(opts = {}) {
+    if (!online) return { ok: false, error: 'offline' };
+    const out = await fetchJson(`${baseUrl}/api/notion/preview`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(opts)
+    }, 15000);
+    return out || { ok: false };
+  }
+
+  async function syncNotionNow(opts = {}) {
+    if (!online) return { ok: false, error: 'offline' };
+    const out = await fetchJson(`${baseUrl}/api/notion/sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(opts)
+    }, 45000);
+    await refresh();
+    return out || { ok: false };
+  }
+
   window.RuttaLive = {
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     probe: probeEngine,
@@ -597,6 +665,13 @@
     toggleNativeDaemon,
     recomputeAgent,
     queryAgent,
-    rebuildMemoryIndex
+    rebuildMemoryIndex,
+    connectNotion,
+    disconnectNotion,
+    scanNotion,
+    updateNotionConfig,
+    bootstrapNotion,
+    previewNotionSync,
+    syncNotionNow
   };
 })();
