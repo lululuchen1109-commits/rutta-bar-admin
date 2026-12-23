@@ -6084,6 +6084,22 @@ body:not(.has-menubar) .desk-canvas.is-zoomed { padding-top: 0; }
 }
 .pwd-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 12.5px; }
 
+.prism-policy-bar {
+  background: #FFFFFF; border-radius: 13px; padding: 12px 15px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.03), 0 0 0 0.5px var(--sep-strong);
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+}
+.ppb-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ppb-label { font-size: 11px; font-weight: 600; color: var(--label-3); }
+.ppb-segs { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; background: #F1F5F9; padding: 3px; border-radius: 9px; }
+.ppb-btn {
+  height: 26px; padding: 0 10px; border-radius: 7px; font-size: 11.4px; font-weight: 560;
+  color: var(--label-2); transition: all 0.12s;
+}
+.ppb-btn:hover { color: var(--ink); }
+.ppb-btn.is-active { background: #FFFFFF; color: var(--ink); box-shadow: 0 1px 2px rgba(15,23,42,0.09); }
+.prism-ledger-item.is-audit-block { background: #FAFBFD; opacity: 0.86; }
+
 .prism-board {
   background: #FFFFFF; border-radius: 14px; overflow: hidden;
   box-shadow: 0 1px 3px rgba(0,0,0,0.03), 0 0 0 0.5px var(--sep-strong);

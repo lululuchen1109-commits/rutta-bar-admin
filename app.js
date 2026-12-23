@@ -3073,23 +3073,27 @@
     const noiseCount = Number(stObj.filteredNoiseCount || sessions.filter((s) => s.value_tier === 'L0_NOISE_OR_BANTER').length || 0);
     const llmEng = liveSt?.llmEngine || null;
     const memStats = liveSt?.memoryStats || null;
+    const gateAudit = liveSt?.gateAudit || [];
+    const hookPolicy = liveSt?.profile?.hookPolicy || 'strict_gated';
+    const globalRulesMode = liveSt?.profile?.globalRulesMode || 'rolling_whiteboard';
     const hotKb = liveSt?.rollingMdBytes ? (liveSt.rollingMdBytes / 1024).toFixed(1) : (liveSt?.rollingMd ? (new Blob([liveSt.rollingMd]).size / 1024).toFixed(1) : '0.0');
     const subUri = liveSt?.mcpEndpoint || 'http://127.0.0.1:41730/mcp';
     const connectedAi = LIVE_SUPPORTED_AI_IDS.filter((id) => isAppConnected(id));
-    if (!state.prismTab) state.prismTab = 'decisions'; // 'decisions' | 'actions' | 'questions' | 'trace'
+    if (!state.prismTab) state.prismTab = 'decisions'; // 'decisions' | 'actions' | 'questions' | 'trace' | 'audit'
     const pTab = state.prismTab;
     const qResult = state.prismQueryResult || null;
 
     const sampleQueries = decisions.length
       ? [
-          L('新项目的发布排期推迟到哪天了？', 'When was the new launch pushed to?'),
           L('北极星上线时间和预算定了吗？', 'What is Northstar launch time & budget?'),
           L('老对话不重启怎么拿到刚聊完的新记忆？', 'How do old sessions get latest memory?'),
-          L('帮我把这个按钮颜色改成蓝色', 'Change this button color to blue (0-pollution test)')
+          L('把北极星项目的名字翻译成英文', 'Translate Northstar name to English (expect {})'),
+          L('把你刚才的回答缩成一句话', 'Shorten your previous answer (expect {})'),
+          L('不要用任何录音，只润色这句话：「北极星周五评审」', 'Opt-out polish test (expect {})')
         ]
       : [
-          L('按刚才口头说的总结最新决定', 'Summarize our latest spoken decision'),
-          L('帮我把这个按钮颜色改成蓝色', 'Change this button color to blue')
+          L('按刚才会上定的结论帮我推进', 'Follow up on our latest meeting'),
+          L('把刚才那段代码缩进改成两个空格', 'Indent previous code (expect {})')
         ];
 
     const renderLedgerTabBody = () => {
@@ -3147,6 +3151,23 @@
                   <span class="pli-meta">${esc(q.owner && q.owner !== '待定' ? `跟进：${q.owner}` : L('待确认', 'Unassigned'))} · ${esc(q.session_id || '')}</span>
                 </div>
                 <div class="pli-stmt">${esc(q.question)}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+      if (pTab === 'audit') {
+        if (!gateAudit.length) return `<div class="prism-empty">${L('尚无门控判定记录。在下方测试台发问或切到 AI 提问后，每一次放行与静默拦截 {} 都会实时显示于此（不留用户原话）。', 'No gate evaluations yet. Every Hook pass or silent {} block appears here in real time.')}</div>`;
+        return `
+          <div class="prism-ledger-list">
+            ${gateAudit.map((a) => `
+              <div class="prism-ledger-item ${a.gated ? '' : 'is-audit-block'}">
+                <div class="pli-head">
+                  <span class="pli-badge ${a.gated ? 'is-pass' : 'is-block'}">${a.gated ? L('✓ 最小注入放行', '✓ Minimal Inject') : L('⊘ 静默返回 {}', '⊘ Silent {}')}</span>
+                  <span class="pli-slug">${esc(a.stage || '')}</span>
+                  <span class="pli-meta">${esc(a.latency_ms)}ms · Cos ${esc(Number(a.top_vec_sim || 0).toFixed(2))} · FTS ${esc(Number(a.top_fts_score || 0).toFixed(2))} · ${esc((a.ts || '').slice(11, 19))}</span>
+                </div>
+                <div class="pli-stmt" style="font-size:12.2px;">${esc(a.reason || '')}${a.matched_title ? ` → <b>${esc(a.matched_title)}</b>` : ''}</div>
               </div>
             `).join('')}
           </div>
@@ -3270,14 +3291,40 @@
             </section>
           ` : ''}
 
-          <!-- Live State Machine Ledger + Per-Session Routing Trace -->
+          <!-- Live Policy Controls: Precision-First Hook Mode & Global Rules Boundary -->
+          ${live ? `
+            <section class="prism-policy-bar">
+              <div class="ppb-group">
+                <span class="ppb-label">${L('Hook 介入策略（无价值时保持 0 存在感）', 'Hook Eligibility Mode (Invisible Unless Needed)')}</span>
+                <div class="ppb-segs">
+                  ${[
+                    ['strict_gated', L('精准静默（推荐 · 5 步门控）', 'Strict 5-Step Gate')],
+                    ['pull_only', L('零侵入（关 Hook · 仅 MCP）', 'Pull-Only (No Hook)')],
+                    ['proactive', L('会议积极模式', 'Proactive')]
+                  ].map(([k, lbl]) => `<button type="button" class="ppb-btn ${hookPolicy === k ? 'is-active' : ''}" data-hook-policy="${k}">${lbl}</button>`).join('')}
+                </div>
+              </div>
+              <div class="ppb-group">
+                <span class="ppb-label">${L('全局规则文件写入策略', 'Global Rules File Mode')}</span>
+                <div class="ppb-segs">
+                  ${[
+                    ['minimal_pointer', L('极简接入说明（零隐形泄露）', 'Minimal Pointer Only')],
+                    ['rolling_whiteboard', L('同步热白板', 'Sync Hot State')]
+                  ].map(([k, lbl]) => `<button type="button" class="ppb-btn ${globalRulesMode === k ? 'is-active' : ''}" data-rules-mode="${k}">${lbl}</button>`).join('')}
+                </div>
+              </div>
+            </section>
+          ` : ''}
+
+          <!-- Live State Machine Ledger + Per-Session Routing Trace + Gate Audit -->
           <section class="prism-board">
             <div class="prism-tabs">
               ${[
                 ['decisions', L(`有效拍板 (${decisions.length})`, `Decisions (${decisions.length})`)],
                 ['actions', L(`待推进动作 (${openItems.length})`, `Actions (${openItems.length})`)],
                 ['questions', L(`明确待定 (${openQuestions.length})`, `Open TBD (${openQuestions.length})`)],
-                ['trace', L(`逐场分流审计 (${sessions.length})`, `Routing Trace (${sessions.length})`)]
+                ['trace', L(`逐场分流审计 (${sessions.length})`, `Routing Trace (${sessions.length})`)],
+                ['audit', L(`门控判定日志 (${gateAudit.length})`, `Gate Audit (${gateAudit.length})`)]
               ].map(([k, lbl]) => `<button type="button" class="prism-tab ${pTab === k ? 'is-active' : ''}" data-prism-tab="${k}">${lbl}</button>`).join('')}
             </div>
             <div class="prism-board-body">
@@ -3351,6 +3398,24 @@
     $$('[data-prism-tab]', root).forEach((b) => b.addEventListener('click', () => {
       state.prismTab = b.dataset.prismTab;
       renderView();
+    }));
+    $$('[data-hook-policy]', root).forEach((b) => b.addEventListener('click', async () => {
+      const mode = b.dataset.hookPolicy;
+      await live?.updateProfile({ hookPolicy: mode });
+      showToast(mode === 'pull_only'
+        ? L('已切换为「零侵入模式」：Hook 将永久返回 {}，仅按需走 MCP', 'Switched to Pull-Only (Hook muted)')
+        : mode === 'proactive'
+          ? L('已切换为「会议积极模式」', 'Switched to Proactive mode')
+          : L('已切换为「精准静默（5 步门控）」：优先保障 0 误注入', 'Switched to Strict 5-Step Gate'));
+      renderAll();
+    }));
+    $$('[data-rules-mode]', root).forEach((b) => b.addEventListener('click', async () => {
+      const mode = b.dataset.rulesMode;
+      await live?.updateProfile({ globalRulesMode: mode });
+      showToast(mode === 'minimal_pointer'
+        ? L('✓ 全局规则已切换为「极简接入说明」，不再写入会议正文（零隐形泄露）', '✓ Global rules set to Minimal Pointer Only')
+        : L('✓ 全局规则已恢复同步热白板', '✓ Global rules set to Sync Hot State'));
+      renderAll();
     }));
     $$('[data-prism-open-session]', root).forEach((b) => b.addEventListener('click', () => {
       state.selectedAssetId = b.dataset.prismOpenSession;
