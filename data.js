@@ -30,13 +30,13 @@ window.createInitialRuttaState = function () {
 
     // V28: Clean Separation of Workspace Shared Pipelines vs Per-Account Isolated Personal State
     workspaceConnectors: {
-      notion: true,
-      hubspot: true,
-      slack: true
+      notion: false,
+      hubspot: false,
+      slack: false
     },
     userProfiles: {
       leo: {
-        personalConnected: { antigravity: false, claude: true, gmail: false, apple: true, codex: true },
+        personalConnected: { antigravity: true, claude: true, gmail: false, apple: false, codex: true },
         disabledRoutes: ['rt-gmail-draft', 'rt-gcal-hold'],
         selectedHubApp: 'claude',
         localAudioCache: '7d',
@@ -600,9 +600,9 @@ window.createInitialRuttaState = function () {
         discoveredTargets: ['Northstar · Sprint R1', 'Firmware & Acoustics Backlog']
       },
       {
-        id: 'codex', name: 'Codex & Linear', mark: 'CX', cls: 'tm-codex', kind: 'Local MCP & Issues',
-        connected: true, authChannel: 'local-mcp', target: 'Local MCP + Sprint R1', mode: 'Local MCP · 12ms', scope: 'personal',
-        trustBrief: { zh: '仅共享工程评审摘要 · 绝不上传源码', en: 'Eng review notes only · Never uploads source code' },
+        id: 'codex', name: 'Codex', mark: 'CX', cls: 'tm-codex', kind: 'AI Agent · Hook & Local MCP',
+        connected: true, authChannel: 'local-mcp', target: '~/.codex/AGENTS.md + MCP', mode: 'L1 Hook + L2 AGENTS + L3 MCP', scope: 'personal',
+        trustBrief: { zh: '零弹窗 L2 白板 + 只读 MCP · 绝不碰原有 Obsidian 与 memories', en: 'Zero-popup L2 snapshot + read-only MCP · Preserves your AGENTS.md & memories' },
         allowedScopes: { zh: ['向 ~/.codex/mcp.json 暴露本机 @rutta-r1 上下文', '同步更新 Linear Issue State 与验证评论'], en: ['Expose local @rutta-r1 context to Codex MCP', 'Update Linear Issue state & verification notes'] },
         deniedScopes: { zh: ['绝不读取或上传本地源代码仓库', '仅本机端口通信，零外网中转'], en: ['Never reads or uploads local source code', 'Local loopback only — zero external relay'] },
         discoveredTargets: ['~/.codex/mcp.json (Local)', 'Linear · Sprint R1']

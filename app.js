@@ -178,10 +178,13 @@
   function myDevice() { const m = signedInMember(); return m?.deviceId ? deviceById(m.deviceId) : null; }
 
   /* ---------- V44 Unified 8-App Pool & Personal vs Workspace State Engine ---------- */
-  const UNIFIED_APP_POOL = ['antigravity', 'claude', 'gmail', 'notion', 'hubspot', 'slack', 'apple', 'codex'];
+  const UNIFIED_APP_POOL = ['antigravity', 'claude', 'codex', 'notion', 'slack', 'hubspot', 'gmail', 'apple'];
+  const LIVE_SUPPORTED_AI_IDS = ['antigravity', 'claude', 'codex'];
+  const COMING_SOON_APP_IDS = ['notion', 'slack', 'hubspot', 'gmail', 'apple'];
   const TEAM_APP_IDS = ['notion', 'hubspot', 'slack'];
-  const PERSONAL_APP_IDS = ['antigravity', 'claude', 'gmail', 'apple', 'codex'];
+  const PERSONAL_APP_IDS = ['antigravity', 'claude', 'codex', 'gmail', 'apple'];
   const liveEngine = () => (window.RuttaLive && window.RuttaLive.isOnline() ? window.RuttaLive : null);
+  const isComingSoonApp = (appId) => COMING_SOON_APP_IDS.includes(appId) || appId === 'gcal' || appId === 'linear';
 
   function isTeamApp(appId) { return TEAM_APP_IDS.includes(appId); }
 
@@ -229,14 +232,14 @@
   }
 
   function isAppConnected(appId) {
-    if (appId === 'gcal') return isAppConnected('gmail');
-    if (appId === 'linear') return isAppConnected('codex');
+    if (isComingSoonApp(appId)) return false;
     if (isTeamApp(appId)) return Boolean(state.workspaceConnectors?.[appId]);
     if (isAppHardwareBlocked(appId)) return false;
     return Boolean(currentProfile().personalConnected?.[appId]);
   }
 
   function canManageAppAuth(appId) {
+    if (isComingSoonApp(appId)) return false;
     if (isTeamApp(appId)) return isAdmin();
     if (isAppHardwareBlocked(appId)) return false;
     return true;
@@ -308,11 +311,17 @@
   }
 
   function getConnectablePendingApps() {
-    return getUnconnectedApps().filter((id) => canManageAppAuth(id));
+    const live = liveEngine();
+    const st = live ? live.getStatus() : null;
+    return LIVE_SUPPORTED_AI_IDS.filter((id) => {
+      if (isAppConnected(id)) return false;
+      if (live && st?.clients?.[id]?.detected === false) return false;
+      return true;
+    });
   }
 
   function getConnectedApps() {
-    return UNIFIED_APP_POOL.filter((id) => isAppConnected(id));
+    return LIVE_SUPPORTED_AI_IDS.filter((id) => isAppConnected(id));
   }
 
   function getActiveRouteCount(appId) {
@@ -866,7 +875,7 @@
     const workItems = [
       { id: 'today', icon: ICONS.assets, label: t('navToday'), count: pendingDraftCount > 0 ? L(`${pendingDraftCount} 待核`, `${pendingDraftCount} draft`) : visAssets.length, unread: pendingDraftCount > 0 },
       { id: 'agent', icon: ICONS.agent, label: t('navAgent'), count: 'MCP' },
-      { id: 'apps', icon: ICONS.playbooks, label: t('navApps'), count: pendingAppsCount > 0 ? (state.lang === 'zh' ? `${pendingAppsCount} 待连` : `${pendingAppsCount} new`) : `${getConnectedApps().length}/${appPool.length}`, unread: pendingAppsCount > 0 },
+      { id: 'apps', icon: ICONS.playbooks, label: t('navApps'), count: pendingAppsCount > 0 ? (state.lang === 'zh' ? `${pendingAppsCount} 待连` : `${pendingAppsCount} new`) : `${getConnectedApps().length}/${LIVE_SUPPORTED_AI_IDS.length}`, unread: pendingAppsCount > 0 },
       { id: 'my-r1', icon: ICONS.r1, label: t('navMyR1'), count: state.micInputMode === 'mac' ? 'Mac' : r1StatusShort }
     ];
 
@@ -2328,7 +2337,8 @@
     if (asset) {
       const canEdit = canEditAsset(asset);
       const canAudio = canAccessRawAudio(asset);
-      const showAllTx = state.expandedTranscriptAssetId === asset.id;
+      if (!state.collapsedTranscriptIds) state.collapsedTranscriptIds = {};
+      const showAllTx = !state.collapsedTranscriptIds[asset.id];
       const resolvePoolId = (appId) => (appId === 'gcal' ? 'gmail' : appId === 'linear' ? 'codex' : appId);
       const visibleDeliveries = (asset.deliveries || []).filter((d) => isTeamApp(resolvePoolId(d.appId)) || canEdit);
 
@@ -2395,17 +2405,22 @@
       }
 
       const txBlockHTML = canAudio && (asset.transcript || []).length ? `
-        <div class="td-tx-section">
+        <div class="td-tx-section td-tx-card">
           <div class="td-tx-head">
-            <button type="button" class="tl-disclosure-btn ${showAllTx ? 'is-open' : ''}" id="btn-toggle-tx">
-              <span>${showAllTx
-                ? L(`收起原文 (${asset.transcript.length} 段) ▴`, `Hide transcript (${asset.transcript.length}) ▴`)
-                : L(`展开完整原文 (${asset.transcript.length} 段) ▾`, `Show full transcript (${asset.transcript.length}) ▾`)}</span>
-            </button>
-            ${showAllTx ? `<span style="font-size:11px;color:var(--label-3);">${L('点说话人名可直接修正标签', 'Click any speaker name to fix label')}</span>` : ''}
+            <div style="display:flex;align-items:center;gap:8px;">
+              <strong style="font-size:12.5px;color:var(--ink);font-weight:620;">${L(`原文本回溯（${asset.transcript.length} 段）`, `Full Transcript (${asset.transcript.length})`)}</strong>
+              <span style="font-size:11px;color:var(--label-3);">${L('免下载直看 · 点说话人可改名', 'Inline view · Click speaker to rename')}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-open-tx-reader" style="height:24px;font-size:11px;">${L('全屏回溯', 'Reader View')}</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-inline-copy-tx" style="height:24px;font-size:11px;">${L('复制原文', 'Copy')}</button>
+              <button type="button" class="tl-disclosure-btn ${showAllTx ? 'is-open' : ''}" id="btn-toggle-tx" style="height:24px;font-size:11px;">
+                <span>${showAllTx ? L('收起 ▴', 'Hide ▴') : L('展开 ▾', 'Show ▾')}</span>
+              </button>
+            </div>
           </div>
           ${showAllTx ? `
-            <div class="transcript-list" style="margin-top:8px;">
+            <div class="transcript-list td-tx-scroll" style="margin-top:8px;">
               ${asset.transcript.map((tr, idx) => {
                 const spk = memberById(tr.speakerId);
                 const spkLabel = tr.speakerName || state.speakerAliases?.[tr.speakerId] || spk?.name || tr.speakerId;
@@ -2505,13 +2520,15 @@
               <span class="doc-byline">${esc(pick(asset.dateFull))} · ${esc(spkSummary)} · ${esc(asset.duration)}</span>
             </div>
             <div class="td-detail-actions">
+              ${canAudio && (asset.transcript || []).length ? `<button type="button" class="btn btn-default btn-sm" id="btn-td-view-tx"><span>${L('查看原文', 'Transcript')}</span></button>` : ''}
               <button type="button" class="btn btn-default btn-sm" id="btn-td-ask-agent">${ICONS.agent}<span>${L('问 Agent', 'Ask Agent')}</span></button>
               <div class="apple-more-wrap">
                 <button type="button" class="btn btn-default btn-sm apple-more-btn" id="btn-td-more" aria-expanded="false" title="${L('更多操作', 'More actions')}">•••</button>
                 <div class="apple-more-menu" id="td-more-menu" hidden>
-                  <button type="button" class="amm-item" id="btn-td-export-md">${ICONS.download}<span>${L('导出 Markdown (.md)', 'Export Markdown (.md)')}</span></button>
-                  ${canAudio && state.localAudioCache !== 'text-only' ? `<button type="button" class="amm-item" id="btn-td-dl-audio">${ICONS.download}<span>${L('定位本机原声 (.m4a)', 'Reveal Local Audio (.m4a)')}</span></button>` : ''}
+                  ${canAudio && (asset.transcript || []).length ? `<button type="button" class="amm-item" id="btn-td-open-tx-menu">${ICONS.spark}<span>${L('查看原文本回溯（免下载）', 'View Full Transcript (No Download)')}</span></button>` : ''}
                   <button type="button" class="amm-item" id="btn-td-copy-all">${ICONS.copy}<span>${L('复制摘要与原文', 'Copy Summary & Transcript')}</span></button>
+                  <button type="button" class="amm-item" id="btn-td-export-md">${ICONS.download}<span>${L('导出 Markdown (.md)', 'Export Markdown (.md)')}</span></button>
+                  ${canAudio && state.localAudioCache !== 'text-only' ? `<button type="button" class="amm-item" id="btn-td-dl-audio">${ICONS.download}<span>${L('定位本机原声 (.wav/.m4a)', 'Reveal Local Audio')}</span></button>` : ''}
                   ${canEdit ? `<div class="amm-sep"></div><button type="button" class="amm-item" id="btn-toggle-edit">${ICONS.edit}<span>${isEditing ? L('取消修改', 'Close Edit') : L('修改摘要', 'Edit Summary')}</span></button>` : ''}
                   ${canEdit ? `<button type="button" class="amm-item" id="btn-toggle-priv">${ICONS.lock}<span>${asset.visibility === 'private' ? L('改为团队共享', 'Share with Team') : L('转为仅自己可见', 'Make Private')}</span></button>` : ''}
                 </div>
@@ -2758,8 +2775,19 @@
         if (liveAudioEl) liveAudioEl.playbackRate = state.playbackSpeed;
         renderView();
       });
+      $('#btn-td-view-tx', root)?.addEventListener('click', () => openTranscriptReaderModal(asset));
+      $('#btn-open-tx-reader', root)?.addEventListener('click', () => openTranscriptReaderModal(asset));
+      $('#btn-td-open-tx-menu', root)?.addEventListener('click', () => {
+        const menu = $('#td-more-menu', root); if (menu) menu.hidden = true;
+        openTranscriptReaderModal(asset);
+      });
+      $('#btn-inline-copy-tx', root)?.addEventListener('click', () => {
+        navigator.clipboard?.writeText(formatAssetMarkdown(asset)).catch(() => {});
+        showToast(L('已复制完整原文与摘要', 'Copied full transcript & summary'));
+      });
       $('#btn-toggle-tx', root)?.addEventListener('click', () => {
-        state.expandedTranscriptAssetId = state.expandedTranscriptAssetId === asset.id ? null : asset.id;
+        if (!state.collapsedTranscriptIds) state.collapsedTranscriptIds = {};
+        state.collapsedTranscriptIds[asset.id] = !state.collapsedTranscriptIds[asset.id];
         renderView();
       });
       $$('[data-rename-spk]', root).forEach((btn) => btn.addEventListener('click', (e) => {
@@ -3303,6 +3331,104 @@
     renderAppDetailSheet();
   }
 
+  function openTranscriptReaderModal(asset) {
+    const modal = $('#transcript-reader-modal');
+    if (!modal || !asset) return;
+    let searchQ = '';
+    let selectedSpk = 'all';
+    let viewMode = 'turns'; // 'turns' | 'markdown'
+
+    const turns = asset.transcript || [];
+    const spkNames = [...new Set(turns.map((tr) => tr.speakerName || state.speakerAliases?.[tr.speakerId] || memberById(tr.speakerId)?.name || tr.speakerId))];
+
+    $('#txr-modal-title').textContent = pick(asset.title) || L('完整原文本回溯', 'Full Transcript');
+    $('#txr-modal-sub').textContent = `${pick(asset.dateFull)} · ${turns.length} ${L('段原话 · 免下载直看', 'turns · Inline Reader')}`;
+
+    const body = $('#txr-body');
+    const act = $('#txr-actions');
+
+    const renderBody = () => {
+      const q = searchQ.trim().toLowerCase();
+      const filtered = turns.filter((tr) => {
+        const spkName = tr.speakerName || state.speakerAliases?.[tr.speakerId] || memberById(tr.speakerId)?.name || tr.speakerId;
+        if (selectedSpk !== 'all' && spkName !== selectedSpk) return false;
+        if (q && !(pick(tr) || '').toLowerCase().includes(q) && !spkName.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const highlight = (text) => {
+        const safe = esc(text);
+        if (!q) return safe;
+        const re = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+        return safe.replace(re, '<mark class="txr-mark">$1</mark>');
+      };
+
+      body.innerHTML = `
+        <div class="txr-toolbar">
+          <input type="search" class="txr-search" id="txr-search-input" value="${esc(searchQ)}" placeholder="${L('在原文本中搜索关键词、人名或数字…', 'Search keywords or speakers in transcript…')}">
+          <div class="txr-mode-seg">
+            <button type="button" class="btn btn-sm ${viewMode === 'turns' ? 'btn-primary' : 'btn-default'}" data-txr-mode="turns">${L('按人逐句回溯', 'Speaker Turns')}</button>
+            <button type="button" class="btn btn-sm ${viewMode === 'markdown' ? 'btn-primary' : 'btn-default'}" data-txr-mode="markdown">${L('Markdown 原文', 'Raw Markdown')}</button>
+          </div>
+        </div>
+        ${viewMode === 'turns' ? `
+          <div class="txr-spk-pills">
+            <button type="button" class="txr-pill ${selectedSpk === 'all' ? 'is-active' : ''}" data-txr-spk="all">${L(`全部 (${turns.length})`, `All (${turns.length})`)}</button>
+            ${spkNames.map((n) => `<button type="button" class="txr-pill ${selectedSpk === n ? 'is-active' : ''}" data-txr-spk="${esc(n)}">${esc(n)}</button>`).join('')}
+          </div>
+          <div class="txr-turns-list">
+            ${filtered.length ? filtered.map((tr) => {
+              const spk = memberById(tr.speakerId);
+              const spkLabel = tr.speakerName || state.speakerAliases?.[tr.speakerId] || spk?.name || tr.speakerId;
+              return `
+                <div class="tx-turn">
+                  <div class="tx-head">
+                    <span class="tx-spk">
+                      <strong style="color:${tr.speakerColor || spk?.color || 'var(--ink)'};font-size:12.5px;">${esc(spkLabel)}</strong>
+                      ${tr.overlap ? `<span class="ov-badge">${tr.overlapSeparated ? L('VoxLock 叠音分离', 'VoxLock') : L('叠音', 'Overlap')}</span>` : ''}
+                    </span>
+                    <span class="tx-ts">${esc(pick(tr.ts))}</span>
+                  </div>
+                  <div class="tx-body">${highlight(pick(tr))}</div>
+                </div>
+              `;
+            }).join('') : `<div style="padding:24px;text-align:center;color:var(--label-3);font-size:12.5px;">${L('未找到匹配的原文片段', 'No matching transcript turns')}</div>`}
+          </div>
+        ` : `
+          <pre class="txr-pre">${esc(formatAssetMarkdown(asset))}</pre>
+        `}
+      `;
+
+      const inp = $('#txr-search-input', body);
+      inp?.addEventListener('input', (e) => {
+        searchQ = e.target.value;
+        const pos = e.target.selectionStart;
+        renderBody();
+        const nextInp = $('#txr-search-input', body);
+        if (nextInp) { nextInp.focus(); nextInp.setSelectionRange(pos, pos); }
+      });
+      $$('[data-txr-mode]', body).forEach((b) => b.addEventListener('click', () => { viewMode = b.dataset.txrMode; renderBody(); }));
+      $$('[data-txr-spk]', body).forEach((b) => b.addEventListener('click', () => { selectedSpk = b.dataset.txrSpk; renderBody(); }));
+    };
+
+    act.innerHTML = `
+      <button type="button" class="btn btn-ghost" id="btn-txr-dl">${ICONS.download}<span>${L('另存为 .md 文件', 'Save .md')}</span></button>
+      <button type="button" class="btn btn-default" id="btn-txr-copy">${ICONS.copy}<span>${L('一键复制全文', 'Copy All')}</span></button>
+      <button type="button" class="btn btn-primary" id="btn-txr-close">${L('完成', 'Done')}</button>
+    `;
+    $('#btn-txr-dl', act)?.addEventListener('click', () => {
+      downloadTextFile(`${asset.id}.md`, formatAssetMarkdown(asset));
+      showToast(L('已导出 Markdown 文件到本机', 'Exported Markdown file'));
+    });
+    $('#btn-txr-copy', act)?.addEventListener('click', () => {
+      navigator.clipboard?.writeText(formatAssetMarkdown(asset)).catch(() => {});
+      showToast(L('已复制完整原文本', 'Copied full transcript'));
+    });
+    $('#btn-txr-close', act)?.addEventListener('click', () => { modal.hidden = true; });
+
+    renderBody();
+    modal.hidden = false;
+  }
+
   function renderAppDetailSheet() {
     const modal = $('#app-detail-modal');
     if (!modal || modal.hidden || !activeDetailAppId) return;
@@ -3315,6 +3441,7 @@
     const canAuth = canManageAppAuth(aid);
     const displayName = aid === 'gmail' ? 'Gmail & Google Calendar' : (c?.name || aid);
     const isLiveNativeClient = aid === 'antigravity' || aid === 'codex' || aid === 'claude';
+    const isSoonApp = isComingSoonApp(aid);
     const live = liveEngine();
     const liveStatus = live ? live.getStatus() : null;
     const liveClientInfo = liveStatus?.clients?.[aid] || null;
@@ -3329,7 +3456,13 @@
     const act = $('#ad-actions');
 
     const oneClickAuthCardHTML = isLiveNativeClient ? (() => {
-      if (isNotInstalledLocally) {
+      if (isSoonApp) {
+      act.innerHTML = `
+        <span style="font-size:11.5px;color:var(--label-3);margin-right:auto;">${L('即将开放接入 · 当前支持预览交互', 'Coming soon · Interactive preview available')}</span>
+        <button type="button" class="btn btn-default" id="btn-ad-preview">${ICONS.playCircle}<span>${L('看目标效果', 'Live Preview')}</span></button>
+        <button type="button" class="btn btn-primary" id="btn-ad-done">${L('知道了', 'Got It')}</button>
+      `;
+    } else if (isNotInstalledLocally) {
         const dlUrl = liveClientInfo?.downloadUrl || '#';
         const memNote = liveClientInfo?.membershipNote || L('接入层免费，不锁高阶企业会员', 'Local connector is free — no enterprise paywall');
         return `
@@ -3436,18 +3569,25 @@
       <div class="ad-status-row">
         <span class="asc-status-dot ${isConn ? '' : 'is-off'}">
           <i></i>
-          ${isNotInstalledLocally
-            ? L('本机未安装此应用', 'Not Installed on This Mac')
-            : isConn
-              ? (live && isLiveNativeClient
-                  ? (amb?.active ? L('本机已连接 · 24h 自动拾音中', 'Connected Live · 24h Mic Active') : L('本机直连已生效 · 零弹窗模式', 'Connected Live · Zero-Popup Mode'))
-                  : L('已连接 · 运行中', 'Connected · Active'))
-              : hwBlocked ? L('需配发个人 R1', 'Needs Personal R1') : L('未授权连接', 'Not Connected')}
+          ${isSoonApp
+            ? L('即将支持 · 路线图规划中', 'Coming Soon · On Roadmap')
+            : isNotInstalledLocally
+              ? L('本机未安装此应用', 'Not Installed on This Machine')
+              : isConn
+                ? (live && isLiveNativeClient
+                    ? (amb?.active ? L('本机已连接 · 24h 自动拾音中', 'Connected Live · 24h Mic Active') : L('本机直连已生效 · 零弹窗模式', 'Connected Live · Zero-Popup Mode'))
+                    : L('已支持 · 连接成功（连本机引擎可一键写入）', 'Supported · Connect Local Engine for Live Sync'))
+                : hwBlocked ? L('需配发个人 R1', 'Needs Personal R1') : L('未授权连接', 'Not Connected')}
         </span>
-        <span class="asc-scope-chip ${isTeam ? 'is-team' : ''}">${isTeam ? L('团队共享', 'Team Shared') : L('个人工具', 'Personal')}</span>
+        <span class="asc-scope-chip ${isSoonApp ? '' : (isTeam ? 'is-team' : '')}">${isSoonApp ? L('即将支持', 'Coming Soon') : (isTeam ? L('团队共享', 'Team Shared') : L('个人工具', 'Personal'))}</span>
       </div>
 
-      ${oneClickAuthCardHTML}
+      ${isSoonApp ? `
+        <div class="ad-soon-card">
+          <strong>${L(`${displayName} 即将支持`, `${displayName} — Coming Soon`)}</strong>
+          <p>${L('当前版本已优先打通 Antigravity、Claude（Code + Desktop）与 Codex 三大 AI 客户端的零操作本机直连。SaaS 协作应用接入已在下一阶段排期中，下方可先预览目标写入效果。', 'This release focuses on zero-click direct sync for Antigravity, Claude (Code + Desktop), and Codex. SaaS integrations are next on the roadmap — preview the target workflow below.')}</p>
+        </div>
+      ` : oneClickAuthCardHTML}
 
       <div class="prop-group">
         ${routes.map((rt) => `
@@ -3472,7 +3612,13 @@
       </div>
     `;
 
-    if (isNotInstalledLocally) {
+    if (isSoonApp) {
+      act.innerHTML = `
+        <span style="font-size:11.5px;color:var(--label-3);margin-right:auto;">${L('即将开放接入 · 当前支持预览交互', 'Coming soon · Interactive preview available')}</span>
+        <button type="button" class="btn btn-default" id="btn-ad-preview">${ICONS.playCircle}<span>${L('看目标效果', 'Live Preview')}</span></button>
+        <button type="button" class="btn btn-primary" id="btn-ad-done">${L('知道了', 'Got It')}</button>
+      `;
+    } else if (isNotInstalledLocally) {
       const dlUrl = liveClientInfo?.downloadUrl || 'https://rutta.io';
       act.innerHTML = `
         <button type="button" class="btn btn-default" id="btn-ad-redetect">${L('安装后重新检测', 'Re-detect App')}</button>
@@ -3660,26 +3806,26 @@
       {
         id: 'antigravity',
         name: 'Antigravity',
-        status: live ? L('0 弹窗自动分发', 'Zero-popup live') : L('实时热推 + 白板', 'Live hook + rules'),
-        offStatus: live ? L('点击一键授权', '1-Click Auth') : L('点击连接', 'Connect')
-      },
-      {
-        id: 'codex',
-        name: 'Codex & Linear',
-        status: live ? L('Hook + AGENTS', 'Hook + AGENTS') : L('编程上下文 · R1-108', 'Dev context · Ticket'),
+        status: L('0 弹窗自动分发', 'Zero-popup live'),
         offStatus: live ? L('点击一键授权', '1-Click Auth') : L('点击连接', 'Connect')
       },
       {
         id: 'claude',
         name: 'Claude',
-        status: live ? L('Code + Desktop 直连', 'Code + Desktop Live') : L('项目背景已就绪', 'Context drafted'),
+        status: L('Code + Desktop 直连', 'Code + Desktop Live'),
         offStatus: live ? L('点击一键授权', '1-Click Auth') : L('点击连接', 'Connect')
       },
-      { id: 'notion', name: 'Notion', status: L('排期原位更新', 'Roadmap updated') },
-      { id: 'slack', name: 'Slack', status: L('#product 3 行草稿', '#product draft') },
-      { id: 'hubspot', name: 'HubSpot', status: L('商机备注 · 金额锁定', 'Deal note drafted') },
-      { id: 'gmail', name: 'Gmail & Cal', status: L('跟进草稿 & 暂定占位', 'Follow-up & hold') },
-      { id: 'apple', name: 'Apple Notes', status: L('0ms 本机私密', 'Local private') }
+      {
+        id: 'codex',
+        name: 'Codex',
+        status: L('白板 + 免弹窗 MCP', 'AGENTS + MCP Live'),
+        offStatus: live ? L('点击一键授权', '1-Click Auth') : L('点击连接', 'Connect')
+      },
+      { id: 'notion', name: 'Notion', status: L('即将支持', 'Coming Soon') },
+      { id: 'slack', name: 'Slack', status: L('即将支持', 'Coming Soon') },
+      { id: 'hubspot', name: 'HubSpot', status: L('即将支持', 'Coming Soon') },
+      { id: 'gmail', name: 'Gmail & Cal', status: L('即将支持', 'Coming Soon') },
+      { id: 'apple', name: 'Apple Notes', status: L('即将支持', 'Coming Soon') }
     ];
     const waveBars1 = [4, 9, 14, 7, 19, 12, 23, 16, 8, 22, 17, 11, 26, 14, 9, 20, 13, 7, 16, 11, 6, 14, 8, 5];
     const waveBars2 = [5, 11, 8, 17, 21, 10, 15, 24, 13, 9, 18, 25, 12, 16, 8, 19, 11, 7, 14, 9, 12, 6, 9, 4];
@@ -3766,13 +3912,14 @@
             <div class="rfb-dispatch-list">
               ${flowRows.map((fr) => {
                 const conn = isAppConnected(fr.id);
-                const isLiveClient = Boolean(live && (fr.id === 'antigravity' || fr.id === 'codex' || fr.id === 'claude'));
-                const notInstalled = Boolean(isLiveClient && liveStatus?.clients?.[fr.id]?.detected === false);
+                const isSoon = isComingSoonApp(fr.id);
+                const isLiveClient = Boolean(LIVE_SUPPORTED_AI_IDS.includes(fr.id));
+                const notInstalled = Boolean(live && isLiveClient && liveStatus?.clients?.[fr.id]?.detected === false);
                 return `
-                  <button type="button" class="rfb-app-row ${notInstalled ? 'is-not-installed' : (conn ? '' : 'is-off')}" data-open-app-sheet="${fr.id}">
+                  <button type="button" class="rfb-app-row ${isSoon ? 'is-coming-soon' : (notInstalled ? 'is-not-installed' : (conn ? '' : 'is-off'))}" data-open-app-sheet="${fr.id}">
                     ${renderToolMark(fr.id, 'sm')}
                     <strong class="rfb-app-name">${esc(fr.name)}</strong>
-                    <span class="rfb-app-status ${conn && isLiveClient ? 'is-live-on' : ''}">${notInstalled ? L('未安装', 'Not Installed') : (conn ? esc(fr.status) : esc(fr.offStatus || L('点击连接', 'Connect')))}</span>
+                    <span class="rfb-app-status ${conn && isLiveClient ? 'is-live-on' : ''}">${isSoon ? L('即将支持', 'Coming Soon') : (notInstalled ? L('未安装', 'Not Installed') : (conn ? esc(fr.status) : esc(fr.offStatus || L('点击连接', 'Connect'))))}</span>
                   </button>
                 `;
               }).join('')}
@@ -3834,35 +3981,41 @@
               `;
             }
             const c = connectorById(aid);
+            const isSoon = isComingSoonApp(aid);
             const isConn = isAppConnected(aid);
             const hwBlocked = isAppHardwareBlocked(aid);
-            const activeCnt = getActiveRouteCount(aid);
-            const totalCnt = (state.appRoutes[aid] || []).length;
-            const isLiveClient = Boolean(live && (aid === 'antigravity' || aid === 'codex' || aid === 'claude'));
-            const clientInfo = isLiveClient ? liveStatus?.clients?.[aid] : null;
-            const notInstalled = Boolean(isLiveClient && clientInfo && clientInfo.detected === false);
-            let liveConnBadge = L('本机直连', 'Live');
+            const isLiveClient = Boolean(LIVE_SUPPORTED_AI_IDS.includes(aid));
+            const clientInfo = (live && isLiveClient) ? liveStatus?.clients?.[aid] : null;
+            const notInstalled = Boolean(live && isLiveClient && clientInfo && clientInfo.detected === false);
+            let liveConnBadge = live ? L('已连接 · 本机直连', 'Connected · Live') : L('已连接', 'Connected');
             if (aid === 'claude' && clientInfo?.surfaces) {
               const cc = clientInfo.surfaces.claude_code?.installed;
               const cd = clientInfo.surfaces.claude_desktop?.installed;
-              if (cc && cd) liveConnBadge = L('Code + Desktop', 'Code + Desktop');
-              else if (cc) liveConnBadge = L('Claude Code', 'Claude Code');
-              else if (cd) liveConnBadge = L('Desktop MCP', 'Desktop MCP');
+              if (cc && cd) liveConnBadge = L('已连接 · Code + Desktop', 'Connected · Code + Desktop');
+              else if (cc) liveConnBadge = L('已连接 · Claude Code', 'Connected · Claude Code');
+              else if (cd) liveConnBadge = L('已连接 · Desktop', 'Connected · Desktop');
             }
+            const rowClass = isSoon ? 'is-coming-soon' : (notInstalled ? 'is-not-installed' : '');
             return `
-              <button type="button" class="apple-app-row ${notInstalled ? 'is-not-installed' : ''}" data-open-app-sheet="${aid}">
+              <button type="button" class="apple-app-row ${rowClass}" data-open-app-sheet="${aid}">
                 ${renderToolMark(aid, 'md')}
                 <span class="aar-main">
-                  <strong>${esc(appLabel(aid))}${isLiveClient && isConn && !notInstalled ? '<span class="aar-live-dot" title="Local Engine Live"></span>' : ''}</strong>
-                  <small>${notInstalled ? L('本机未安装 · 点此查看下载与重新检测', 'Not installed on this Mac · Click to download or re-detect') : esc(pick(c?.trustBrief) || '')}</small>
+                  <strong>${esc(appLabel(aid))}${isLiveClient && isConn && !notInstalled ? '<span class="aar-live-dot" title="Connected"></span>' : ''}</strong>
+                  <small>${isSoon
+                    ? L('即将支持 · 点此可预览目标写入效果', 'Coming soon · Click to preview target workflow')
+                    : notInstalled
+                      ? L('本机未安装 · 点此查看下载与重新检测', 'Not installed on this machine · Click to download or re-detect')
+                      : esc(pick(c?.trustBrief) || '')}</small>
                 </span>
                 <span class="aar-right">
-                  <span class="aar-state ${notInstalled ? 'is-missing' : (isConn ? 'is-on' : '')}">
-                    ${notInstalled
-                      ? L('未安装', 'Not Installed')
-                      : isConn
-                        ? (isLiveClient ? liveConnBadge : L(`已开启 ${activeCnt}/${totalCnt}`, `${activeCnt}/${totalCnt} On`))
-                        : hwBlocked ? L('需个人 R1', 'Needs R1') : (isLiveClient ? L('一键授权', 'Authorize') : L('未连接', 'Off'))}
+                  <span class="aar-state ${isSoon ? 'is-soon' : (notInstalled ? 'is-missing' : (isConn ? 'is-on' : ''))}">
+                    ${isSoon
+                      ? L('即将支持', 'Coming Soon')
+                      : notInstalled
+                        ? L('未安装', 'Not Installed')
+                        : isConn
+                          ? liveConnBadge
+                          : hwBlocked ? L('需个人 R1', 'Needs R1') : L('一键授权', 'Authorize')}
                   </span>
                   <span class="aar-chev">›</span>
                 </span>
@@ -3877,7 +4030,7 @@
       <header class="pane-bar">
         <div class="pb-title">
           <span>${esc(t('navApps'))}</span>
-          <span class="pb-meta">${L(`已连 ${connectedCount}/${mainAppPool.length}`, `${connectedCount}/${mainAppPool.length} connected`)}</span>
+          <span class="pb-meta">${L(`AI 直连 ${connectedCount}/${LIVE_SUPPORTED_AI_IDS.length} · 其余即将支持`, `${connectedCount}/${LIVE_SUPPORTED_AI_IDS.length} AI Live · SaaS Coming Soon`)}</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
           <button type="button" class="studio-sub-entry-btn" id="btn-open-subscribe-sheet">
@@ -4035,7 +4188,8 @@
     if (asset) {
       const canEdit = canEditAsset(asset);
       const canAudio = canAccessRawAudio(asset);
-      const showAllTx = state.expandedTranscriptAssetId === asset.id;
+      if (!state.collapsedTranscriptIds) state.collapsedTranscriptIds = {};
+      const showAllTx = !state.collapsedTranscriptIds[asset.id];
       const showAudit = state.expandedAuditAssetId === asset.id;
       const scopeTag = asset.visibility === 'private'
         ? `<span class="tag tag-neutral">${ICONS.lock} ${state.lang === 'zh' ? '仅自己可见' : 'Private'}</span>`

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rutta Bar · 今日记录与分发</title>
   <link rel="icon" type="image/svg+xml" href="assets/monogram.svg">
-  <link rel="stylesheet" href="styles.css?v=47">
+  <link rel="stylesheet" href="styles.css?v=48">
 </head>
 <body class="has-menubar">
   <!-- Authentic macOS Top Menu Bar (Primary Lightweight 24h Ambient Entry) -->
@@ -402,11 +402,26 @@
     </div>
   </aside>
 
+  <!-- In-App Full Transcript Reader Modal (Zero Download!) -->
+  <div class="modal-backdrop" id="transcript-reader-modal" hidden>
+    <div class="modal-sheet modal-sheet-lg" role="dialog" aria-modal="true" aria-labelledby="txr-modal-title">
+      <header class="modal-head">
+        <div>
+          <h3 id="txr-modal-title">完整原文本回溯</h3>
+          <p id="txr-modal-sub">原声与逐字稿 100% 留存本机 · 免下载直接阅读检索</p>
+        </div>
+        <button type="button" class="icon-close" data-close-modal="transcript-reader-modal" aria-label="Close">×</button>
+      </header>
+      <div class="modal-body" id="txr-body"></div>
+      <footer class="modal-actions" id="txr-actions"></footer>
+    </div>
+  </div>
+
   <div class="toast-layer" id="toast-stack" aria-live="polite"></div>
 
-  <script src="i18n.js?v=47"></script>
-  <script src="data.js?v=47"></script>
-  <script src="live-bridge.js?v=47"></script>
-  <script src="app.js?v=47"></script>
+  <script src="i18n.js?v=48"></script>
+  <script src="data.js?v=48"></script>
+  <script src="live-bridge.js?v=48"></script>
+  <script src="app.js?v=48"></script>
 </body>
 </html>

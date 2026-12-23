@@ -36,6 +36,10 @@
   let speechStartTs = 0;
   let inFlightUploads = 0;
   let currentLevel = 0;
+  let webSpeechRec = null;
+  let webSpeechBuf = [];
+  let webSpeechTimer = null;
+  let activeCaptureEngine = 'offline_onnx'; // 'offline_onnx' | 'browser_speech'
 
   function emit(type, payload = {}) {
     listeners.forEach((fn) => {
@@ -230,8 +234,56 @@
     }
   }
 
+  async function ingestBrowserSpeechText(text) {
+    const clean = String(text || '').trim();
+    if (!clean || clean.length < 2 || !online) return;
+    inFlightUploads += 1;
+    setAmbientState('dispatching', '检测到停顿 · 自动整理并分发中（持续监听下一句）…');
+    try {
+      const res = await fetchJson(`${baseUrl}/api/ingest`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          transcript: clean,
+          source: 'browser_speech_live'
+        })
+      }, 8000);
+      if (res && res.ok && !res.skipped) {
+        lastTranscript = clean;
+        lastSeq = res.session?.seq || null;
+        await refresh();
+        emit('dispatched', {
+          transcript: clean,
+          session: res.session,
+          sttEngine: 'browser_speech_live'
+        });
+        setAmbientState('listening', `✓ 已自动送达已连 AI（#${lastSeq || ''}）· 持续监听中`);
+      }
+    } catch (err) {
+      setAmbientState('listening', `后台分发异常：${err.message}`);
+    } finally {
+      inFlightUploads = Math.max(0, inFlightUploads - 1);
+      if (ambientActive) setAmbientState(inFlightUploads > 0 ? 'dispatching' : 'listening', ambientNote);
+    }
+  }
+
+  function flushBrowserSpeechNow() {
+    if (webSpeechTimer) { clearTimeout(webSpeechTimer); webSpeechTimer = null; }
+    const joined = webSpeechBuf.join(' ').trim();
+    webSpeechBuf = [];
+    if (joined.length >= 2) {
+      ingestBrowserSpeechText(joined);
+      return true;
+    }
+    return false;
+  }
+
   function flushNow() {
-    if (!ambientActive || !speechChunks.length) return false;
+    if (!ambientActive) return false;
+    if (activeCaptureEngine === 'browser_speech') {
+      return flushBrowserSpeechNow();
+    }
+    if (!speechChunks.length) return false;
     const toSend = speechChunks;
     const sr = audioCtx ? audioCtx.sampleRate : 48000;
     speechChunks = [];
@@ -244,6 +296,59 @@
 
   async function startAmbient() {
     if (ambientActive) return { ok: true, alreadyActive: true };
+    const hasOfflineStt = Boolean(audioEngineData?.ok || statusData?.hasLocalWhisper);
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    // Cross-platform zero-dependency fallback (Windows / fresh Mac without Python/ONNX/Whisper)
+    if (!hasOfflineStt && SR) {
+      try {
+        activeCaptureEngine = 'browser_speech';
+        webSpeechBuf = [];
+        webSpeechRec = new SR();
+        webSpeechRec.lang = (navigator.language || '').toLowerCase().startsWith('en') ? 'en-US' : 'zh-CN';
+        webSpeechRec.continuous = true;
+        webSpeechRec.interimResults = true;
+        webSpeechRec.onresult = (event) => {
+          let interim = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const chunk = (event.results[i][0]?.transcript || '').trim();
+            if (!chunk) continue;
+            if (event.results[i].isFinal) {
+              webSpeechBuf.push(chunk);
+              if (webSpeechTimer) clearTimeout(webSpeechTimer);
+              webSpeechTimer = setTimeout(() => { flushBrowserSpeechNow(); }, 2800);
+            } else {
+              interim += chunk;
+            }
+          }
+          isSpeaking = Boolean(interim || webSpeechBuf.length);
+          currentLevel = interim ? 0.65 : 0.15;
+          emit('level', { level: currentLevel, rms: 0.04, isSpeaking });
+          if (interim) {
+            setAmbientState('speaking', `正在识别：${interim.slice(0, 32)}…`);
+          }
+        };
+        webSpeechRec.onend = () => {
+          if (ambientActive && activeCaptureEngine === 'browser_speech') {
+            try { webSpeechRec.start(); } catch (_) {}
+          }
+        };
+        webSpeechRec.onerror = (ev) => {
+          if (ev?.error === 'not-allowed') {
+            ambientActive = false;
+            setAmbientState('off', '麦克风权限被拒绝，请在浏览器地址栏允许麦克风');
+          }
+        };
+        webSpeechRec.start();
+        ambientActive = true;
+        setAmbientState('listening', '● 24h 浏览器实时语音识别已就绪（免装 Python/Whisper · 停顿自动推送）');
+        return { ok: true, engine: 'browser_speech' };
+      } catch (err) {
+        return { ok: false, error: err?.message || 'speech_recognition_failed' };
+      }
+    }
+
+    activeCaptureEngine = 'offline_onnx';
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       return { ok: false, error: 'mic_unavailable' };
     }
@@ -316,6 +421,16 @@
 
   function stopAmbient() {
     if (!ambientActive) return;
+    if (activeCaptureEngine === 'browser_speech') {
+      flushBrowserSpeechNow();
+      ambientActive = false;
+      isSpeaking = false;
+      currentLevel = 0;
+      try { webSpeechRec && webSpeechRec.stop(); } catch (_) {}
+      webSpeechRec = null;
+      setAmbientState('off', '已静音暂停 · 随时一键恢复 24h 自动拾音');
+      return;
+    }
     if (isSpeaking && speechChunks.length > 6) {
       flushNow();
     }
