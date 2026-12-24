@@ -67,6 +67,65 @@
   let vuTick = 0;
   let editClockMin = 12;
 
+  // V64 Native macOS Desktop App Bridge (True single-window in-process BarsModel state stream!)
+  const isDesktopAppHost = () => Boolean(
+    window.webkit?.messageHandlers?.ruttaNative ||
+    new URLSearchParams(window.location.search).get('desktop') === '1'
+  );
+  if (isDesktopAppHost()) {
+    document.body.classList.add('is-mac-desktop');
+  }
+  const postNativeCmd = (action, payload = {}) => {
+    try {
+      if (window.webkit?.messageHandlers?.ruttaNative) {
+        window.webkit.messageHandlers.ruttaNative.postMessage({ action, ...payload });
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  };
+  const getNativeState = () => window.__ruttaNativeState || null;
+
+  let lastNativeStructuralKey = '';
+  window.__ruttaNativeUpdate = (next) => {
+    if (!next || typeof next !== 'object') return;
+    window.__ruttaNativeState = next;
+    if (next.inDesktopApp) document.body.classList.add('is-mac-desktop');
+
+    // 1. Update 10Hz live mic waveform bars & elapsed clock in-place with zero flicker
+    const lvl = Math.max(0, Math.min(1, Number(next.level || 0)));
+    document.querySelectorAll('[data-native-vu]').forEach((wrap) => {
+      const bars = wrap.querySelectorAll('i');
+      const mid = (bars.length - 1) / 2;
+      bars.forEach((bar, idx) => {
+        const dist = 1 - Math.abs(idx - mid) / Math.max(1, mid + 0.6);
+        const jitter = 0.72 + 0.56 * Math.abs(Math.sin(Date.now() * 0.012 + idx * 1.37));
+        const h = next.recording
+          ? Math.round(Math.max(4, Math.min(22, 4 + lvl * 28 * dist * jitter)))
+          : 4;
+        bar.style.height = `${h}px`;
+      });
+    });
+    const clk = document.getElementById('native-live-clock');
+    if (clk && next.recording) {
+      const s = Number(next.elapsedSec || 0);
+      clk.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+    const partialEl = document.getElementById('native-live-partial');
+    if (partialEl) {
+      const p = String(next.partial || '').trim();
+      partialEl.textContent = p ? `“${p.slice(-42)}”` : '';
+      partialEl.hidden = !p;
+    }
+
+    // 2. Only re-render full UI when a meaningful state edge flips
+    const key = `${Boolean(next.recording)}|${Boolean(next.speechActive)}|${Boolean(next.hasActiveRound)}|${Boolean(next.ready)}|${Boolean(next.authorized)}|${Number(next.voiceprintCount || 0)}`;
+    if (key !== lastNativeStructuralKey) {
+      lastNativeStructuralKey = key;
+      try { renderAll(); } catch (_) {}
+    }
+  };
+
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
   const t = (key, vars) => (window.RuttaI18n ? window.RuttaI18n.t(state.lang, key, vars) : key);
@@ -961,39 +1020,46 @@
       });
     }
 
-    // V61 Sidebar Source Pill: Reflects Primary (RuttaBars) vs Fallback (Built-in Mic)
+    // V64 Sidebar Live Recording Pill: 100% truthful live state from native BarsModel OR fallback mic!
     const sbAudio = $('#sb-audio-strip');
     if (sbAudio) {
       const liveNow = liveEngine();
       const amb = liveNow ? liveNow.getAmbientState() : null;
+      const ns = getNativeState();
       const rb = liveNow ? (liveNow.getStatus()?.ruttabarsBridge || null) : null;
       const srcMode = state.captureSourceMode || (localStorage.getItem('rutta_capture_source') || 'ruttabars');
       state.captureSourceMode = srcMode;
       const isPrimary = srcMode === 'ruttabars';
-      const isLiveOn = isPrimary ? Boolean(rb?.appRunning) : Boolean(amb?.active);
-      const ledCls = isPrimary
-        ? (rb?.appRunning ? 'is-ready' : 'is-off')
-        : (amb?.active ? (amb.mode === 'speaking' || amb.mode === 'dispatching' ? 'is-speaking' : 'is-ready') : 'is-off');
+      const nativeRec = Boolean(ns?.recording);
+      const isRecordingNow = isPrimary ? nativeRec : Boolean(amb?.active);
+      const ledCls = isRecordingNow
+        ? 'is-recording-pulse'
+        : 'is-off';
       const pillLabel = isPrimary
-        ? (rb?.appRunning ? L('RuttaBars 运行中', 'RuttaBars Live') : L('启动 RuttaBars', 'Launch RuttaBars'))
-        : (amb?.active ? L('备选拾音中', 'Fallback Live') : L('开启备选拾音', 'Start Fallback Mic'));
-      const pillTag = isPrimary ? L('主音源', 'Primary') : L('备选', 'Backup');
+        ? (nativeRec
+            ? (ns?.speechActive ? L('检测到人声', 'Speaking…') : L('正在录音', 'Recording'))
+            : L('主音源待机', 'Primary Idle'))
+        : (amb?.active ? L('备选录音中', 'Fallback Rec') : L('备选待机', 'Fallback Idle'));
+      const pillTag = isRecordingNow ? L('停止', 'Stop') : L('录音', 'Rec');
       sbAudio.innerHTML = `
-        <button type="button" class="sb-min-mic-pill ${isLiveOn ? 'is-on' : ''}" id="btn-sb-quick-mute">
+        <button type="button" class="sb-min-mic-pill ${isRecordingNow ? 'is-rec' : ''}" id="btn-sb-quick-mute">
           <span class="led-dot ${ledCls}"></span>
           <span class="sb-pill-txt">${esc(pillLabel)}</span>
-          <span class="sb-pill-tag">${esc(pillTag)}</span>
+          <span class="sb-pill-tag ${isRecordingNow ? 'is-stop' : ''}">${esc(pillTag)}</span>
         </button>
       `;
       $('#btn-sb-quick-mute', sbAudio)?.addEventListener('click', async () => {
         if (!liveNow) return;
         if (isPrimary) {
+          if (postNativeCmd('togglePrimaryRecording')) {
+            return;
+          }
           const r = await liveNow.launchRuttaBars();
-          if (r && r.ok) showToast(L('已切到 RuttaBars 主音源采集器', 'Focused RuttaBars Primary Capture'));
+          if (r && r.ok) showToast(L('已打开 Rutta Bar 桌面客户端', 'Opened Rutta Bar Desktop App'));
           else {
             state.captureSourceMode = 'builtin';
             localStorage.setItem('rutta_capture_source', 'builtin');
-            showToast(L('本机未检测到 RuttaBars.app，已切换至内置备选拾音', 'RuttaBars.app not found — switched to Built-in Fallback'));
+            showToast(L('已切换至备选内置拾音', 'Switched to Built-in Fallback'));
           }
           renderAll();
           return;
@@ -1001,14 +1067,14 @@
         if (liveNow.getAmbientState().active) {
           liveNow.stopAmbient();
           playSwitchClick(true);
-          showToast(L('已暂停内置备选拾音', 'Paused fallback mic'));
+          showToast(L('已停止备选录音', 'Stopped fallback recording'));
         } else {
           const res = await liveNow.startAmbient();
           if (res.ok) {
             playSwitchClick(false);
-            showToast(L('● 内置备选拾音已开启：说完停顿 3.5 秒自动分发', '● Fallback mic live'));
+            showToast(L('● 备选录音已开启：说完停顿 3.5 秒自动转写分发', '● Fallback recording live'));
           } else {
-            showToast(L('请在浏览器弹窗中允许访问 Mac 麦克风', 'Please allow Mac microphone access'));
+            showToast(L('请在弹窗中允许访问 Mac 麦克风', 'Please allow Mac microphone access'));
           }
         }
         renderAll();
@@ -2525,58 +2591,85 @@
       `;
     }
 
-    // Native macOS Desktop App Bridge (when hosted inside unified RuttaBar.app WKWebView!)
-    const isDesktopApp = Boolean(window.webkit?.messageHandlers?.ruttaNative || new URLSearchParams(window.location.search).get('desktop') === '1');
-    const postNative = (action, payload = {}) => {
-      try {
-        if (window.webkit?.messageHandlers?.ruttaNative) {
-          window.webkit.messageHandlers.ruttaNative.postMessage({ action, ...payload });
-          return true;
-        }
-      } catch (_) {}
-      return false;
-    };
-
+    const isDesktopApp = isDesktopAppHost();
+    const ns = getNativeState();
     const rbBridge = liveNow ? (liveNow.getStatus()?.ruttabarsBridge || null) : null;
     const captureSrc = state.captureSourceMode || localStorage.getItem('rutta_capture_source') || 'ruttabars';
     state.captureSourceMode = captureSrc;
     const isPrimarySrc = captureSrc === 'ruttabars';
+    const isPrimaryRec = Boolean(ns?.recording);
+    const isFallbackRec = Boolean(liveAmb?.active);
+    const isCurrentlyRec = isPrimarySrc ? isPrimaryRec : isFallbackRec;
+    const elapsedClockStr = (() => {
+      const s = Number(ns?.elapsedSec || 0);
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    })();
+    const vuBarsMarkup = `<span class="v64-live-vu" data-native-vu>${Array.from({ length: 14 }, () => '<i style="height:4px"></i>').join('')}</span>`;
 
     const sourceDeckHTML = liveNow ? `
-      <div class="cap-source-strip">
+      <div class="cap-source-strip ${isCurrentlyRec ? 'is-live-recording' : ''}">
         <div class="csd-left">
           <div class="apple-seg csd-seg" role="tablist" aria-label="${L('采集音源', 'Audio Source')}">
             <button type="button" class="apple-seg-btn ${isPrimarySrc ? 'is-active' : ''}" data-cap-source="ruttabars">
-              ${L('主音源 · RuttaBars', 'Primary · RuttaBars')}
+              ${L('主音源', 'Primary')}
             </button>
             <button type="button" class="apple-seg-btn ${!isPrimarySrc ? 'is-active' : ''}" data-cap-source="builtin">
-              ${L('备选 · 内置拾音', 'Fallback · Built-in')}
+              ${L('备选', 'Fallback')}
             </button>
           </div>
-          <span class="csd-status">
-            <span class="led-dot ${isPrimarySrc ? (rbBridge?.appRunning ? 'is-ready' : 'is-off') : (liveAmb.active ? (liveAmb.mode === 'speaking' ? 'is-speaking' : 'is-ready') : 'is-off')}"></span>
-            <span>${isPrimarySrc
-              ? (rbBridge?.appRunning
-                  ? L(`原生采集运行中 · 自动同步（${rbBridge.totalRoundsIngested || 0} 场）`, `Native capture live · Auto-syncing (${rbBridge.totalRoundsIngested || 0} rounds)`)
-                  : rbBridge?.appInstalled
-                    ? L('RuttaBars 已就绪 · 点击启动', 'RuttaBars ready · Click to launch')
-                    : L('未检测到 RuttaBars · 可切备选音源', 'RuttaBars not found · Use Fallback'))
-              : (liveAmb.active
-                  ? (liveAmb.mode === 'speaking' ? L('正在拾音 · 停顿自动分发', 'Listening · Pause to auto-sync') : L('内置 24h 拾音中', 'Built-in 24h mic active'))
-                  : L('内置离线引擎就绪 · 拾音或导入文件', 'Built-in offline engine ready'))}</span>
-          </span>
+          ${isPrimarySrc ? (
+            isPrimaryRec ? `
+              <div class="v64-rec-live-cluster">
+                <span class="led-dot is-recording-pulse"></span>
+                <strong class="v64-rec-label">${ns?.speechActive ? L('检测到人声', 'Voice Detected') : L('正在录音', 'Recording')}</strong>
+                <code class="v64-rec-clock" id="native-live-clock">${esc(elapsedClockStr)}</code>
+                ${vuBarsMarkup}
+                <span class="v64-live-partial" id="native-live-partial" ${ns?.partial ? '' : 'hidden'}>${ns?.partial ? `“${esc(String(ns.partial).slice(-42))}”` : ''}</span>
+              </div>
+            ` : `
+              <span class="csd-status">
+                <span class="led-dot is-off"></span>
+                <span>${isDesktopApp
+                  ? L(`主音源待机 · ${ns?.voiceprintCount || (rbBridge?.syncedVoiceprints || []).length} 位声纹已就绪，点右侧开始录音`, `Primary idle · ${ns?.voiceprintCount || 0} voiceprints ready — click Start`)
+                  : (rbBridge?.appRunning
+                      ? L('桌面客户端运行中 · 请在桌面 App 内一键录音', 'Desktop app running · Record inside desktop app')
+                      : L('主音源未启动 · 点右侧打开桌面端，或切「备选」直接录', 'Primary idle · Open desktop app or switch to Fallback'))}</span>
+              </span>
+            `
+          ) : (
+            isFallbackRec ? `
+              <div class="v64-rec-live-cluster">
+                <span class="led-dot is-recording-pulse"></span>
+                <strong class="v64-rec-label">${liveAmb.mode === 'speaking' ? L('检测到人声', 'Voice Detected') : liveAmb.mode === 'dispatching' ? L('正在转写分发…', 'Transcribing…') : L('备选录音中', 'Fallback Rec')}</strong>
+                <span class="csd-status" style="color:#9F1239;">${L('停顿 3.5 秒自动切段入库', 'Pause 3.5s to auto-save')}</span>
+              </div>
+            ` : `
+              <span class="csd-status">
+                <span class="led-dot is-off"></span>
+                <span>${L('备选内置引擎待机 · 支持直接录音或导入音频', 'Fallback offline engine ready · Mic or file import')}</span>
+              </span>
+            `
+          )}
         </div>
         <div class="csd-actions">
-          ${isPrimarySrc ? `
-            <button type="button" class="ap-link-btn" id="btn-sync-ruttabars">${L('同步', 'Sync')}</button>
-            <button type="button" class="ap-btn-primary" id="btn-launch-ruttabars" ${(rbBridge?.appInstalled || isDesktopApp) ? '' : 'disabled'}>
-              ${isDesktopApp ? L('打开多引擎采集台', 'Open Multi-Engine') : (rbBridge?.appRunning ? L('聚焦 RuttaBars ↗', 'Focus RuttaBars ↗') : L('启动 RuttaBars', 'Launch RuttaBars'))}
-            </button>
-          ` : `
-            <button type="button" class="ap-link-btn" id="btn-import-audio">${L('导入音频', 'Import')}</button>
-            <button type="button" class="${liveAmb.active ? 'ap-btn-danger' : 'ap-btn-primary'}" id="btn-toggle-session">
-              <span class="rec-dot ${liveAmb.active ? 'is-live' : ''}"></span>
-              <span>${liveAmb.active ? L('暂停拾音', 'Pause') : L('开启拾音', 'Start Mic')}</span>
+          ${isPrimarySrc ? (
+            isDesktopApp ? `
+              ${isPrimaryRec && ns?.hasActiveRound ? `<button type="button" class="ap-btn-subtle" id="btn-finish-primary-round">${L('完成本段', 'Save Clip')}</button>` : ''}
+              <button type="button" class="${isPrimaryRec ? 'ap-btn-danger' : 'ap-btn-primary'}" id="btn-toggle-primary-rec">
+                <span class="rec-dot ${isPrimaryRec ? 'is-live' : ''}"></span>
+                <span>${isPrimaryRec ? L('停止录音', 'Stop') : L('开始录音', 'Start Recording')}</span>
+              </button>
+            ` : `
+              <button type="button" class="ap-link-btn" id="btn-sync-ruttabars">${L('同步', 'Sync')}</button>
+              <button type="button" class="ap-btn-primary" id="btn-launch-ruttabars" ${rbBridge?.appInstalled ? '' : 'disabled'}>
+                ${L('打开桌面 App ↗', 'Open Desktop App ↗')}
+              </button>
+            `
+          ) : `
+            ${isFallbackRec && liveAmb.mode === 'speaking' ? `<button type="button" class="ap-btn-subtle" id="btn-live-flush">${L('立即切段', 'Send Now')}</button>` : `<button type="button" class="ap-link-btn" id="btn-import-audio">${L('导入音频', 'Import')}</button>`}
+            <button type="button" class="${isFallbackRec ? 'ap-btn-danger' : 'ap-btn-primary'}" id="btn-toggle-session">
+              <span class="rec-dot ${isFallbackRec ? 'is-live' : ''}"></span>
+              <span>${isFallbackRec ? L('停止录音', 'Stop') : L('开始录音', 'Start Recording')}</span>
             </button>
           `}
         </div>
@@ -2657,14 +2750,21 @@
         renderAll();
       }
     });
+    $('#btn-toggle-primary-rec', root)?.addEventListener('click', () => {
+      postNativeCmd('togglePrimaryRecording');
+    });
+    $('#btn-finish-primary-round', root)?.addEventListener('click', () => {
+      postNativeCmd('finishPrimaryRound');
+      showToast(L('已结束本段，正在转写并同步至时间线…', 'Sealing clip & transcribing…'));
+    });
     $('#btn-launch-ruttabars', root)?.addEventListener('click', async () => {
-      if (postNative('openNativeConsole')) return;
+      if (postNativeCmd('togglePrimaryRecording')) return;
       const r = await liveEngine()?.launchRuttaBars();
       if (r && r.ok) {
-        showToast(L('✓ 已打开 RuttaBars 主音源采集器', '✓ Opened RuttaBars capture app'));
+        showToast(L('✓ 已打开 Rutta Bar 桌面客户端', '✓ Opened Rutta Bar desktop app'));
         renderAll();
       } else {
-        showToast(L('未找到 RuttaBars.app，可先切到「备选 · 内置拾音」', 'RuttaBars.app not found — switch to Built-in Fallback'));
+        showToast(L('未找到 RuttaBars.app，可先切到「备选」直接录音', 'Desktop app not found — switch to Fallback'));
       }
     });
 
@@ -4735,34 +4835,29 @@
     const waveBars2 = [5, 11, 8, 17, 21, 10, 15, 24, 13, 9, 18, 25, 12, 16, 8, 19, 11, 7, 14, 9, 12, 6, 9, 4];
 
     const liveLeftVoicesHTML = live ? (() => {
-      const rbRun = Boolean(liveStatus?.ruttabarsBridge?.appRunning);
-      const active = Boolean(liveAmb?.active) || rbRun;
-      const mode = liveAmb?.mode || (rbRun ? 'listening' : 'off');
-      const badgeTxt = rbRun && !liveAmb?.active
-        ? L('[主音源 · 运行中]', '[PRIMARY · LIVE]')
+      const nsHero = getNativeState();
+      const primaryRec = Boolean(nsHero?.recording);
+      const active = Boolean(liveAmb?.active) || primaryRec;
+      const mode = primaryRec ? (nsHero?.speechActive ? 'speaking' : 'listening') : (liveAmb?.mode || 'off');
+      const badgeTxt = primaryRec
+        ? (nsHero?.speechActive ? L('[主音源 · 检测到人声]', '[PRIMARY · SPEAKING]') : L('[主音源 · 正在录音]', '[PRIMARY · RECORDING]'))
         : !active
-          ? L('[待开启拾音]', '[MIC PAUSED]')
+          ? L('[主音源待机]', '[IDLE]')
           : mode === 'speaking'
-            ? L('[拾音中 · 免手按]', '[SPEAKING]')
-            : mode === 'dispatching'
-              ? L('[自动分发中]', '[DISPATCHING]')
-              : L('[备选拾音在线]', '[FALLBACK LIVE]');
-      const latestText = liveAmb?.lastTranscript || liveLatestSession?.summary || liveLatestSession?.title || '';
+            ? L('[备选 · 拾音中]', '[FALLBACK · SPEAKING]')
+            : L('[备选 · 录音中]', '[FALLBACK · LIVE]');
+      const latestText = nsHero?.partial || liveAmb?.lastTranscript || liveLatestSession?.summary || liveLatestSession?.title || '';
       const quoteDisplay = latestText
         ? `“${latestText.slice(0, 34)}${latestText.length > 34 ? '…' : ''}”`
-        : L('“主音源自动采集落盘后，毫秒级分发至已连接工具。”', '“Primary capture flows straight into your connected tools.”');
-      const liveBtnLabel = rbRun && !liveAmb?.active
-        ? L('聚焦 RuttaBars 主音源 ↗', 'Focus RuttaBars ↗')
-        : !active
-          ? L('开启备选拾音', 'Start Fallback Mic')
-          : mode === 'speaking'
-            ? L('立即切段推送', 'Send Clip Now')
-            : L('备选拾音中 · 暂停', 'Fallback On · Pause');
+        : L('“点击下方开始录音，说完自动识别声纹并分发。”', '“Click Start Recording to capture & auto-dispatch.”');
+      const liveBtnLabel = isDesktopAppHost()
+        ? (primaryRec ? L('■ 停止主音源录音', '■ Stop Recording') : L('● 开始主音源录音', '● Start Recording'))
+        : (!active ? L('开启备选录音', 'Start Fallback Mic') : L('■ 停止录音', '■ Stop'));
       return `
         <div class="rfb-voices" style="gap:12px;">
           <div class="rfb-speaker">
             <div class="rfb-spk-meta">
-              <span>${esc(rbRun ? 'RUTTABARS' : (state.lang === 'en' ? 'LOCAL MAC MIC' : liveUserName.toUpperCase()))}</span>
+              <span>${esc(isDesktopAppHost() ? 'RUTTABARS' : (state.lang === 'en' ? 'LOCAL MAC MIC' : liveUserName.toUpperCase()))}</span>
               <em id="rfb-live-badge">${esc(badgeTxt)}</em>
             </div>
             <div class="rfb-quote" id="rfb-live-quote" style="font-size:12.5px;line-height:1.48;">${esc(quoteDisplay)}</div>
@@ -4940,12 +5035,8 @@
     $('#btn-rfb-live-mic', root)?.addEventListener('click', async () => {
       const lv = liveEngine();
       if (!lv) return;
+      if (postNativeCmd('togglePrimaryRecording')) return;
       const ambNow = lv.getAmbientState();
-      if (lv.getStatus()?.ruttabarsBridge?.appRunning && !ambNow.active) {
-        await lv.launchRuttaBars();
-        showToast(L('已切到 RuttaBars 主音源采集器', 'Focused RuttaBars Primary Capture'));
-        return;
-      }
       if (!ambNow.active) {
         const res = await lv.startAmbient();
         if (res.ok) {
@@ -5790,9 +5881,10 @@
     $$('[data-cache-opt]', root).forEach((b) => b.addEventListener('click', () => { state.localAudioCache = b.dataset.cacheOpt; saveStateToProfile(); renderView(); showToast(retentionLabel()); }));
     $('#btn-recalibrate-self', root)?.addEventListener('click', () => openEnrollModal(me.id));
     $('#btn-myr1-launch-rb', root)?.addEventListener('click', async () => {
+      if (postNativeCmd('openNativeConsole')) return;
       const r = await liveEngine()?.launchRuttaBars();
       if (r && r.ok) {
-        showToast(L('✓ 已打开 RuttaBars 原生采集器', '✓ Launched RuttaBars.app'));
+        showToast(L('✓ 已打开 RuttaBars 采集台', '✓ Opened RuttaBars'));
         renderView();
       } else {
         showToast(L(`启动失败：${r?.error || '未找到应用'}`, `Launch failed: ${r?.error || 'not found'}`));
