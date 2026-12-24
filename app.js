@@ -8304,11 +8304,33 @@
     }
   }
 
+  let pendingAutoOpenApp = new URLSearchParams(window.location.search).get('openApp') || '';
+  const notionOAuthResult = new URLSearchParams(window.location.search).get('notion') || '';
+
   function initLiveEngineBridge() {
     if (!window.RuttaLive) return;
     window.RuttaLive.subscribe((type, payload) => {
       if (type === 'status') {
         syncLiveEngineIntoState(payload.status, payload.sessions, false);
+        if (pendingAutoOpenApp) {
+          const targetApp = pendingAutoOpenApp;
+          pendingAutoOpenApp = '';
+          renderAll();
+          openAppDetailSheet(targetApp);
+          if (targetApp === 'notion' && notionOAuthResult === 'ok') {
+            const dbCount = payload.status?.notion?.databases?.length || 0;
+            showToast(L(`✓ Notion 一键授权成功！已自动扫描 ${dbCount} 张数据库`, `✓ Notion connected! Scanned ${dbCount} databases`));
+          } else if (targetApp === 'notion' && notionOAuthResult === 'err') {
+            showToast(L('Notion OAuth 回调失败，请检查 Redirect URI 并重试', 'Notion OAuth failed — please retry'));
+          }
+          try {
+            const u = new URL(window.location.href);
+            u.searchParams.delete('openApp');
+            u.searchParams.delete('notion');
+            window.history.replaceState({}, '', u.toString());
+          } catch {}
+          return;
+        }
         if (oneClickAuthInFlight) return;
         const activeEl = document.activeElement;
         const isTyping = activeEl && activeEl.matches && activeEl.matches('input, textarea');
