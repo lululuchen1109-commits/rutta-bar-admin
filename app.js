@@ -92,7 +92,23 @@
   let wasNativeRecording = false;
   let lastMicDeniedToastAt = 0;
 
+  const restorePrimaryRecordButtons = () => {
+    const liveRec = Boolean(getNativeState()?.recording);
+    const topBtn = document.getElementById('btn-toggle-primary-rec');
+    if (topBtn) {
+      const lbl = topBtn.querySelector('span:last-child');
+      if (lbl) lbl.textContent = liveRec ? L('停止录音', 'Stop') : L('开始录音', 'Start Recording');
+    }
+    const sbPill = document.getElementById('btn-sb-quick-mute');
+    if (sbPill) {
+      const tag = sbPill.querySelector('.sb-pill-tag');
+      if (tag) tag.textContent = liveRec ? L('停止', 'Stop') : L('录音', 'Rec');
+    }
+  };
+
   const triggerPrimaryRecordToggle = () => {
+    // Strict debounce while a start/stop command is awaiting native receipt
+    if (primaryRecPending) return true;
     const cur = getNativeState();
     if (cur?.micDenied) {
       postNativeCmd('openMicSettings');
@@ -102,7 +118,12 @@
     const goingRec = !Boolean(cur?.recording);
     primaryRecPending = true;
     if (primaryRecPendingTimer) clearTimeout(primaryRecPendingTimer);
-    primaryRecPendingTimer = setTimeout(() => { primaryRecPending = false; }, 3500);
+    primaryRecPendingTimer = setTimeout(() => {
+      primaryRecPending = false;
+      primaryRecPendingTimer = null;
+      restorePrimaryRecordButtons();
+      showToast(L('主音源暂未返回状态回执，请检查麦克风权限后重试', 'No confirmation from primary mic — check mic permission and retry'));
+    }, 3500);
     // Instant <16ms optimistic visual feedback on both top button and sidebar pill
     const topBtn = document.getElementById('btn-toggle-primary-rec');
     if (topBtn) {
@@ -114,7 +135,14 @@
       const tag = sbPill.querySelector('.sb-pill-tag');
       if (tag) tag.textContent = goingRec ? L('启动…', '…') : L('停止…', '…');
     }
-    return postNativeCmd('togglePrimaryRecording');
+    // Idempotent explicit command prevents double-click inversions
+    const sent = postNativeCmd(goingRec ? 'startPrimaryRecording' : 'stopPrimaryRecording');
+    if (!sent) {
+      primaryRecPending = false;
+      if (primaryRecPendingTimer) { clearTimeout(primaryRecPendingTimer); primaryRecPendingTimer = null; }
+      restorePrimaryRecordButtons();
+    }
+    return sent;
   };
 
   window.__ruttaNativeUpdate = (next) => {
@@ -130,6 +158,7 @@
     } else if (primaryRecPending && !isRec && next.status && next.status !== prev.status) {
       primaryRecPending = false;
       if (primaryRecPendingTimer) { clearTimeout(primaryRecPendingTimer); primaryRecPendingTimer = null; }
+      restorePrimaryRecordButtons();
       showToast(String(next.status));
     }
 
@@ -158,13 +187,18 @@
         const s = Number(next.elapsedSec || 0);
         clk.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
       }
+      const hasPcm = Boolean(next.pcmActive || next.hasActiveRound || lvl > 0.001);
       const recLbl = document.querySelector('.v64-rec-label');
       if (recLbl && isRec) {
-        recLbl.textContent = next.speechActive ? L('检测到人声', 'Voice Detected') : L('正在录音', 'Recording');
+        recLbl.textContent = next.speechActive
+          ? L('检测到人声', 'Voice Detected')
+          : (hasPcm ? L('正在录音', 'Recording') : L('麦克风已开 · 等待人声', 'Mic Open · Waiting'));
       }
       const sbPillTxt = document.querySelector('#btn-sb-quick-mute .sb-pill-txt');
       if (sbPillTxt && isRec) {
-        sbPillTxt.textContent = next.speechActive ? L('检测到人声', 'Speaking…') : L('正在录音', 'Recording');
+        sbPillTxt.textContent = next.speechActive
+          ? L('检测到人声', 'Speaking…')
+          : (hasPcm ? L('正在录音', 'Recording') : L('等待人声', 'Mic Open'));
       }
       const partialEl = document.getElementById('native-live-partial');
       if (partialEl) {
@@ -2630,13 +2664,33 @@
         </div>
       `;
     } else {
-      detailHTML = `
+      const liveSt = liveNow ? liveNow.getStatus() : null;
+      const rbEmpty = liveSt?.ruttabarsBridge || null;
+      const rawRev = Number(rbEmpty?.rawTranscriptCatalog?.revision || rbEmpty?.watermark?.revision || 0);
+      const rawRows = Number(rbEmpty?.totalRowsConsumed || rbEmpty?.rawTranscriptCatalog?.totalUtterances || 0);
+      const hasRawArchive = Boolean(liveNow && (rawRev > 0 || rawRows > 0));
+      const distillPaused = Boolean(liveSt?.profile?.pauseRealtimeDistillOnBridge);
+      detailHTML = hasRawArchive ? `
+        <div class="td-empty-pane" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:64px 32px;text-align:center;">
+          <div style="width:44px;height:44px;border-radius:12px;background:#111827;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;">R</div>
+          <strong style="font-size:15px;color:var(--ink);">${L(`已无损归档本机原始转写（修订 #${rawRev || rawRows}）`, `Local Raw Transcript Archived (Rev #${rawRev || rawRows})`)}</strong>
+          <p style="max-width:440px;font-size:12.5px;color:var(--label-3);line-height:1.55;margin:0;">
+            ${distillPaused
+              ? L('当前处于「仅无损归档原文 / 暂停实时提炼」模式，已录制的原文已完整落盘并开放给已授权 AI 按需读取，可直接点下方查看今日完整原文。', 'Realtime distillation is paused — raw transcripts are safely archived locally and ready for authorized AI lookup.')
+              : L('本机原始转写已就绪，点下方可直接查看、复制或导出今日完整原文。', 'Local raw transcripts are ready — open Daily Raw below to view, copy, or export.')}
+          </p>
+          <div style="display:flex;gap:8px;margin-top:4px;">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-empty-open-daily-raw">${L('查看今日原文', 'Open Daily Raw')}</button>
+            <button type="button" class="btn btn-default btn-sm" id="btn-empty-open-prism">${L('查看 PRISM (Agent)', 'Open PRISM (Agent)')}</button>
+          </div>
+        </div>
+      ` : `
         <div class="td-empty-pane" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:64px 32px;text-align:center;">
           <div style="width:44px;height:44px;border-radius:12px;background:#111827;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;">R</div>
           <strong style="font-size:15px;color:var(--ink);">${liveNow ? L('还没有本机语音记录', 'No Local Captures Yet') : L('未连接到本机 Rutta 引擎', 'Connect Your Local Rutta Engine')}</strong>
           <p style="max-width:420px;font-size:12.5px;color:var(--label-3);line-height:1.55;margin:0;">
             ${liveNow
-              ? L('点击右上角「开启 24h 自动拾音」直接开口说话，或点「导入录音」测试多人声纹分离；PRISM (Agent) 会自动去噪、整理拍板并分发到你已连的 AI。', 'Click "Start 24h Mic" or "Import Audio" above. PRISM (Agent) will automatically filter noise, update decisions, and dispatch to your connected AI apps.')
+              ? L('点击右上角「开始录音」直接开口说话，或点「导入音频」测试多人声纹分离；PRISM (Agent) 会自动去噪、整理拍板并整理到你已连的 AI 档案。', 'Click "Start Recording" or "Import Audio" above. PRISM (Agent) will automatically filter noise and index decisions for your connected AI apps.')
               : L('本页面已移除所有演示假数据。请先在本机启动 Rutta Bar 引擎（127.0.0.1:41730），即可在此查看真实录音、原文本回溯与 PRISM (Agent) 状态机。', 'All mock demo data has been removed. Start the local Rutta engine on 127.0.0.1:41730 to view your real captures and PRISM (Agent) state machine.')}
           </p>
           <div style="display:flex;gap:8px;margin-top:4px;">
@@ -2690,7 +2744,7 @@
                 <span>${isDesktopApp
                   ? (ns?.micDenied
                       ? L('未授予麦克风权限 · 点右侧打开系统设置授权', 'Mic permission denied · Click button to open System Settings')
-                      : L(`主音源就绪 · ${ns?.voiceprintCount || (rbBridge?.syncedVoiceprints || []).length} 位声纹已同步，点右侧开始录音`, `Primary ready · ${ns?.voiceprintCount || 0} voiceprints synced — click Start`))
+                      : L(`主音源就绪 · ${ns?.voiceprintCount || (rbBridge?.syncedVoiceprints || []).length} 位声纹已就绪，点右侧开始录音`, `Primary ready · ${ns?.voiceprintCount || 0} voiceprints ready — click Start`))
                   : (rbBridge?.appRunning
                       ? L('桌面客户端运行中 · 请在桌面 App 内一键录音', 'Desktop app running · Record inside desktop app')
                       : L('主音源未启动 · 点右侧打开桌面端，或切「备选」直接录', 'Primary idle · Open desktop app or switch to Fallback'))}</span>
@@ -2795,6 +2849,7 @@
       localStorage.setItem('rutta_capture_source', 'builtin');
       renderAll();
     });
+    $('#btn-empty-open-daily-raw', root)?.addEventListener('click', () => openDailyRawTranscriptModal());
     $('#btn-empty-open-prism', root)?.addEventListener('click', () => { state.activeTab = 'agent'; renderAll(); });
 
     // V61: Primary vs Fallback Audio Source Switcher
@@ -3980,30 +4035,54 @@
     modal.hidden = false;
   }
 
+  let activeDailyRawState = null;
+
   async function openDailyRawTranscriptModal(initialDay = '') {
     const modal = $('#transcript-reader-modal');
     const lv = liveEngine();
     if (!modal || !lv) return;
     const body = $('#txr-body');
     const act = $('#txr-actions');
+    const requestedKey = initialDay || 'latest';
     $('#txr-modal-title').textContent = L('按天完整原始转写（大模型直读资产）', 'Daily Raw Transcript (LLM Direct-Read)');
     $('#txr-modal-sub').textContent = L('正在读取本机原始时间线转写…', 'Loading local chronological raw transcript…');
     body.innerHTML = `<div style="padding:36px;text-align:center;color:var(--label-3);font-size:13px;">${L('读取中…', 'Loading…')}</div>`;
     act.innerHTML = '';
     modal.hidden = false;
 
-    let currentData = await lv.getRawTranscriptDay(initialDay || 'latest');
+    let currentData = await lv.getRawTranscriptDay(requestedKey);
     if (!currentData || !currentData.ok) {
+      activeDailyRawState = null;
       body.innerHTML = `<div style="padding:36px;text-align:center;color:var(--label-3);font-size:13px;">${L('暂未读取到按天原始转写，请先录音或同步 RuttaBars。', 'No daily raw transcripts found yet.')}</div>`;
       act.innerHTML = `<button type="button" class="btn btn-primary" id="btn-txr-close">${L('关闭', 'Close')}</button>`;
-      $('#btn-txr-close', act)?.addEventListener('click', () => { modal.hidden = true; });
+      $('#btn-txr-close', act)?.addEventListener('click', () => { activeDailyRawState = null; modal.hidden = true; });
       return;
     }
 
-    const renderDay = (data) => {
+    const closeModal = () => {
+      activeDailyRawState = null;
+      modal.hidden = true;
+    };
+
+    const renderDay = (data, { preserveScroll = false, queryKey = null } = {}) => {
+      const prevPreScroll = preserveScroll ? (body.querySelector('.txr-pre')?.scrollTop || 0) : 0;
       currentData = data;
       const days = data.availableDays || [];
       const updatedLabel = data.lastUpdatedAt ? new Date(data.lastUpdatedAt).toLocaleString() : '—';
+      const revNow = Number(data.revision || data.turnCount || 0);
+      const effectiveKey = queryKey || activeDailyRawState?.queryKey || requestedKey;
+      activeDailyRawState = {
+        queryKey: effectiveKey,
+        day: data.day,
+        rev: revNow,
+        refresh: async () => {
+          if (modal.hidden) { activeDailyRawState = null; return; }
+          const fresh = await lv.getRawTranscriptDay(effectiveKey);
+          if (fresh && fresh.ok && !modal.hidden) {
+            renderDay(fresh, { preserveScroll: true, queryKey: effectiveKey });
+          }
+        }
+      };
       $('#txr-modal-sub').textContent = L(
         `${data.day} · 共 ${data.sessionCount || 0} 场 / ${data.turnCount || 0} 句 · 最后更新 ${updatedLabel} · 未经二层删减`,
         `${data.day} · ${data.sessionCount || 0} sessions / ${data.turnCount || 0} turns · Updated ${updatedLabel}`
@@ -4018,9 +4097,14 @@
         </div>
         <pre class="txr-pre" style="max-height:56vh;">${esc(data.markdown || '')}</pre>
       `;
+      if (preserveScroll && prevPreScroll > 0) {
+        const nextPre = body.querySelector('.txr-pre');
+        if (nextPre) nextPre.scrollTop = prevPreScroll;
+      }
       $$('[data-raw-day]', body).forEach((b) => b.addEventListener('click', async () => {
-        const next = await lv.getRawTranscriptDay(b.dataset.rawDay);
-        if (next && next.ok) renderDay(next);
+        const dayKey = b.dataset.rawDay;
+        const next = await lv.getRawTranscriptDay(dayKey);
+        if (next && next.ok) renderDay(next, { preserveScroll: false, queryKey: dayKey });
       }));
       act.innerHTML = `
         <button type="button" class="btn btn-ghost" id="btn-txr-dl">${ICONS.download}<span>${L('另存为 .md', 'Save .md')}</span></button>
@@ -4035,10 +4119,10 @@
         navigator.clipboard?.writeText(currentData.markdown || '').catch(() => {});
         showToast(L('已复制整天原始转写 Markdown', 'Copied daily raw transcript'));
       });
-      $('#btn-txr-close', act)?.addEventListener('click', () => { modal.hidden = true; });
+      $('#btn-txr-close', act)?.addEventListener('click', closeModal);
     };
 
-    renderDay(currentData);
+    renderDay(currentData, { preserveScroll: false, queryKey: requestedKey });
   }
 
   function renderAppDetailSheet() {
@@ -8748,10 +8832,10 @@
       deliveries.push({
         appId: 'antigravity',
         appName: 'Antigravity',
-        badge: { zh: `已 0 弹窗送达 · ${timeLabel}`, en: `Zero-Popup Delivered · ${timeLabel}` },
+        badge: { zh: `可查询 · ${timeLabel}`, en: `Queryable · ${timeLabel}` },
         destTitle: '~/.gemini/config/plugins/rutta-bar (L1 Hook + L2 AGENTS.md)',
         bodyLines: [
-          { zh: `已由 PRISM (Agent) 通过 L1 实时热推 Hook + L2 独立白板送达（序列 #${s.seq || 1}），切回 Antigravity 直接开口即可引用。`, en: `Delivered via PRISM L1 Hook + L2 isolated AGENTS.md (#${s.seq || 1}).` }
+          { zh: `已入本机档案库并开放给 Antigravity 按需读取（序列 #${s.seq || 1}；实际读取取决于你在对话中触发查询）。`, en: `Indexed locally for Antigravity on-demand lookup (#${s.seq || 1}).` }
         ],
         promptHint: { zh: '零审批弹窗 · 原声仅留本机', en: 'Zero approval popups · Audio stays local' },
         ctaLabel: { zh: '查看状态', en: 'Inspect' }
@@ -8761,10 +8845,10 @@
       deliveries.push({
         appId: 'codex',
         appName: 'Codex',
-        badge: { zh: `已同步 · ${timeLabel}`, en: `Synced · ${timeLabel}` },
+        badge: { zh: `可查询 · ${timeLabel}`, en: `Queryable · ${timeLabel}` },
         destTitle: '~/.codex/hooks.json + AGENTS.md',
         bodyLines: [
-          { zh: `已同步至 Codex 独立上下文区块与免弹窗只读 MCP（严格不触碰 Codex 原生 memories）。`, en: `Synced to Codex isolated context block & zero-popup MCP (native memories untouched).` }
+          { zh: `已开放至 Codex 水位线与只读 MCP，对话需要时可主动查询（严格不触碰 Codex 原生 memories）。`, en: `Available to Codex via watermark & read-only MCP (native memories untouched).` }
         ],
         ctaLabel: { zh: '查看 Codex', en: 'Inspect Codex' }
       });
@@ -8773,10 +8857,10 @@
       deliveries.push({
         appId: 'claude',
         appName: 'Claude',
-        badge: { zh: `已同步 · ${timeLabel}`, en: `Synced · ${timeLabel}` },
+        badge: { zh: `可查询 · ${timeLabel}`, en: `Queryable · ${timeLabel}` },
         destTitle: '~/.claude/CLAUDE.md + settings.json + Claude Desktop MCP',
         bodyLines: [
-          { zh: `已同步至本机 Claude（Claude Code 白板/Hook + Claude Desktop 单只读工具 MCP），保留原有配置零冲突。`, en: `Synced to local Claude (Code Hook/CLAUDE.md + Desktop MCP) with existing config intact.` }
+          { zh: `已开放至本机 Claude（Claude Code Hook/CLAUDE.md + Claude Desktop 单只读工具 MCP），保留原有配置零冲突。`, en: `Available to local Claude (Code Hook/CLAUDE.md + Desktop MCP) with existing config intact.` }
         ],
         ctaLabel: { zh: '查看 Claude', en: 'Inspect Claude' }
       });
@@ -8885,17 +8969,25 @@
   const notionOAuthResult = new URLSearchParams(window.location.search).get('notion') || '';
 
   let lastLiveEngineDigest = '';
+  let lastSeenRawRevision = 0;
   function computeLiveDigest(status, sessions, audioEng) {
-    const s0 = Array.isArray(sessions) && sessions.length ? sessions[0] : null;
+    const list = Array.isArray(sessions) ? sessions : [];
+    const s0 = list.length ? list[0] : null;
+    const turnsSig = list.slice(0, 5).map((s) => {
+      const ts = Array.isArray(s?.turns) ? s.turns : [];
+      const firstT = ts[0]?.text || '';
+      const lastT = ts.length ? (ts[ts.length - 1]?.text || '') : '';
+      return `${s?.session_id || s?.id || ''}:${s?.distill_mode || ''}:${s?.title || ''}:${ts.length}:${firstT.slice(0, 32)}:${lastT.slice(-32)}`;
+    }).join('~');
     const c = status?.clients || {};
     const rb = status?.ruttabarsBridge || {};
     const nt = status?.notion || {};
+    const rawRev = Number(rb.rawTranscriptCatalog?.revision || rb.watermark?.revision || 0);
     return [
-      Array.isArray(sessions) ? sessions.length : 0,
-      s0?.id || '',
+      list.length,
       s0?.seq || 0,
       s0?.updatedAt || s0?.createdAt || '',
-      s0?.title || '',
+      turnsSig,
       Boolean(c.antigravity?.installed),
       Boolean(c.codex?.installed),
       Boolean(c.claude?.installed),
@@ -8903,6 +8995,9 @@
       nt.databases?.length || 0,
       Boolean(rb.appRunning),
       rb.totalRoundsIngested || 0,
+      rb.totalRowsConsumed || 0,
+      rawRev,
+      Boolean(rb.processing),
       (rb.syncedVoiceprints || []).length,
       (audioEng?.enrolledSpeakers || []).length,
       Boolean(audioEng?.nativeCapture?.running)
@@ -8913,6 +9008,16 @@
     if (!window.RuttaLive) return;
     window.RuttaLive.subscribe((type, payload) => {
       if (type === 'status') {
+        const rb = payload.status?.ruttabarsBridge || {};
+        const incomingRawRev = Number(rb.rawTranscriptCatalog?.revision || rb.watermark?.revision || rb.totalRowsConsumed || 0);
+        const modalEl = $('#transcript-reader-modal');
+        const dailyModalOpen = Boolean(activeDailyRawState && modalEl && !modalEl.hidden);
+        if (dailyModalOpen && incomingRawRev !== activeDailyRawState.rev && incomingRawRev !== lastSeenRawRevision) {
+          lastSeenRawRevision = incomingRawRev;
+          activeDailyRawState.refresh().catch(() => {});
+        } else if (incomingRawRev > 0) {
+          lastSeenRawRevision = incomingRawRev;
+        }
         const nextDigest = computeLiveDigest(payload.status, payload.sessions, payload.audioEngine);
         const changed = nextDigest !== lastLiveEngineDigest;
         lastLiveEngineDigest = nextDigest;

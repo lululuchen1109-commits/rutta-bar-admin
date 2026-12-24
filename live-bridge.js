@@ -115,6 +115,16 @@
     };
   }
 
+  let retryProbeTimer = null;
+
+  function scheduleRetryProbe() {
+    if (retryProbeTimer || online) return;
+    retryProbeTimer = setTimeout(() => {
+      retryProbeTimer = null;
+      if (!online) probeEngine().catch(() => {});
+    }, 1500);
+  }
+
   async function probeEngine(opts = {}) {
     const host = window.location.hostname;
     const isLocalHost = host === '127.0.0.1' || host === 'localhost';
@@ -125,21 +135,27 @@
       if (data && data.clients && data.mcpEndpoint) {
         baseUrl = prefix;
         online = true;
+        if (retryProbeTimer) { clearTimeout(retryProbeTimer); retryProbeTimer = null; }
         statusData = data;
-        const [sessRes, engRes] = await Promise.all([
-          fetchJson(`${prefix}/api/sessions`, {}, 2500),
-          fetchJson(`${prefix}/api/audio/engine`, {}, 3500)
-        ]);
+        // Fetch sessions immediately without blocking primary UI on optional fallback /api/audio/engine!
+        const sessRes = await fetchJson(`${prefix}/api/sessions`, {}, 2500);
         if (sessRes && Array.isArray(sessRes.sessions)) {
           sessionsData = sessRes.sessions;
         }
-        if (engRes) audioEngineData = engRes;
         emit('status', { online, status: statusData, sessions: sessionsData, audioEngine: audioEngineData });
         startPolling();
+        // Load fallback audio engine status asynchronously in background
+        fetchJson(`${prefix}/api/audio/engine`, {}, 3500).then((engRes) => {
+          if (engRes) {
+            audioEngineData = engRes;
+            emit('status', { online, status: statusData, sessions: sessionsData, audioEngine: audioEngineData });
+          }
+        }).catch(() => {});
         return true;
       }
     }
     online = false;
+    scheduleRetryProbe();
     return false;
   }
 
@@ -147,34 +163,59 @@
     if (!online) {
       return probeEngine();
     }
-    const [st, sessRes, engRes] = await Promise.all([
+    const [st, sessRes] = await Promise.all([
       fetchJson(`${baseUrl}/api/status`, {}, 2500),
-      fetchJson(`${baseUrl}/api/sessions`, {}, 2500),
-      fetchJson(`${baseUrl}/api/audio/engine`, {}, 3500)
+      fetchJson(`${baseUrl}/api/sessions`, {}, 2500)
     ]);
     if (!st) return false;
     statusData = st;
     if (sessRes && Array.isArray(sessRes.sessions)) {
       sessionsData = sessRes.sessions;
     }
-    if (engRes) audioEngineData = engRes;
     emit('status', { online, status: statusData, sessions: sessionsData, audioEngine: audioEngineData });
+    fetchJson(`${baseUrl}/api/audio/engine`, {}, 3500).then((engRes) => {
+      if (engRes) audioEngineData = engRes;
+    }).catch(() => {});
     return true;
   }
 
   let sseSource = null;
   let sseRefreshTimer = null;
+  let pendingForegroundRefresh = false;
+  let visibilityWired = false;
+
+  function wireForegroundCatchup() {
+    if (visibilityWired) return;
+    visibilityWired = true;
+    const onForeground = () => {
+      if (!document.hidden && pendingForegroundRefresh && online) {
+        pendingForegroundRefresh = false;
+        refresh().catch(() => {});
+      }
+    };
+    try { document.addEventListener('visibilitychange', onForeground); } catch {}
+    try { window.addEventListener('focus', onForeground); } catch {}
+  }
 
   function connectEventStream() {
+    wireForegroundCatchup();
     if (sseSource || typeof EventSource === 'undefined' || !online) return;
     try {
       const es = new EventSource(`${baseUrl}/api/events`);
       sseSource = es;
       es.addEventListener('update', () => {
+        if (document.hidden) {
+          pendingForegroundRefresh = true;
+          return;
+        }
         if (sseRefreshTimer) clearTimeout(sseRefreshTimer);
         sseRefreshTimer = setTimeout(() => {
           sseRefreshTimer = null;
-          if (!document.hidden && online) refresh().catch(() => {});
+          if (document.hidden) {
+            pendingForegroundRefresh = true;
+            return;
+          }
+          if (online) refresh().catch(() => {});
         }, 60);
       });
       es.onerror = () => {
