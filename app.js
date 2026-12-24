@@ -2525,13 +2525,25 @@
       `;
     }
 
+    // Native macOS Desktop App Bridge (when hosted inside unified RuttaBar.app WKWebView!)
+    const isDesktopApp = Boolean(window.webkit?.messageHandlers?.ruttaNative || new URLSearchParams(window.location.search).get('desktop') === '1');
+    const postNative = (action, payload = {}) => {
+      try {
+        if (window.webkit?.messageHandlers?.ruttaNative) {
+          window.webkit.messageHandlers.ruttaNative.postMessage({ action, ...payload });
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    };
+
     const rbBridge = liveNow ? (liveNow.getStatus()?.ruttabarsBridge || null) : null;
     const captureSrc = state.captureSourceMode || localStorage.getItem('rutta_capture_source') || 'ruttabars';
     state.captureSourceMode = captureSrc;
     const isPrimarySrc = captureSrc === 'ruttabars';
 
     const sourceDeckHTML = liveNow ? `
-      <div class="cap-source-deck">
+      <div class="cap-source-strip">
         <div class="csd-left">
           <div class="apple-seg csd-seg" role="tablist" aria-label="${L('采集音源', 'Audio Source')}">
             <button type="button" class="apple-seg-btn ${isPrimarySrc ? 'is-active' : ''}" data-cap-source="ruttabars">
@@ -2545,23 +2557,23 @@
             <span class="led-dot ${isPrimarySrc ? (rbBridge?.appRunning ? 'is-ready' : 'is-off') : (liveAmb.active ? (liveAmb.mode === 'speaking' ? 'is-speaking' : 'is-ready') : 'is-off')}"></span>
             <span>${isPrimarySrc
               ? (rbBridge?.appRunning
-                  ? L(`原生采集运行中 · 自动同步（${rbBridge.totalRoundsIngested || 0} 场已流入）`, `Native capture live · Auto-syncing (${rbBridge.totalRoundsIngested || 0} rounds)`)
+                  ? L(`原生采集运行中 · 自动同步（${rbBridge.totalRoundsIngested || 0} 场）`, `Native capture live · Auto-syncing (${rbBridge.totalRoundsIngested || 0} rounds)`)
                   : rbBridge?.appInstalled
-                    ? L('RuttaBars 已就绪 · 点击右侧启动采集', 'RuttaBars installed · Click to launch')
-                    : L('未检测到 RuttaBars.app · 可切至备选音源', 'RuttaBars.app not found · Switch to Fallback'))
+                    ? L('RuttaBars 已就绪 · 点击启动', 'RuttaBars ready · Click to launch')
+                    : L('未检测到 RuttaBars · 可切备选音源', 'RuttaBars not found · Use Fallback'))
               : (liveAmb.active
-                  ? (liveAmb.mode === 'speaking' ? L('正在拾音 · 停顿 3.5 秒自动转写分发', 'Listening · Pause 3.5s to auto-sync') : L('内置 24h 拾音中 · 原声留本机', 'Built-in 24h mic active · On-device'))
-                  : L('内置离线引擎就绪 · 支持直接拾音或导入录音', 'Built-in offline engine ready · Mic or file import'))}</span>
+                  ? (liveAmb.mode === 'speaking' ? L('正在拾音 · 停顿自动分发', 'Listening · Pause to auto-sync') : L('内置 24h 拾音中', 'Built-in 24h mic active'))
+                  : L('内置离线引擎就绪 · 拾音或导入文件', 'Built-in offline engine ready'))}</span>
           </span>
         </div>
         <div class="csd-actions">
           ${isPrimarySrc ? `
-            <button type="button" class="ap-btn-subtle" id="btn-sync-ruttabars">${L('↻ 同步', '↻ Sync')}</button>
-            <button type="button" class="ap-btn-primary" id="btn-launch-ruttabars" ${rbBridge?.appInstalled ? '' : 'disabled'}>
-              ${rbBridge?.appRunning ? L('聚焦 RuttaBars ↗', 'Focus RuttaBars ↗') : L('启动 RuttaBars', 'Launch RuttaBars')}
+            <button type="button" class="ap-link-btn" id="btn-sync-ruttabars">${L('同步', 'Sync')}</button>
+            <button type="button" class="ap-btn-primary" id="btn-launch-ruttabars" ${(rbBridge?.appInstalled || isDesktopApp) ? '' : 'disabled'}>
+              ${isDesktopApp ? L('打开多引擎采集台', 'Open Multi-Engine') : (rbBridge?.appRunning ? L('聚焦 RuttaBars ↗', 'Focus RuttaBars ↗') : L('启动 RuttaBars', 'Launch RuttaBars'))}
             </button>
           ` : `
-            <button type="button" class="ap-btn-subtle" id="btn-import-audio">${L('导入音频', 'Import')}</button>
+            <button type="button" class="ap-link-btn" id="btn-import-audio">${L('导入音频', 'Import')}</button>
             <button type="button" class="${liveAmb.active ? 'ap-btn-danger' : 'ap-btn-primary'}" id="btn-toggle-session">
               <span class="rec-dot ${liveAmb.active ? 'is-live' : ''}"></span>
               <span>${liveAmb.active ? L('暂停拾音', 'Pause') : L('开启拾音', 'Start Mic')}</span>
@@ -2572,34 +2584,30 @@
     ` : '';
 
     root.innerHTML = `
-      <header class="apple-page-header">
-        <div class="aph-left">
-          <h1>${L('采集', 'Capture')}</h1>
-          <span class="aph-sub">${L(`共 ${vis.length} 段实录 · 主音源自动流入`, `${vis.length} captures · Primary auto-ingest`)}</span>
-        </div>
-        <div class="aph-right">
-          ${liveNow ? `<input type="file" id="inp-import-audio" accept=".wav,.m4a,.mp3,.caf,.aiff" hidden>` : ''}
-          ${liveNow ? `<button type="button" class="ap-btn-subtle" id="btn-open-daily-raw">${L('今日原文', 'Daily Raw')}</button>` : ''}
-          <div class="apple-more-wrap">
-            <button type="button" class="ap-btn-subtle" id="btn-today-plus" aria-expanded="false">•••</button>
-            <div class="apple-more-menu" id="today-plus-menu" hidden>
-              ${liveNow ? `<button type="button" class="amm-item" id="btn-import-audio-menu">${ICONS.download}<span>${L('导入音频文件', 'Import Audio File')}</span></button>` : ''}
-              <button type="button" class="amm-item" id="btn-quick-prompt">${ICONS.bolt}<span>${L('快速口述 (⌘⇧Space)', 'Quick Prompt')}</span></button>
-              <button type="button" class="amm-item" id="btn-tss-pullback5m">${ICONS.lock}<span>${L('近 5 分钟转私密', 'Last 5m Private')}</span></button>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <div class="today-workspace apple-capture-ws">
+      <div class="today-workspace v62-notes-ws">
         ${sourceDeckHTML}
         ${statusStripHTML}
-        <div class="today-split apple-split-cards">
-          <aside class="today-feed-col">
-            <div class="td-feed-controls">
+        <div class="today-split v62-notes-split">
+          <aside class="today-feed-col v62-master-col">
+            <div class="td-feed-controls v62-master-head">
+              <div class="v62-master-title-row">
+                <h1>${L('采集', 'Capture')}</h1>
+                <div style="display:flex;align-items:center;gap:4px;">
+                  ${liveNow ? `<input type="file" id="inp-import-audio" accept=".wav,.m4a,.mp3,.caf,.aiff" hidden>` : ''}
+                  ${liveNow ? `<button type="button" class="ap-icon-text-btn" id="btn-open-daily-raw">${L('今日原文', 'Daily Raw')}</button>` : ''}
+                  <div class="apple-more-wrap">
+                    <button type="button" class="ap-icon-text-btn" id="btn-today-plus" aria-expanded="false">•••</button>
+                    <div class="apple-more-menu" id="today-plus-menu" hidden>
+                      ${liveNow ? `<button type="button" class="amm-item" id="btn-import-audio-menu">${ICONS.download}<span>${L('导入音频文件', 'Import Audio File')}</span></button>` : ''}
+                      <button type="button" class="amm-item" id="btn-quick-prompt">${ICONS.bolt}<span>${L('快速口述 (⌘⇧Space)', 'Quick Prompt')}</span></button>
+                      <button type="button" class="amm-item" id="btn-tss-pullback5m">${ICONS.lock}<span>${L('近 5 分钟转私密', 'Last 5m Private')}</span></button>
+                    </div>
+                  </div>
+                </div>
+              </div>
               <div class="td-search-box">
                 ${ICONS.search}
-                <input type="text" id="td-search-input" value="${esc(state.todaySearch || '')}" placeholder="${L('搜索实录…', 'Search captures…')}">
+                <input type="text" id="td-search-input" value="${esc(state.todaySearch || '')}" placeholder="${L('搜索实录…', 'Search…')}">
               </div>
               <div class="td-filter-row">
                 ${[
@@ -2617,7 +2625,7 @@
             </div>
           </aside>
 
-          <section class="today-detail-col">${detailHTML}</section>
+          <section class="today-detail-col v62-reader-col">${detailHTML}</section>
         </div>
       </div>
     `;
@@ -2650,6 +2658,7 @@
       }
     });
     $('#btn-launch-ruttabars', root)?.addEventListener('click', async () => {
+      if (postNative('openNativeConsole')) return;
       const r = await liveEngine()?.launchRuttaBars();
       if (r && r.ok) {
         showToast(L('✓ 已打开 RuttaBars 主音源采集器', '✓ Opened RuttaBars capture app'));
@@ -3164,13 +3173,13 @@
     ];
     const activeSynapses = synapseTargets.filter((s) => s.active);
 
-    // Human-language quick commands right under the Spotlight Command Bar
+    // Clean human-language suggestions (Zero emoji clutter!)
     const quickDirectives = [
-      [L('✦ 立规矩：客户吐槽只进 Notion 收件箱', '✦ Rule: Customer feedback → Notion Inbox only'), L('以后聊到客户吐槽，只进 Notion 收件箱，不要自动建待办', 'Always route customer feedback to Notion Voice Inbox only, never auto-create tasks')],
-      [L('✦ 立刻同步最新结论到 Notion', '✦ Sync latest updates to Notion'), L('立即把最新结论和待办同步到 Notion', 'Sync latest decisions and actions to Notion now')],
+      [L('立规矩 · 客户吐槽进收件箱', 'Rule · Feedback → Inbox'), L('以后聊到客户吐槽，只进 Notion 收件箱，不要自动建待办', 'Always route customer feedback to Notion Voice Inbox only, never auto-create tasks')],
+      [L('立即同步最新结论到 Notion', 'Sync updates to Notion'), L('立即把最新结论和待办同步到 Notion', 'Sync latest decisions and actions to Notion now')],
       decisions.length
-        ? [L('✦ 查共识：北极星最新结论和待定？', '✦ Recall: Latest decisions & open TBD?'), L('北极星最新拍板和还没定下来的事有哪些？', 'What are the latest decisions and open questions for Northstar?')]
-        : [L('✦ 查共识：总结最近一次讨论结论', '✦ Recall: Summarize latest discussion'), L('总结一下刚才讨论的最新结论和待办', 'Summarize latest decisions and actions')]
+        ? [L('查共识 · 北极星最新拍板与待定', 'Recall · Latest decisions'), L('北极星最新拍板和还没定下来的事有哪些？', 'What are the latest decisions and open questions for Northstar?')]
+        : [L('总结最近一次讨论结论', 'Summarize latest discussion'), L('总结一下刚才讨论的最新结论和待办', 'Summarize latest decisions and actions')]
     ];
 
     // Right column: Human-readable Autonomous Accomplishments & Protections (Zero engineering jargon!)
@@ -3428,101 +3437,57 @@
 
           ${renderEngineDrawer()}
 
-          <!-- 1. ABOVE-THE-FOLD: HOLOGRAPHIC SUPER-BRAIN + CENTRAL COMMAND BAR -->
-          <section class="prism-cmd-stage">
-            <div class="pns-grid-bg" aria-hidden="true"></div>
-
-            <!-- Top Compact Neural Core Row -->
-            <div class="pcs-top-row">
-              <div class="pcs-brand-cluster">
-                <div class="pcs-orb-mini" aria-hidden="true">
-                  <div class="pns-aura"></div>
-                  <div class="pns-ring pns-ring-outer"></div>
-                  <div class="pns-ring pns-ring-mid"></div>
-                  <div class="pcs-orb-core">
-                    <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
-                      <defs>
-                        <linearGradient id="pCoreG1" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
-                          <stop offset="0%" stop-color="#38BDF8"/><stop offset="50%" stop-color="#818CF8"/><stop offset="100%" stop-color="#C084FC"/>
-                        </linearGradient>
-                      </defs>
-                      <polygon points="32,6 56,48 8,48" fill="rgba(99,102,241,0.22)" stroke="url(#pCoreG1)" stroke-width="2.6" stroke-linejoin="round"/>
-                      <line x1="32" y1="6" x2="32" y2="48" stroke="rgba(186,230,253,0.75)" stroke-width="1.4"/>
-                      <line x1="8" y1="48" x2="43" y2="28" stroke="rgba(56,189,248,0.8)" stroke-width="1.3"/>
-                      <circle cx="32" cy="34" r="4.5" fill="#FFFFFF"/>
-                    </svg>
-                  </div>
-                </div>
-                <div class="pcs-headline">
-                  <h2>${L('PRISM · 你的个人超维智脑', 'PRISM · Your Autonomous Executive Brain')}</h2>
-                  <p>${L(`已静默吸收 ${liveSt?.sessionCount ?? sessions.length} 场讨论、凝练 ${decisions.length} 条共识、自动过滤 ${noiseCount} 段杂音，并实时同步至你常用的工具。`, `Distilled ${liveSt?.sessionCount ?? sessions.length} discussions into ${decisions.length} truths while filtering ${noiseCount} noise clips across your tools.`)}</p>
-                </div>
-              </div>
-
-              <!-- Compact Live Authentic App Synapses Strip -->
-              <div class="pcs-synapse-pills">
-                ${synapseTargets.map((st) => `
-                  <button type="button" class="pcs-syn-pill ${st.active ? 'is-live' : ''}" data-open-app-sheet="${esc(st.id)}" title="${esc(st.name)}">
-                    ${renderToolMark(st.id, 'sm')}
-                    <span>${esc(st.name)}</span>
-                    <i class="pns-syn-dot ${st.active ? 'is-on' : ''}"></i>
-                  </button>
-                `).join('')}
-              </div>
+          <!-- 1. PURE APPLE INTELLIGENCE SPOTLIGHT COMMAND STAGE (ZERO BOX CLUTTER!) -->
+          <section class="v62-prism-spotlight">
+            <div class="pcs-input-row v62-spot-bar">
+              <span class="pcs-spark" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.7L19.5 10.5l-5.6 1.8L12 18l-1.9-5.7L4.5 10.5l5.6-1.8L12 3z"/></svg>
+              </span>
+              <input type="text" id="prism-query-input" value="${esc(state.agentInput || '')}" placeholder="${L('向 PRISM 下指令、立一条分发规矩，或追问刚才聊了什么…', 'Ask PRISM, teach a routing rule, or sync to Notion…')}">
+              <button type="button" class="ap-btn-primary" id="btn-prism-query">${L('执行', 'Run')}</button>
+            </div>
+            <div class="v62-spot-hints">
+              ${quickDirectives.map(([lbl, cmd]) => `<button type="button" class="v62-hint-link" data-prism-q="${esc(cmd)}">${esc(lbl)}</button>`).join('')}
             </div>
 
-            <!-- HERO SPOTLIGHT COMMAND BAR (IMMEDIATELY VISIBLE WITHOUT SCROLLING!) -->
-            <div class="pcs-command-shell">
-              <div class="pcs-input-row">
-                <span class="pcs-spark" aria-hidden="true">✦</span>
-                <input type="text" id="prism-query-input" value="${esc(state.agentInput || '')}" placeholder="${L('对 PRISM 下指令、立一条分发规矩，或直接问它刚才聊了什么…', 'Steer PRISM, teach a routing rule, sync to Notion, or ask what was decided…')}">
-                <button type="button" class="pnp-fire-btn" id="btn-prism-query">${L('执行 ↵', 'Run ↵')}</button>
-              </div>
-              <div class="pcs-quick-row">
-                ${quickDirectives.map(([lbl, cmd]) => `<button type="button" class="pnp-preset-btn" data-prism-q="${esc(cmd)}">${esc(lbl)}</button>`).join('')}
-              </div>
-
-              ${cmdResp ? `
-                <div class="pcs-response ${cmdResp.tone === 'ok' ? 'is-pass' : cmdResp.tone === 'muted' ? 'is-blocked' : ''}">
-                  <div class="pcs-resp-head">
-                    <span class="pnc-chip ${cmdResp.tone === 'ok' ? 'is-green' : cmdResp.tone === 'muted' ? 'is-dim' : 'is-blue'}">${esc(cmdResp.badge)}</span>
-                    <strong>${esc(cmdResp.headline)}</strong>
-                    <button type="button" class="pn-mini-link" id="btn-prism-clear-resp" style="margin-left:auto;">✕ ${L('收起', 'Dismiss')}</button>
-                  </div>
-                  ${cmdResp.bodyHtml || ''}
-                  ${cmdResp.footnote ? `<div class="pcs-resp-foot">${esc(cmdResp.footnote)}</div>` : ''}
+            ${cmdResp ? `
+              <div class="pcs-response ${cmdResp.tone === 'ok' ? 'is-pass' : cmdResp.tone === 'muted' ? 'is-blocked' : ''}">
+                <div class="pcs-resp-head">
+                  <span class="pnc-chip ${cmdResp.tone === 'ok' ? 'is-green' : cmdResp.tone === 'muted' ? 'is-dim' : 'is-blue'}">${esc(cmdResp.badge)}</span>
+                  <strong>${esc(cmdResp.headline)}</strong>
+                  <button type="button" class="pn-mini-link" id="btn-prism-clear-resp" style="margin-left:auto;">${L('收起', 'Dismiss')}</button>
                 </div>
-              ` : ''}
-            </div>
+                ${cmdResp.bodyHtml || ''}
+                ${cmdResp.footnote ? `<div class="pcs-resp-foot">${esc(cmdResp.footnote)}</div>` : ''}
+              </div>
+            ` : ''}
           </section>
 
-          <!-- 2. TWO-COLUMN USER-FIRST BRAIN OVERVIEW (VISIBLE ABOVE THE FOLD!) -->
-          <div class="prism-matrix">
-            <!-- Left: What Your Brain Currently Remembers (Clean Human Language) -->
+          <!-- 2. EDITORIAL TWO-COLUMN MEMORY & ACTIVITY (HAIRLINE DIVIDERS, ZERO NESTED CARDS!) -->
+          <div class="prism-matrix v62-prism-matrix">
             <section class="pn-panel pn-world-panel">
-              <div class="pn-panel-head">
+              <div class="pn-panel-head v62-tab-bar">
                 <div class="pn-tabs">
                   ${[
-                    ['decisions', L(`⚡ 最新结论 (${decisions.length})`, `⚡ Decisions (${decisions.length})`)],
-                    ['actions', L(`🎯 待推进 (${openItems.length})`, `🎯 Actions (${openItems.length})`)],
-                    ['questions', L(`❓ 尚未拍板 (${openQuestions.length})`, `❓ Open TBD (${openQuestions.length})`)],
-                    ['rules', L(`🧭 已教规矩 (${userRules.length})`, `🧭 Rules (${userRules.length})`)]
-                  ].map(([k, lbl]) => `<button type="button" class="pn-tab ${pTab === k ? 'is-active' : ''}" data-prism-tab="${k}">${lbl}</button>`).join('')}
+                    ['decisions', L('最新结论', 'Decisions'), decisions.length],
+                    ['actions', L('待推进', 'Actions'), openItems.length],
+                    ['questions', L('待确认', 'Open TBD'), openQuestions.length],
+                    ['rules', L('分发规矩', 'Rules'), userRules.length]
+                  ].map(([k, lbl, cnt]) => `<button type="button" class="v62-tab-btn ${pTab === k ? 'is-active' : ''}" data-prism-tab="${k}"><span>${lbl}</span><small>${cnt}</small></button>`).join('')}
                 </div>
               </div>
-              <div class="pn-panel-body">
+              <div class="pn-panel-body v62-editorial-list">
                 ${renderWorldModelBody()}
               </div>
             </section>
 
-            <!-- Right: What PRISM Just Handled For You Autonomously -->
             <aside class="pn-side-col">
               <section class="pn-panel">
                 <div class="pn-side-head">
-                  <strong><span class="pn-pulse-dot"></span>${L('智脑刚替你办妥的事', 'Handled Autonomously')}</strong>
-                  <span>${L('静默守护中', 'Active')}</span>
+                  <strong>${L('智脑动态', 'Autonomous Activity')}</strong>
+                  <span>${L(`${activeSynapses.length}/4 工具在线`, `${activeSynapses.length}/4 live`)}</span>
                 </div>
-                <div class="pn-pulse-list">
+                <div class="pn-pulse-list v62-pulse-editorial">
                   ${autoFeed.map((ev) => `
                     <div class="pn-pulse-item is-${ev.kind}">
                       <div class="pnpi-top">
@@ -3533,7 +3498,7 @@
                       ${(ev.url || ev.undoId) ? `
                         <div class="pnpi-actions">
                           ${ev.url ? `<a href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer" class="pn-mini-link">${L('去查看 ↗', 'Open ↗')}</a>` : ''}
-                          ${ev.undoId ? `<button type="button" class="pn-mini-link" data-prism-undo="${esc(ev.undoId)}">↩ ${L('一键撤销', 'Undo')}</button>` : ''}
+                          ${ev.undoId ? `<button type="button" class="pn-mini-link" data-prism-undo="${esc(ev.undoId)}">${L('撤销', 'Undo')}</button>` : ''}
                         </div>
                       ` : ''}
                     </div>
@@ -4901,17 +4866,16 @@
         badgeTxt = L(`已连接 · ${liveStatus.notion.databases?.length || 0} 库`, `Connected · ${liveStatus.notion.databases?.length || 0} DBs`);
       }
       return `
-        <button type="button" class="min-app-card ${notInstalled ? 'is-not-installed' : (isConn ? 'is-connected' : '')}" data-open-app-sheet="${aid}">
-          <div class="mac-top">
-            ${renderToolMark(aid, 'md')}
-            <span class="mac-pill ${notInstalled ? 'is-missing' : (isConn ? 'is-on' : '')}">
-              ${isConn && !notInstalled ? '<i class="mac-dot"></i>' : ''}
-              ${esc(badgeTxt)}
-            </span>
-          </div>
-          <div class="mac-body">
+        <button type="button" class="v62-app-tile ${notInstalled ? 'is-not-installed' : (isConn ? 'is-connected' : '')}" data-open-app-sheet="${aid}">
+          ${renderToolMark(aid, 'md')}
+          <div class="v62-tile-copy">
             <strong>${esc(appLabel(aid))}</strong>
             <small>${esc(appCalmDesc(aid, isConn, notInstalled))}</small>
+          </div>
+          <div class="v62-tile-status ${notInstalled ? 'is-missing' : (isConn ? 'is-on' : '')}">
+            ${isConn && !notInstalled ? '<i class="mac-dot"></i>' : ''}
+            <span>${esc(badgeTxt)}</span>
+            <span class="v62-chev">›</span>
           </div>
         </button>
       `;
@@ -5693,42 +5657,46 @@
     const nc = audioEng?.nativeCapture || {};
     const vps = audioEng?.enrolledSpeakers || [];
 
+    const syncedVpNames = new Set((rbBridge?.syncedVoiceprints || []).map((x) => (x.name || '').trim().toLowerCase()));
     root.innerHTML = `
       <header class="apple-page-header">
         <div class="aph-left">
           <h1>${L('声纹', 'Voiceprints')}</h1>
-          <span class="aph-sub">${L(`${vps.length} 位已录入 · 原声 100% 留存本机 Mac`, `${vps.length} enrolled · Audio stays 100% on Mac`)}</span>
+          <span class="aph-sub">${L(`${vps.length} 位已录入 · 与 RuttaBars 主音源共享声纹`, `${vps.length} enrolled · Shared with RuttaBars primary`)}</span>
         </div>
       </header>
 
       <div class="scroll-y">
         <div class="audio-settings-wrap min-settings-wrap">
           ${liveEngWrap ? `
-            <section class="ap-studio-card">
-              <div class="apsc-head">
-                <div>
-                  <strong>${L('本机声纹库', 'Enrolled Speakers')}</strong>
-                  <p>${L('每人自然说 4 秒即可建立防漂移声纹，精准区分发言人', 'Speak naturally for 4 seconds to enroll an anti-drift speaker voiceprint')}</p>
-                </div>
-              </div>
-              <div class="ap-vp-grid">
-                ${vps.length ? vps.map((vp) => `
-                  <div class="ap-vp-pill">
-                    <span class="ap-vp-av">${esc((vp.name || '?').slice(0, 1))}</span>
-                    <div class="ap-vp-meta">
-                      <strong>${esc(vp.name)}</strong>
-                      <small>${L(`${vp.template_count || 1} 组模板`, `${vp.template_count || 1} samples`)}</small>
+            <div class="ap-group-title" style="margin-top:4px;">${L('已录入声纹', 'Enrolled Speakers')}</div>
+            <div class="ap-inset-group">
+              ${vps.length ? vps.map((vp) => {
+                const syncedToPrimary = syncedVpNames.has((vp.name || '').trim().toLowerCase());
+                return `
+                  <div class="ap-inset-row v62-vp-row">
+                    <div class="v62-vp-left">
+                      <span class="ap-vp-av">${esc((vp.name || '?').slice(0, 1))}</span>
+                      <div>
+                        <strong>${esc(vp.name)}</strong>
+                        <small>${esc(vp.role ? `${vp.role} · ` : '')}${L(`本机离线声纹`, 'On-device voiceprint')}</small>
+                      </div>
                     </div>
-                    <button type="button" class="ap-vp-del" data-del-vp="${esc(vp.speaker_id)}" title="${L('删除声纹', 'Delete')}">×</button>
+                    <div class="v62-vp-right">
+                      <span class="v62-vp-sync ${syncedToPrimary ? 'is-synced' : ''}">
+                        ${syncedToPrimary ? L('● 已同步主音源', '● Synced to RuttaBars') : L('待主音源同步', 'Pending sync')}
+                      </span>
+                      <button type="button" class="ap-vp-del" data-del-vp="${esc(vp.speaker_id)}" title="${L('删除声纹', 'Delete')}">×</button>
+                    </div>
                   </div>
-                `).join('') : `<div class="ap-vp-empty">${L('还没有录入声纹，在下方输入姓名并录 4 秒即可开始', 'No voiceprints yet — enter a name below and record 4s')}</div>`}
-              </div>
-              <div class="ap-vp-enroll-row">
-                <input type="text" id="in-vp-name" class="ap-input" placeholder="${L('输入姓名（如 莫哥）', 'Speaker name')}">
+                `;
+              }).join('') : `<div class="ap-inset-row"><small>${L('还没有录入声纹，在下方输入姓名录 4 秒即可开始', 'No voiceprints yet — enter a name below and record 4s')}</small></div>`}
+              <div class="ap-inset-row v62-vp-add-row">
+                <input type="text" id="in-vp-name" class="ap-input" placeholder="${L('姓名（如 莫哥）', 'Speaker name')}">
                 <input type="text" id="in-vp-role" class="ap-input" placeholder="${L('角色（可选）', 'Role (optional)')}">
-                <button type="button" class="ap-btn-primary" id="btn-vp-enroll-4s">${ICONS.mic}<span>${L('录 4 秒声纹', 'Record 4s')}</span></button>
+                <button type="button" class="ap-btn-primary" id="btn-vp-enroll-4s">${ICONS.mic}<span>${L('录 4 秒录入', 'Record 4s')}</span></button>
               </div>
-            </section>
+            </div>
           ` : ''}
 
           <div class="ap-group-title">${L('音频与隐私', 'Audio & Privacy')}</div>
@@ -5736,8 +5704,8 @@
             ${liveEngWrap ? `
               <div class="ap-inset-row">
                 <div>
-                  <strong>${L('后台静默采集（备选守护进程）', 'Background Capture Daemon')}</strong>
-                  <small>${L('关闭网页后仍在本机静默运行，随时补充拾音', 'Keeps capturing locally even when this window is closed')}</small>
+                  <strong>${L('备选后台采集守护', 'Fallback Background Daemon')}</strong>
+                  <small>${L('不开启 RuttaBars 时由备选引擎在后台持续拾音', 'Optional fallback capture when RuttaBars is closed')}</small>
                 </div>
                 <button type="button" class="switch" id="sw-native-daemon" role="switch" aria-checked="${Boolean(nc.running)}"></button>
               </div>
@@ -5751,8 +5719,8 @@
             </div>
             <div class="ap-inset-row">
               <div>
-                <strong>${L('本机原声留存周期', 'Local Audio Retention')}</strong>
-                <small>${L('超过周期自动清理音频文件，保留文字记录', 'Automatically clears raw WAV files after retention window')}</small>
+                <strong>${L('本机原声留存', 'Audio Retention')}</strong>
+                <small>${L('超期自动清理音频文件，保留完整文字记录', 'Automatically clears raw audio after retention window')}</small>
               </div>
               <div class="apple-seg">
                 ${cacheOpts.map((co) => `<button type="button" class="apple-seg-btn ${state.localAudioCache === co.k ? 'is-active' : ''}" data-cache-opt="${co.k}">${esc(co.l)}</button>`).join('')}
@@ -5760,24 +5728,24 @@
             </div>
             <div class="ap-inset-row">
               <div>
-                <strong>${L('数据自主权 · 导出全部记录', 'Export All Local Data')}</strong>
-                <small>${L('一键导出为标准 Markdown，无平台锁定', 'Export every capture as plain Markdown anytime')}</small>
+                <strong>${L('导出全部本机记录', 'Export All Local Data')}</strong>
+                <small>${L('一键导出标准 Markdown，无平台锁定', 'Download every capture as plain Markdown anytime')}</small>
               </div>
-              <button type="button" class="ap-btn-subtle" id="btn-export-all-md">${ICONS.download}<span>${L('导出 Markdown', 'Export .md')}</span></button>
+              <button type="button" class="ap-btn-subtle" id="btn-export-all-md">${ICONS.download}<span>${L('导出 .md', 'Export .md')}</span></button>
             </div>
           </div>
 
           ${liveEngWrap ? `
             <details class="min-adv-details">
-              <summary>${L('引擎状态 · 主音源与离线模型', 'Engine Diagnostics · Primary & Offline Models')}</summary>
+              <summary>${L('引擎状态 · 主音源与备选离线模型', 'Engine Diagnostics')}</summary>
               <div class="ap-inset-group" style="margin-top:10px;">
                 <div class="ap-inset-row">
                   <div>
-                    <strong>${L('主音源 · RuttaBars.app', 'Primary · RuttaBars.app')}</strong>
+                    <strong>${L('主音源 · RuttaBars', 'Primary · RuttaBars')}</strong>
                     <small>${rbBridge?.appRunning
-                      ? L(`运行中 · 每 4 秒自动同步（已联动 ${rbBridge.totalRoundsIngested || 0} 场）`, `Running · Auto-syncing (${rbBridge.totalRoundsIngested || 0} rounds)`)
+                      ? L(`运行中 · 已同步 ${(rbBridge.syncedVoiceprints || []).length} 位声纹 · ${rbBridge.totalRoundsIngested || 0} 场实录`, `Running · ${(rbBridge.syncedVoiceprints || []).length} voiceprints · ${rbBridge.totalRoundsIngested || 0} rounds`)
                       : rbBridge?.appInstalled
-                        ? L('已安装于 /Applications/RuttaBars.app', 'Installed in /Applications/RuttaBars.app')
+                        ? L('已安装于本机 · 点击打开', 'Installed locally')
                         : L('未检测到 RuttaBars.app', 'Not installed')}</small>
                   </div>
                   <div style="display:flex;align-items:center;gap:6px;">
@@ -5787,8 +5755,8 @@
                 </div>
                 <div class="ap-inset-row">
                   <div>
-                    <strong>${L('备选音源 · 本机离线模型', 'Fallback · Offline Audio Models')}</strong>
-                    <small>${L(`ONNX ${readyCount}/6 就绪 · ${audioEng?.workerOnline ? '热启就绪' : '待机'}`, `ONNX ${readyCount}/6 ready · ${audioEng?.workerOnline ? 'Warm' : 'Idle'}`)}</small>
+                    <strong>${L('备选音源 · 离线音频模型', 'Fallback · Offline Models')}</strong>
+                    <small>${L(`ONNX ${readyCount}/6 就绪 · ${audioEng?.workerOnline ? '热启就绪' : '待机'}`, `ONNX ${readyCount}/6 ready`)}</small>
                   </div>
                   <span class="ap-status-ok">${audioEng?.workerOnline ? L('● 正常', '● Ready') : L('待机', 'Idle')}</span>
                 </div>
