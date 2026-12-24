@@ -7908,7 +7908,35 @@ body:not(.has-menubar) {
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
+  flex: 1;
   color: #86868B;
+}
+.v62-reader-col .td-detail-actions {
+  display: inline-flex !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  gap: 6px !important;
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+}
+.v62-master-col .tdf-meta {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  width: 100%;
+}
+.v62-master-col .tdf-meta-left {
+  flex: 1 !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.v62-master-col .tdf-icons {
+  flex-shrink: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 3px !important;
 }
 .v62-reader-col .td-headline-block h1 {
   font-family: var(--display);
