@@ -4774,7 +4774,7 @@
       const active = Boolean(liveAmb?.active) || rbRun;
       const mode = liveAmb?.mode || (rbRun ? 'listening' : 'off');
       const badgeTxt = rbRun && !liveAmb?.active
-        ? L('[主音源 · RuttaBars 运行中]', '[PRIMARY · RUTTABARS LIVE]')
+        ? L('[主音源 · 运行中]', '[PRIMARY · LIVE]')
         : !active
           ? L('[待开启拾音]', '[MIC PAUSED]')
           : mode === 'speaking'
@@ -4797,7 +4797,7 @@
         <div class="rfb-voices" style="gap:12px;">
           <div class="rfb-speaker">
             <div class="rfb-spk-meta">
-              <span>${esc(rbRun ? 'RUTTABARS · PRIMARY' : (state.lang === 'en' ? 'LOCAL MAC MIC' : liveUserName.toUpperCase()))}</span>
+              <span>${esc(rbRun ? 'RUTTABARS' : (state.lang === 'en' ? 'LOCAL MAC MIC' : liveUserName.toUpperCase()))}</span>
               <em id="rfb-live-badge">${esc(badgeTxt)}</em>
             </div>
             <div class="rfb-quote" id="rfb-live-quote" style="font-size:12.5px;line-height:1.48;">${esc(quoteDisplay)}</div>
