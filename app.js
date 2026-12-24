@@ -2277,9 +2277,10 @@
       `;
     };
 
-    // V44: Show active live ambient capture strip OR legacy demo recording strip
+    // V44 + V59: Show active live ambient capture strip OR RuttaBars 1.0 Native Capture Bridge strip
     const liveNow = liveEngine();
     const liveAmb = liveNow ? liveNow.getAmbientState() : null;
+    const rbBridge = liveNow ? (liveNow.getStatus()?.ruttabarsBridge || null) : null;
     const statusStripHTML = liveNow && liveAmb.active ? `
       <div class="today-status-strip is-recording">
         <div class="tss-left">
@@ -2306,6 +2307,23 @@
           <span>${state.btStereoLock ? L('耳机保持立体声 (A2DP)', 'Headphones kept Stereo') : L('音频输入活跃', 'Input active')}</span>
         </div>
         <button type="button" class="btn btn-primary btn-sm" id="btn-stop-live-rec">${L('停止并保存', 'Stop & Save')}</button>
+      </div>
+    ` : (liveNow && rbBridge) ? `
+      <div class="today-status-strip" style="background:rgba(15,23,42,0.035);border-bottom:1px solid var(--sep);">
+        <div class="tss-left" style="gap:8px;">
+          <span class="led-dot ${rbBridge.appRunning ? 'is-ready' : 'is-off'}"></span>
+          <strong style="font-size:12px;">${L('RuttaBars 原生采集 1.0', 'RuttaBars Native Capture 1.0')}</strong>
+          <span style="font-size:11.5px;color:var(--label-3);">${rbBridge.appRunning
+            ? L(`运行中 · 自动每 4 秒同步（已联动 ${rbBridge.totalRoundsIngested || 0} 场）`, `Running · Auto-syncing every 4s (${rbBridge.totalRoundsIngested || 0} rounds)`)
+            : rbBridge.appInstalled
+              ? L(`已就绪（本地声纹与转写模型${rbBridge.localModelsReady ? '已装齐' : '准备中'}）`, `Installed (Local models ${rbBridge.localModelsReady ? 'ready' : 'pending'})`)
+              : L('实时监听 RuttaBars 采集目录中', 'Watching RuttaBars capture directory')}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-open-daily-raw" style="height:26px;font-size:11.5px;">${L('直看今日原始转写', 'Daily Raw Transcript')}</button>
+          <button type="button" class="btn btn-default btn-sm" id="btn-sync-ruttabars" style="height:26px;font-size:11.5px;">${L('↻ 同步', '↻ Sync')}</button>
+          ${rbBridge.appInstalled ? `<button type="button" class="btn ${rbBridge.appRunning ? 'btn-default' : 'btn-primary'} btn-sm" id="btn-launch-ruttabars" style="height:26px;font-size:11.5px;">${rbBridge.appRunning ? L('聚焦 RuttaBars ↗', 'Focus RuttaBars ↗') : L('启动 RuttaBars 采集器', 'Launch RuttaBars')}</button>` : ''}
+        </div>
       </div>
     ` : '';
 
@@ -2625,6 +2643,32 @@
 
     $('#btn-empty-start-mic', root)?.addEventListener('click', () => $('#btn-toggle-session', root)?.click());
     $('#btn-empty-open-prism', root)?.addEventListener('click', () => { state.activeTab = 'agent'; renderAll(); });
+
+    // V59: RuttaBars 1.0 Native Capture Bridge actions + Daily Raw Transcript Reader
+    $('#btn-open-daily-raw', root)?.addEventListener('click', () => openDailyRawTranscriptModal());
+    $('#btn-sync-ruttabars', root)?.addEventListener('click', async () => {
+      const btn = $('#btn-sync-ruttabars', root);
+      if (btn) btn.disabled = true;
+      const r = await liveEngine()?.syncRuttaBarsNow();
+      if (btn) btn.disabled = false;
+      if (r && r.ok) {
+        showToast(r.newSessions > 0
+          ? L(`✓ 已从 RuttaBars 同步 ${r.newSessions} 场新录音（${r.newRows} 句）`, `✓ Synced ${r.newSessions} new rounds (${r.newRows} rows)`)
+          : L(`✓ RuttaBars 已是最新（监听到 ${r.filesFound || 0} 个采集文件）`, `✓ Up to date (${r.filesFound || 0} journal files)`));
+        renderAll();
+      } else {
+        showToast(L('同步失败，请确认本机引擎运行中', 'Sync failed — check local engine'));
+      }
+    });
+    $('#btn-launch-ruttabars', root)?.addEventListener('click', async () => {
+      const r = await liveEngine()?.launchRuttaBars();
+      if (r && r.ok) {
+        showToast(L('✓ 已打开 RuttaBars 原生采集器（录音完成后将自动每 4 秒同步到此）', '✓ Launched RuttaBars native capture app'));
+        renderAll();
+      } else {
+        showToast(L(`未找到 RuttaBars.app：${r?.error || ''}`, `RuttaBars.app not found: ${r?.error || ''}`));
+      }
+    });
 
     // Top Capture Controls
     $('#btn-quick-prompt', root)?.addEventListener('click', triggerQuickPromptCapture);
@@ -3806,6 +3850,67 @@
 
     renderBody();
     modal.hidden = false;
+  }
+
+  async function openDailyRawTranscriptModal(initialDay = '') {
+    const modal = $('#transcript-reader-modal');
+    const lv = liveEngine();
+    if (!modal || !lv) return;
+    const body = $('#txr-body');
+    const act = $('#txr-actions');
+    $('#txr-modal-title').textContent = L('按天完整原始转写（大模型直读资产）', 'Daily Raw Transcript (LLM Direct-Read)');
+    $('#txr-modal-sub').textContent = L('正在读取本机原始时间线转写…', 'Loading local chronological raw transcript…');
+    body.innerHTML = `<div style="padding:36px;text-align:center;color:var(--label-3);font-size:13px;">${L('读取中…', 'Loading…')}</div>`;
+    act.innerHTML = '';
+    modal.hidden = false;
+
+    let currentData = await lv.getRawTranscriptDay(initialDay || 'latest');
+    if (!currentData || !currentData.ok) {
+      body.innerHTML = `<div style="padding:36px;text-align:center;color:var(--label-3);font-size:13px;">${L('暂未读取到按天原始转写，请先录音或同步 RuttaBars。', 'No daily raw transcripts found yet.')}</div>`;
+      act.innerHTML = `<button type="button" class="btn btn-primary" id="btn-txr-close">${L('关闭', 'Close')}</button>`;
+      $('#btn-txr-close', act)?.addEventListener('click', () => { modal.hidden = true; });
+      return;
+    }
+
+    const renderDay = (data) => {
+      currentData = data;
+      const days = data.availableDays || [];
+      const updatedLabel = data.lastUpdatedAt ? new Date(data.lastUpdatedAt).toLocaleString() : '—';
+      $('#txr-modal-sub').textContent = L(
+        `${data.day} · 共 ${data.sessionCount || 0} 场 / ${data.turnCount || 0} 句 · 最后更新 ${updatedLabel} · 未经二层删减`,
+        `${data.day} · ${data.sessionCount || 0} sessions / ${data.turnCount || 0} turns · Updated ${updatedLabel}`
+      );
+      body.innerHTML = `
+        <div class="txr-spk-pills" style="margin-bottom:10px;">
+          ${days.map((d) => `
+            <button type="button" class="txr-pill ${d.day === data.day ? 'is-active' : ''}" data-raw-day="${esc(d.day)}">
+              ${esc(d.day)} (${d.sessionCount})
+            </button>
+          `).join('')}
+        </div>
+        <pre class="txr-pre" style="max-height:56vh;">${esc(data.markdown || '')}</pre>
+      `;
+      $$('[data-raw-day]', body).forEach((b) => b.addEventListener('click', async () => {
+        const next = await lv.getRawTranscriptDay(b.dataset.rawDay);
+        if (next && next.ok) renderDay(next);
+      }));
+      act.innerHTML = `
+        <button type="button" class="btn btn-ghost" id="btn-txr-dl">${ICONS.download}<span>${L('另存为 .md', 'Save .md')}</span></button>
+        <button type="button" class="btn btn-default" id="btn-txr-copy">${ICONS.copy}<span>${L('复制整天原文', 'Copy Full Day')}</span></button>
+        <button type="button" class="btn btn-primary" id="btn-txr-close">${L('完成', 'Done')}</button>
+      `;
+      $('#btn-txr-dl', act)?.addEventListener('click', () => {
+        downloadTextFile(`rutta-raw-${currentData.day}.md`, currentData.markdown || '');
+        showToast(L(`已导出 ${currentData.day} 完整原始转写`, `Exported ${currentData.day} raw transcript`));
+      });
+      $('#btn-txr-copy', act)?.addEventListener('click', () => {
+        navigator.clipboard?.writeText(currentData.markdown || '').catch(() => {});
+        showToast(L('已复制整天原始转写 Markdown', 'Copied daily raw transcript'));
+      });
+      $('#btn-txr-close', act)?.addEventListener('click', () => { modal.hidden = true; });
+    };
+
+    renderDay(currentData);
   }
 
   function renderAppDetailSheet() {
@@ -5618,6 +5723,7 @@
 
     const liveEngWrap = liveEngine();
     const audioEng = liveEngWrap ? liveEngWrap.getAudioEngine() : null;
+    const rbBridge = liveEngWrap ? (liveEngWrap.getStatus()?.ruttabarsBridge || null) : null;
     const liveAudioEngineHTML = liveEngWrap ? (() => {
       const models = audioEng?.models || {};
       const readyCount = [
@@ -5628,6 +5734,27 @@
       const prefDev = nc.preferredInput;
       const vps = audioEng?.enrolledSpeakers || [];
       return `
+        ${rbBridge ? `
+          <div class="apple-section-label">
+            <span>${L('RuttaBars 1.0 原生采集器（master 合并版）', 'RuttaBars 1.0 Native Capture (master)')}</span>
+            <span style="font-family:var(--mono);font-size:11px;color:${rbBridge.appRunning ? '#15803D' : 'var(--label-3)'};">● ${rbBridge.appRunning ? L('采集器运行中', 'Running') : rbBridge.appInstalled ? L('已安装待启动', 'Ready to Launch') : L('待安装', 'Not Found')}</span>
+          </div>
+          <div class="prop-group" style="margin-bottom:16px;">
+            <div class="prop-row">
+              <div>
+                <div style="font-weight:580;color:var(--ink);">${L('macOS 原生声纹 + 多引擎采集客户端 (RuttaBars.app)', 'macOS Native Voiceprint & Capture App (RuttaBars.app)')}</div>
+                <div style="font-size:11.5px;color:var(--label-3);">${L(
+                  `本地模型：${rbBridge.localModelsReady ? 'CAM++ · Silero VAD · SenseVoice 已装齐' : '未下载'} · 已联动 ${rbBridge.totalRoundsIngested || 0} 场实录（${rbBridge.totalRowsConsumed || 0} 句）`,
+                  `LocalModels: ${rbBridge.localModelsReady ? 'CAM++ · Silero VAD · SenseVoice Ready' : 'Missing'} · Synced ${rbBridge.totalRoundsIngested || 0} rounds (${rbBridge.totalRowsConsumed || 0} rows)`
+                )}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                <button type="button" class="btn btn-default btn-sm" id="btn-myr1-sync-rb">${L('↻ 立即同步', '↻ Sync Now')}</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-myr1-launch-rb" ${rbBridge.appInstalled ? '' : 'disabled'}>${rbBridge.appRunning ? L('切到 RuttaBars ↗', 'Focus App ↗') : L('打开 RuttaBars.app', 'Launch App')}</button>
+              </div>
+            </div>
+          </div>
+        ` : ''}
         <div class="apple-section-label">
           <span>${L('本机多说话人采集与声纹引擎（100% 离线）', 'Local Multi-Speaker & Voiceprint Engine (100% Offline)')}</span>
           <span style="font-family:var(--mono);font-size:11px;color:#15803D;">● ${readyCount}/6 ONNX ${L('就绪', 'Ready')}</span>
@@ -5779,6 +5906,24 @@
     $$('[data-my-vis]', root).forEach((b) => b.addEventListener('click', () => { me.visibility = b.dataset.myVis; renderAll(); }));
     $$('[data-cache-opt]', root).forEach((b) => b.addEventListener('click', () => { state.localAudioCache = b.dataset.cacheOpt; saveStateToProfile(); renderView(); showToast(retentionLabel()); }));
     $('#btn-recalibrate-self', root)?.addEventListener('click', () => openEnrollModal(me.id));
+    $('#btn-myr1-launch-rb', root)?.addEventListener('click', async () => {
+      const r = await liveEngine()?.launchRuttaBars();
+      if (r && r.ok) {
+        showToast(L('✓ 已打开 RuttaBars 原生采集器', '✓ Launched RuttaBars.app'));
+        renderView();
+      } else {
+        showToast(L(`启动失败：${r?.error || '未找到应用'}`, `Launch failed: ${r?.error || 'not found'}`));
+      }
+    });
+    $('#btn-myr1-sync-rb', root)?.addEventListener('click', async () => {
+      const r = await liveEngine()?.syncRuttaBarsNow();
+      if (r && r.ok) {
+        showToast(r.newSessions > 0
+          ? L(`✓ 已同步 ${r.newSessions} 场新录音（${r.newRows} 句）`, `✓ Synced ${r.newSessions} rounds (${r.newRows} rows)`)
+          : L(`✓ 已是最新（扫描到 ${r.filesFound || 0} 个采集文件）`, `✓ Up to date (${r.filesFound || 0} files)`));
+        renderView();
+      }
+    });
     $('#sw-native-daemon', root)?.addEventListener('click', async () => {
       const lv = liveEngine();
       if (!lv) return;

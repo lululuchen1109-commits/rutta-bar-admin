@@ -697,6 +697,37 @@
     return out || { ok: false };
   }
 
+  async function launchRuttaBars() {
+    if (!online) return { ok: false, error: 'offline' };
+    const out = await fetchJson(`${baseUrl}/api/bridge/ruttabars/launch`, { method: 'POST' }, 8000);
+    await refresh();
+    return out || { ok: false };
+  }
+
+  async function syncRuttaBarsNow() {
+    if (!online) return { ok: false, error: 'offline' };
+    const out = await fetchJson(`${baseUrl}/api/bridge/ruttabars/sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    }, 15000);
+    await refresh();
+    return out || { ok: false };
+  }
+
+  async function getRawTranscriptCatalog() {
+    if (!online) return { ok: false, error: 'offline' };
+    const out = await fetchJson(`${baseUrl}/api/raw-transcripts`, {}, 6000);
+    return out || { ok: false };
+  }
+
+  async function getRawTranscriptDay(day = 'latest') {
+    if (!online) return { ok: false, error: 'offline' };
+    const safeDay = day || 'latest';
+    const out = await fetchJson(`${baseUrl}/api/raw-transcripts/${encodeURIComponent(safeDay)}`, {}, 8000);
+    return out || { ok: false };
+  }
+
   window.RuttaLive = {
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     probe: probeEngine,
@@ -731,6 +762,10 @@
     syncNotionNow,
     undoNotionAction,
     dismissNotionNotification,
-    getNotionBriefing
+    getNotionBriefing,
+    launchRuttaBars,
+    syncRuttaBarsNow,
+    getRawTranscriptCatalog,
+    getRawTranscriptDay
   };
 })();
