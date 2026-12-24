@@ -87,39 +87,88 @@
   const getNativeState = () => window.__ruttaNativeState || null;
 
   let lastNativeStructuralKey = '';
+  let primaryRecPending = false;
+  let primaryRecPendingTimer = null;
+  let wasNativeRecording = false;
+  let lastMicDeniedToastAt = 0;
+
+  const triggerPrimaryRecordToggle = () => {
+    const cur = getNativeState();
+    if (cur?.micDenied) {
+      postNativeCmd('openMicSettings');
+      showToast(L('已打开 macOS 系统设置 → 请勾选 Rutta Bar 麦克风权限', 'Opened System Settings → allow Rutta Bar mic access'));
+      return true;
+    }
+    const goingRec = !Boolean(cur?.recording);
+    primaryRecPending = true;
+    if (primaryRecPendingTimer) clearTimeout(primaryRecPendingTimer);
+    primaryRecPendingTimer = setTimeout(() => { primaryRecPending = false; }, 3500);
+    // Instant <16ms optimistic visual feedback on both top button and sidebar pill
+    const topBtn = document.getElementById('btn-toggle-primary-rec');
+    if (topBtn) {
+      const lbl = topBtn.querySelector('span:last-child');
+      if (lbl) lbl.textContent = goingRec ? L('启动中…', 'Starting…') : L('停止中…', 'Stopping…');
+    }
+    const sbPill = document.getElementById('btn-sb-quick-mute');
+    if (sbPill) {
+      const tag = sbPill.querySelector('.sb-pill-tag');
+      if (tag) tag.textContent = goingRec ? L('启动…', '…') : L('停止…', '…');
+    }
+    return postNativeCmd('togglePrimaryRecording');
+  };
+
   window.__ruttaNativeUpdate = (next) => {
     if (!next || typeof next !== 'object') return;
+    const prev = window.__ruttaNativeState || {};
     window.__ruttaNativeState = next;
     if (next.inDesktopApp) document.body.classList.add('is-mac-desktop');
 
-    // 1. Update 10Hz live mic waveform bars & elapsed clock in-place with zero flicker
-    const lvl = Math.max(0, Math.min(1, Number(next.level || 0)));
-    document.querySelectorAll('[data-native-vu]').forEach((wrap) => {
-      const bars = wrap.querySelectorAll('i');
-      const mid = (bars.length - 1) / 2;
-      bars.forEach((bar, idx) => {
-        const dist = 1 - Math.abs(idx - mid) / Math.max(1, mid + 0.6);
-        const jitter = 0.72 + 0.56 * Math.abs(Math.sin(Date.now() * 0.012 + idx * 1.37));
-        const h = next.recording
-          ? Math.round(Math.max(4, Math.min(22, 4 + lvl * 28 * dist * jitter)))
-          : 4;
-        bar.style.height = `${h}px`;
-      });
-    });
-    const clk = document.getElementById('native-live-clock');
-    if (clk && next.recording) {
-      const s = Number(next.elapsedSec || 0);
-      clk.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-    }
-    const partialEl = document.getElementById('native-live-partial');
-    if (partialEl) {
-      const p = String(next.partial || '').trim();
-      partialEl.textContent = p ? `“${p.slice(-42)}”` : '';
-      partialEl.hidden = !p;
+    const isRec = Boolean(next.recording);
+    if (isRec !== Boolean(prev.recording) || next.micDenied) {
+      primaryRecPending = false;
+      if (primaryRecPendingTimer) { clearTimeout(primaryRecPendingTimer); primaryRecPendingTimer = null; }
+    } else if (primaryRecPending && !isRec && next.status && next.status !== prev.status) {
+      primaryRecPending = false;
+      if (primaryRecPendingTimer) { clearTimeout(primaryRecPendingTimer); primaryRecPendingTimer = null; }
+      showToast(String(next.status));
     }
 
-    // 2. Only re-render full UI when a meaningful state edge flips
-    const key = `${Boolean(next.recording)}|${Boolean(next.speechActive)}|${Boolean(next.hasActiveRound)}|${Boolean(next.ready)}|${Boolean(next.authorized)}|${Number(next.voiceprintCount || 0)}`;
+    if (next.micDenied && (Date.now() - lastMicDeniedToastAt) > 2500) {
+      lastMicDeniedToastAt = Date.now();
+      showToast(L('系统尚未允许麦克风权限，再次点击按钮可直达系统设置', 'Mic permission denied — click again to open System Settings'));
+    }
+
+    // 1. Update 8Hz live mic waveform bars & elapsed clock ONLY when recording (or once on stop)
+    if (isRec || wasNativeRecording) {
+      const lvl = Math.max(0, Math.min(1, Number(next.level || 0)));
+      document.querySelectorAll('[data-native-vu]').forEach((wrap) => {
+        const bars = wrap.querySelectorAll('i');
+        const mid = (bars.length - 1) / 2;
+        bars.forEach((bar, idx) => {
+          const dist = 1 - Math.abs(idx - mid) / Math.max(1, mid + 0.6);
+          const jitter = 0.72 + 0.56 * Math.abs(Math.sin(Date.now() * 0.012 + idx * 1.37));
+          const h = isRec
+            ? Math.round(Math.max(4, Math.min(22, 4 + lvl * 28 * dist * jitter)))
+            : 4;
+          bar.style.height = `${h}px`;
+        });
+      });
+      const clk = document.getElementById('native-live-clock');
+      if (clk && isRec) {
+        const s = Number(next.elapsedSec || 0);
+        clk.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      }
+      const partialEl = document.getElementById('native-live-partial');
+      if (partialEl) {
+        const p = String(next.partial || '').trim();
+        partialEl.textContent = p ? `“${p.slice(-42)}”` : '';
+        partialEl.hidden = !p;
+      }
+      wasNativeRecording = isRec;
+    }
+
+    // 2. Only re-render full UI when a meaningful structural state edge flips
+    const key = `${isRec}|${Boolean(next.speechActive)}|${Boolean(next.hasActiveRound)}|${Boolean(next.ready)}|${Boolean(next.authorized)}|${Boolean(next.micDenied)}|${Number(next.voiceprintCount || 0)}`;
     if (key !== lastNativeStructuralKey) {
       lastNativeStructuralKey = key;
       try { renderAll(); } catch (_) {}
@@ -1051,7 +1100,7 @@
       $('#btn-sb-quick-mute', sbAudio)?.addEventListener('click', async () => {
         if (!liveNow) return;
         if (isPrimary) {
-          if (postNativeCmd('togglePrimaryRecording')) {
+          if (triggerPrimaryRecordToggle()) {
             return;
           }
           const r = await liveNow.launchRuttaBars();
@@ -2628,9 +2677,11 @@
               </div>
             ` : `
               <span class="csd-status">
-                <span class="led-dot is-off"></span>
+                <span class="led-dot ${ns?.micDenied ? 'is-off' : (ns?.ready ? 'is-ready' : 'is-off')}"></span>
                 <span>${isDesktopApp
-                  ? L(`主音源待机 · ${ns?.voiceprintCount || (rbBridge?.syncedVoiceprints || []).length} 位声纹已就绪，点右侧开始录音`, `Primary idle · ${ns?.voiceprintCount || 0} voiceprints ready — click Start`)
+                  ? (ns?.micDenied
+                      ? L('未授予麦克风权限 · 点右侧打开系统设置授权', 'Mic permission denied · Click button to open System Settings')
+                      : L(`主音源就绪 · ${ns?.voiceprintCount || (rbBridge?.syncedVoiceprints || []).length} 位声纹已同步，点右侧开始录音`, `Primary ready · ${ns?.voiceprintCount || 0} voiceprints synced — click Start`))
                   : (rbBridge?.appRunning
                       ? L('桌面客户端运行中 · 请在桌面 App 内一键录音', 'Desktop app running · Record inside desktop app')
                       : L('主音源未启动 · 点右侧打开桌面端，或切「备选」直接录', 'Primary idle · Open desktop app or switch to Fallback'))}</span>
@@ -2751,7 +2802,7 @@
       }
     });
     $('#btn-toggle-primary-rec', root)?.addEventListener('click', () => {
-      postNativeCmd('togglePrimaryRecording');
+      triggerPrimaryRecordToggle();
     });
     $('#btn-finish-primary-round', root)?.addEventListener('click', () => {
       postNativeCmd('finishPrimaryRound');
@@ -5930,7 +5981,8 @@
       if (btn) { btn.disabled = true; btn.innerHTML = `<span>${L('正在录音 4 秒，请自然说话…', 'Recording 4s — speak naturally…')}</span>`; }
       const r = await liveEngine()?.enrollVoiceprintFromMic({ name, role, seconds: 4.0 });
       if (r && r.ok) {
-        showToast(L(`✓ 已录入「${name}」声纹（${r.template_count} 组模板 + VoxLock 参考音）`, `✓ Enrolled "${name}" (${r.template_count} templates + VoxLock)`));
+        postNativeCmd('syncVoiceprintsNow');
+        showToast(L(`✓ 已录入「${name}」声纹并同步至主音源`, `✓ Enrolled "${name}" & synced to primary capture`));
       } else {
         showToast(L(`录入失败：${r?.error || '请靠近麦克风重试'}`, `Enrollment failed: ${r?.error || 'try speaking louder'}`));
       }
@@ -8399,23 +8451,27 @@
   function renderAll() { syncChrome(); renderView(); }
 
   function tickMeters() {
+    const microVus = $$('[data-micro-vu]');
+    const dbSegs = $$('[data-db-segs]');
+    const dbReadouts = $$('[data-db-readout]');
+    if (!microVus.length && !dbSegs.length && !dbReadouts.length) return;
     vuTick += 1;
     const dev = myDevice();
     const isMuted = !dev || dev.state === 'muted';
     const isWorking = dev?.state === 'working';
 
-    $$('[data-micro-vu]').forEach((vu) => {
+    microVus.forEach((vu) => {
       $$('span', vu).forEach((bar, i) => {
         bar.style.height = isMuted ? '2px' : `${Math.max(2, Math.min(10, Math.round((isWorking ? 6 : 3) + Math.sin(vuTick * 0.7 + i * 1.1) * (isWorking ? 5 : 4))))}px`;
       });
     });
 
-    $$('[data-db-segs]').forEach((segBox) => {
+    dbSegs.forEach((segBox) => {
       const lit = isMuted ? 0 : Math.max(4, Math.min(20, Math.round((isWorking ? 14 : 9) + Math.sin(vuTick * 0.6) * 4)));
       $$('span', segBox).forEach((sp, i) => sp.classList.toggle('is-lit', i < lit));
     });
 
-    $$('[data-db-readout]').forEach((ro) => {
+    dbReadouts.forEach((ro) => {
       if (isMuted) ro.textContent = state.lang === 'zh' ? '-∞ dB · 物理静音断电' : '-∞ dB · Hardware Muted';
       else {
         const db = Math.round((isWorking ? -18 : -27) + Math.sin(vuTick * 0.5) * 3);
@@ -8812,10 +8868,39 @@
   let pendingAutoOpenApp = new URLSearchParams(window.location.search).get('openApp') || '';
   const notionOAuthResult = new URLSearchParams(window.location.search).get('notion') || '';
 
+  let lastLiveEngineDigest = '';
+  function computeLiveDigest(status, sessions, audioEng) {
+    const s0 = Array.isArray(sessions) && sessions.length ? sessions[0] : null;
+    const c = status?.clients || {};
+    const rb = status?.ruttabarsBridge || {};
+    const nt = status?.notion || {};
+    return [
+      Array.isArray(sessions) ? sessions.length : 0,
+      s0?.id || '',
+      s0?.seq || 0,
+      s0?.updatedAt || s0?.createdAt || '',
+      s0?.title || '',
+      Boolean(c.antigravity?.installed),
+      Boolean(c.codex?.installed),
+      Boolean(c.claude?.installed),
+      Boolean(nt.connected),
+      nt.databases?.length || 0,
+      Boolean(rb.appRunning),
+      rb.totalRoundsIngested || 0,
+      (rb.syncedVoiceprints || []).length,
+      (audioEng?.enrolledSpeakers || []).length,
+      Boolean(audioEng?.nativeCapture?.running)
+    ].join('|');
+  }
+
   function initLiveEngineBridge() {
     if (!window.RuttaLive) return;
     window.RuttaLive.subscribe((type, payload) => {
       if (type === 'status') {
+        const nextDigest = computeLiveDigest(payload.status, payload.sessions, payload.audioEngine);
+        const changed = nextDigest !== lastLiveEngineDigest;
+        lastLiveEngineDigest = nextDigest;
+        if (!changed && !pendingAutoOpenApp) return;
         syncLiveEngineIntoState(payload.status, payload.sessions, false);
         if (pendingAutoOpenApp) {
           const targetApp = pendingAutoOpenApp;
@@ -8890,5 +8975,6 @@
   renderOnboarding();
   if (autoOpenSubscribeSheet) openConnectWizard();
   initLiveEngineBridge();
+  postNativeCmd('requestState');
   setInterval(tickMeters, 340);
 })();
