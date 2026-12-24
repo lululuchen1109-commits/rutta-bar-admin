@@ -103,19 +103,19 @@
     mic: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><rect x="5.8" y="2.2" width="4.4" height="7.2" rx="2.2"/><path d="M3.6 7.8a4.4 4.4 0 008.8 0M8 12.2v1.8"/></svg>'
   };
 
-  /* Authentic Official Vector Brand SVGs (Zero Letter-in-a-Box Low-Fi Icons!) */
+  /* 100% Authentic Official Brand Marks (Real macOS App Icons + Exact Official Brand SVGs) */
   const BRAND_SVGS = {
-    antigravity: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 3.8L18.8 19.2h-2.9l-1.5-3.6H9.6l-1.5 3.6H5.2L12 3.8zm0 5.3l-1.5 3.9h3L12 9.1z" fill="#FFFFFF"/><circle cx="17.8" cy="6.2" r="1.9" fill="#93C5FD"/></svg>',
-    claude: '<svg viewBox="0 0 24 24" fill="none"><g stroke="#D97757" stroke-width="2.1" stroke-linecap="round"><path d="M12 2.8v18.4M2.8 12h18.4M5.5 5.5l13 13M18.5 5.5l-13 13"/><path d="M8.5 3.5l7 17M15.5 3.5l-7 17M3.5 8.5l17 7M20.5 8.5l-17 7" stroke-width="1.45" opacity="0.88"/></g><circle cx="12" cy="12" r="2.2" fill="#D97757"/></svg>',
-    chatgpt: '<svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.2a3.7 3.7 0 013.6 2.8 3.7 3.7 0 012.7 5 3.7 3.7 0 01-1.6 4.7 3.7 3.7 0 01-4.7 1.1 3.7 3.7 0 01-4.7-1.1 3.7 3.7 0 01-1.6-4.7 3.7 3.7 0 012.7-5A3.7 3.7 0 0112 4.2z"/><circle cx="12" cy="12" r="2.6"/></svg>',
-    gmail: '<svg viewBox="0 0 24 24" fill="none"><path d="M3.5 7.4v10.2c0 .9.7 1.6 1.6 1.6h2.1v-7.1l4.8 3.6 4.8-3.6v7.1h2.1c.9 0 1.6-.7 1.6-1.6V7.4c0-1.4-1.6-2.2-2.7-1.3L12 10.5 6.2 6.1C5.1 5.2 3.5 6 3.5 7.4z" fill="#EA4335"/><path d="M3.5 7.4v10.2c0 .9.7 1.6 1.6 1.6h2.1v-7.8L3.5 8.6V7.4z" fill="#4285F4"/><path d="M20.5 7.4v10.2c0 .9-.7 1.6-1.6 1.6h-2.1v-7.8l3.7-2.8V7.4z" fill="#34A853"/><path d="M16.8 11.4V6.9l1-.8c1.1-.9 2.7-.1 2.7 1.3v1.2l-3.7 2.8z" fill="#FBBC04"/><path d="M7.2 11.4V6.9l-1-.8C5.1 5.2 3.5 6 3.5 7.4v1.2l3.7 2.8z" fill="#C5221F"/></svg>',
-    gcal: '<svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="4" width="17" height="16.5" rx="2.8" fill="#FFFFFF" stroke="#4285F4" stroke-width="1.8"/><path d="M16.5 4h1.2A2.8 2.8 0 0120.5 6.8V8h-4V4z" fill="#EA4335"/><path d="M20.5 16v1.7a2.8 2.8 0 01-2.8 2.8H16V16h4.5z" fill="#34A853"/><path d="M3.5 16H8v4.5H6.3A2.8 2.8 0 013.5 17.7V16z" fill="#FBBC04"/><text x="12" y="15.4" text-anchor="middle" fill="#1A73E8" font-size="9.5" font-weight="800" font-family="-apple-system,sans-serif">31</text></svg>',
-    notion: '<svg viewBox="0 0 24 24" fill="none"><path d="M4.8 4.4l10.8-.8c1.1-.1 1.6.1 2.2.6l2.3 1.7c.4.3.5.5.5.9v12.1c0 .8-.3 1.2-1.2 1.3L7.6 21c-.8 0-1.2-.1-1.7-.7l-2-2.6c-.4-.5-.6-.9-.6-1.5V5.7c0-.7.3-1.2 1.5-1.3z" fill="#FFFFFF" stroke="#111214" stroke-width="1.65" stroke-linejoin="round"/><path d="M8.8 16.8V9.2l5.7 7.6h1.2V8.8h-1.4v5.7l-4.5-6H7.5v8.3h1.3z" fill="#111214"/></svg>',
-    slack: '<svg viewBox="0 0 24 24" fill="none"><path d="M6.2 14.8a1.9 1.9 0 11-1.9-1.9h1.9v1.9zm1 0a1.9 1.9 0 113.8 0v4.8a1.9 1.9 0 11-3.8 0v-4.8z" fill="#E01E5A"/><path d="M9.1 6.2a1.9 1.9 0 111.9-1.9v1.9H9.1zm0 1a1.9 1.9 0 110 3.8H4.3a1.9 1.9 0 110-3.8h4.8z" fill="#36C5F0"/><path d="M17.8 9.1a1.9 1.9 0 111.9 1.9h-1.9V9.1zm-1 0a1.9 1.9 0 11-3.8 0V4.3a1.9 1.9 0 113.8 0v4.8z" fill="#2EB67D"/><path d="M14.9 17.8a1.9 1.9 0 11-1.9 1.9v-1.9h1.9zm0-1a1.9 1.9 0 110-3.8h4.8a1.9 1.9 0 110 3.8h-4.8z" fill="#ECB22E"/></svg>',
-    hubspot: '<svg viewBox="0 0 24 24" fill="none"><circle cx="15.2" cy="13.2" r="4.1" stroke="#FF7A59" stroke-width="2.2"/><circle cx="15.2" cy="5.2" r="1.7" fill="#FF7A59"/><path d="M15.2 6.8v2.3" stroke="#FF7A59" stroke-width="2.1" stroke-linecap="round"/><circle cx="6.2" cy="10.2" r="1.9" fill="#FF7A59"/><path d="M7.9 10.8l3.5 1.3" stroke="#FF7A59" stroke-width="2.1" stroke-linecap="round"/><circle cx="8.2" cy="18.3" r="1.6" fill="#FF7A59"/><path d="M9.6 17.3l2.6-1.7" stroke="#FF7A59" stroke-width="2.1" stroke-linecap="round"/></svg>',
-    apple: '<svg viewBox="0 0 24 24" fill="#FFFFFF"><path d="M15.2 3.3c.7-.9 1.2-2.1 1-3.3-1 .1-2.3.7-3 1.6-.6.8-1.2 2-1 3.2 1.2.1 2.3-.6 3-1.5zM18.9 13c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.8-2.1-1.6-.2-3.1 1-3.9 1-.8 0-2.1-.9-3.4-.9-1.8 0-3.4 1-4.3 2.6-1.9 3.2-.5 8 1.3 10.6.9 1.3 1.9 2.7 3.3 2.6 1.3-.1 1.8-.9 3.4-.9s2 .9 3.4.8c1.4 0 2.3-1.3 3.2-2.6 1-1.5 1.4-2.9 1.5-3-.1-.1-2.9-1.1-2.9-4.2z" transform="translate(0, 0.8) scale(0.92)" transform-origin="12 12"/></svg>',
-    linear: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.2" stroke="#FFFFFF" stroke-width="1.7" opacity="0.3"/><path d="M4.6 14.3l5.1 5.1a8.2 8.2 0 01-5.1-5.1zM4 11.4l8.6 8.6a8.2 8.2 0 01-1.9.2L3.8 13.3c0-.6.1-1.3.2-1.9zm1.2-3.3l10.7 10.7c-.5.3-1 .6-1.6.8L4.4 9.7c.2-.6.5-1.1.8-1.6zm2.5-2.5L18.4 16.3a8.2 8.2 0 00-10.7-10.7z" fill="#FFFFFF"/></svg>',
-    codex: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.3" stroke="#FFFFFF" stroke-width="1.75" opacity="0.92"/><path d="M8.8 9.2L11.8 12l-3 2.8" stroke="#8CE8FF" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 14.8h2.9" stroke="#FFFFFF" stroke-width="1.95" stroke-linecap="round"/></svg>'
+    antigravity: '<img class="tm-img" src="assets/icons/antigravity.png?v=57" alt="Antigravity">',
+    claude: '<img class="tm-img tm-img-bleed" src="assets/icons/claude.png?v=57" alt="Claude">',
+    chatgpt: '<img class="tm-img tm-img-bleed" src="assets/icons/openai.png?v=57" alt="ChatGPT">',
+    codex: '<svg viewBox="0 0 24 24" fill="#FFFFFF" fill-rule="evenodd"><path d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"/></svg>',
+    notion: '<img class="tm-img" src="assets/icons/notion.png?v=57" alt="Notion">',
+    slack: '<svg viewBox="0 0 512 512"><path d="M107.9 323.6c0 29.7-24 53.8-53.8 53.8S.3 353.4.3 323.6c0-29.7 24-53.8 53.8-53.8h53.8zm26.9 0c0-29.7 24-53.8 53.8-53.8s53.8 24 53.8 53.8V458c0 29.7-24 53.8-53.8 53.8s-53.8-24-53.8-53.8z" fill="#E01E5A"/><path d="M188.6 107.7c-29.7 0-53.8-24-53.8-53.8S158.8.1 188.6.1s53.8 24 53.8 53.8v53.8zm0 27.3c29.7 0 53.8 24 53.8 53.8s-24 53.8-53.8 53.8H53.8C24 242.6 0 218.5 0 188.8S24 135 53.8 135z" fill="#36C5F0"/><path d="M404.1 188.8c0-29.7 24-53.8 53.8-53.8s53.8 24 53.8 53.8-24 53.8-53.8 53.8h-53.8zm-26.9 0c0 29.7-24 53.8-53.8 53.8-29.7 0-53.8-24-53.8-53.8V54c0-29.7 24-53.8 53.8-53.8s53.8 24 53.8 53.8z" fill="#2EB67D"/><path d="M323.4 404.3c29.7 0 53.8 24 53.8 53.8 0 29.7-24 53.8-53.8 53.8-29.7 0-53.8-24-53.8-53.8v-53.8zm0-26.9c-29.7 0-53.8-24-53.8-53.8s24-53.8 53.8-53.8h134.8c29.7 0 53.8 24 53.8 53.8 0 29.7-24 53.8-53.8 53.8z" fill="#ECB22E"/></svg>',
+    hubspot: '<svg viewBox="0 0 24 24" fill="#FF7A59"><path d="M18.164 7.93V5.084a2.198 2.198 0 001.267-1.978v-.067A2.2 2.2 0 0017.238.845h-.067a2.2 2.2 0 00-2.193 2.193v.067a2.196 2.196 0 001.252 1.973l.013.006v2.852a6.22 6.22 0 00-2.969 1.31l.012-.01-7.828-6.095A2.497 2.497 0 104.3 4.656l-.012.006 7.697 5.991a6.176 6.176 0 00-1.038 3.446c0 1.343.425 2.588 1.147 3.607l-.013-.02-2.342 2.343a1.968 1.968 0 00-.58-.095h-.002a2.033 2.033 0 102.033 2.033 1.978 1.978 0 00-.1-.595l.005.014 2.317-2.317a6.247 6.247 0 104.782-11.134l-.036-.005zm-.964 9.378a3.206 3.206 0 113.215-3.207v.002a3.206 3.206 0 01-3.207 3.207z"/></svg>',
+    gmail: '<svg viewBox="0 0 512 512"><path d="M34.9 448h81.5V250.2L0 163v250.2C0 432.5 15.7 448 34.9 448" fill="#4285F4"/><path d="M395.6 448h81.5c19.3 0 34.9-15.7 34.9-34.9V163l-116.4 87.3" fill="#34A853"/><path d="M395.6 99v151.3L512 163v-46.5c0-43.2-49.3-67.8-83.8-41.9" fill="#FBBC04"/><path d="M116.4 250.2V99L256 203.7 395.6 99v151.3L256 355" fill="#EA4335"/><path d="M0 116.4V163l116.4 87.3V99L83.8 74.5C49.2 48.6 0 73.2 0 116.4" fill="#C5221F"/></svg>',
+    gcal: '<svg viewBox="0 0 512 512"><path d="M387 117.5 265.7 104l-148.2 13.5L104 252.2 117.5 387l134.7 16.8L387 387l13.5-138.1z" fill="#FFFFFF" transform="translate(3.75 3.75)"/><path d="M176.55 330.35c-10.1-6.8-17-16.7-20.9-29.9l23.4-9.6c2.1 8.1 5.8 14.3 11.1 18.8 5.3 4.4 11.7 6.6 19.1 6.6 7.6 0 14.2-2.3 19.7-7s8.3-10.6 8.3-17.8q0-10.95-8.7-18c-5.8-4.6-13.1-7-21.8-7h-13.5v-23.1h12.1c7.5 0 13.8-2 18.9-6.1 5.1-4 7.7-9.6 7.7-16.6q0-9.45-6.9-15c-4.6-3.7-10.4-5.6-17.4-5.6-6.9 0-12.3 1.8-16.4 5.5-4 3.7-7 8.2-8.8 13.5l-23.1-9.6c3.1-8.7 8.7-16.4 16.9-23 8.3-6.6 18.8-10 31.6-10 9.5 0 18 1.8 25.5 5.5s13.5 8.8 17.8 15.2c4.3 6.5 6.4 13.8 6.4 21.9 0 8.3-2 15.2-6 21q-6 8.55-14.7 13.2v1.4c7.6 3.2 13.9 8.1 18.8 14.7s7.3 14.4 7.3 23.6-2.3 17.3-7 24.5c-4.6 7.2-11.1 12.8-19.2 16.9-8.2 4.1-17.4 6.2-27.6 6.2-11.6 0-22.5-3.4-32.6-10.2m143.4-116-25.5 18.6-12.8-19.5 46-33.2h17.7v156.7h-25.3v-122.6z" fill="#1A73E8"/><path d="M387 508.2 508.2 387l-60.6-27-60.6 27-27 60.6z" fill="#EA4335" transform="translate(3.75 3.75)"/><path d="m90.6 447.6 26.9 60.6H387V387H117.5z" fill="#34A853" transform="translate(3.75 3.75)"/><path d="M36.7-3.8C14.3-3.8-3.8 14.3-3.8 36.7V387l60.6 26.9 60.6-26.9V117.5H387l26.9-60.6L387-3.8z" fill="#4285F4" transform="translate(3.75 3.75)"/><path d="M-3.8 387v80.8c0 22.3 18.1 40.4 40.4 40.4h80.8V387z" fill="#188038" transform="translate(3.75 3.75)"/><path d="M387 117.5V387h121.3V117.5l-60.6-26.9z" fill="#FBBC04" transform="translate(3.75 3.75)"/><path d="M508.2 117.5V36.7c0-22.3-18.1-40.4-40.4-40.4H387v121.3h121.2z" fill="#1967D2" transform="translate(3.75 3.75)"/></svg>',
+    apple: '<img class="tm-img tm-img-bleed" src="assets/icons/apple-notes.png?v=57" alt="Apple Notes">',
+    linear: '<svg viewBox="0 0 100 100" fill="#FFFFFF"><path d="M1.225 61.523c-.223-.949.907-1.546 1.596-.857L39.334 97.178c.689.689.092 1.819-.857 1.596C20.052 94.452 5.548 79.949 1.225 61.523zM.002 46.889c-.018.283.089.56.29.761L52.35 99.709c.201.201.477.308.761.29 2.369-.148 4.694-.46 6.962-.926.765-.157 1.03-1.096.478-1.648L2.576 39.449c-.552-.552-1.491-.286-1.648.478-.466 2.269-.778 4.593-.926 6.962zM4.211 29.705c-.166.374-.082.811.208 1.1l64.776 64.776c.289.289.726.374 1.1.208 1.786-.796 3.517-1.693 5.186-2.684.552-.328.637-1.087.183-1.541L8.436 24.337c-.454-.454-1.213-.369-1.541.183-.991 1.668-1.888 3.399-2.684 5.185zm8.448-11.631c-.37-.37-.393-.964-.044-1.354C21.78 6.459 35.111 0 49.952 0 77.593 0 100 22.407 100 50.048c0 14.841-6.459 28.172-16.72 37.338-.39.349-.984.326-1.354-.044L12.659 18.074z"/></svg>'
   };
 
   function esc(str) {
@@ -3081,45 +3081,116 @@
     const llmEng = liveSt?.llmEngine || null;
     const memStats = liveSt?.memoryStats || null;
     const gateAudit = liveSt?.gateAudit || [];
+    const notionSt = liveSt?.notion || null;
     const hookPolicy = liveSt?.profile?.hookPolicy || 'strict_gated';
     const globalRulesMode = liveSt?.profile?.globalRulesMode || 'rolling_whiteboard';
     const hotKb = liveSt?.rollingMdBytes ? (liveSt.rollingMdBytes / 1024).toFixed(1) : (liveSt?.rollingMd ? (new Blob([liveSt.rollingMd]).size / 1024).toFixed(1) : '0.0');
     const subUri = liveSt?.mcpEndpoint || 'http://127.0.0.1:41730/mcp';
-    const connectedAi = LIVE_SUPPORTED_AI_IDS.filter((id) => isAppConnected(id));
     if (!state.prismTab) state.prismTab = 'decisions'; // 'decisions' | 'actions' | 'questions' | 'trace' | 'audit'
     const pTab = state.prismTab;
     const qResult = state.prismQueryResult || null;
 
-    const sampleQueries = decisions.length
+    // Live Autonomous Target Synapses (with real authentic icons & live status)
+    const synapseTargets = [
+      {
+        id: 'antigravity',
+        name: 'Antigravity',
+        active: Boolean(live && liveSt?.clients?.antigravity?.installed),
+        metric: liveSt?.clients?.antigravity?.installed ? L('Hook <10ms · 0 弹窗', 'Hook <10ms · Zero Prompt') : L('待连接', 'Standby')
+      },
+      {
+        id: 'claude',
+        name: 'Claude',
+        active: Boolean(live && liveSt?.clients?.claude?.installed),
+        metric: liveSt?.clients?.claude?.installed ? L('Code + Desktop 直连', 'Code + Desktop Synced') : L('待连接', 'Standby')
+      },
+      {
+        id: 'codex',
+        name: 'Codex',
+        active: Boolean(live && liveSt?.clients?.codex?.installed),
+        metric: liveSt?.clients?.codex?.installed ? L(`热白板 ${hotKb}KB + MCP`, `Hot ${hotKb}KB + MCP`) : L('待连接', 'Standby')
+      },
+      {
+        id: 'notion',
+        name: 'Notion',
+        active: Boolean(live && notionSt?.connected),
+        metric: notionSt?.connected
+          ? L(`5 步智控 · ${notionSt.syncedTasksCount || 0} 任务/${notionSt.syncedInboxCount || 0} 收件`, `5-Gate · ${notionSt.syncedTasksCount || 0}T/${notionSt.syncedInboxCount || 0}I`)
+          : L('待授权', 'Standby')
+      }
+    ];
+    const activeSynapseCount = synapseTargets.filter((s) => s.active).length;
+
+    // Synthesize unified Autonomous Cortex Pulse Stream (real live events from AI Gate + Notion Gate + V2 State Machine!)
+    const neuralPulseFeed = [];
+    for (const a of gateAudit.slice(0, 3)) {
+      neuralPulseFeed.push({
+        kind: a.gated ? 'pass' : 'shield',
+        tag: a.gated ? L('脉冲放行', 'INJECT') : L('零污拦截', 'SILENT {}'),
+        text: `${a.reason || a.stage}${a.matched_title ? ` → ${a.matched_title}` : ''}`,
+        meta: `${a.latency_ms}ms · Cos ${Number(a.top_vec_sim || 0).toFixed(2)}`
+      });
+    }
+    if (notionSt?.ignoredDormantDbs?.length) {
+      neuralPulseFeed.push({
+        kind: 'shield',
+        tag: L('僵尸表保护', 'NOTION GUARD'),
+        text: L(`已自动隔离 ${notionSt.ignoredDormantDbs.length} 张超 60 天历史归档表（${notionSt.ignoredDormantDbs.map((d) => d.title).join(' / ')}）`, `Protected ${notionSt.ignoredDormantDbs.length} archived Notion DB(s)`),
+        meta: L('Gate 2 生效', 'Gate 2')
+      });
+    }
+    for (const d of decisions.slice(0, 2)) {
+      neuralPulseFeed.push({
+        kind: 'mutate',
+        tag: d.supersedes ? L('口径覆写', 'SUPERSEDE') : L('共识锁定', 'CONSENSUS'),
+        text: `${d.topic}：${d.statement}`,
+        meta: d.updated_label || ''
+      });
+    }
+    if (!neuralPulseFeed.length) {
+      neuralPulseFeed.push({
+        kind: 'pass',
+        tag: L('智脑待命', 'READY'),
+        text: L('PRISM 神经网络已就绪，静默监听声学信号与跨端突触状态。', 'PRISM Neural Core ready — standing by for voice intake.'),
+        meta: 'V2'
+      });
+    }
+
+    const probePulses = decisions.length
       ? [
-          L('北极星上线时间和预算定了吗？', 'What is Northstar launch time & budget?'),
-          L('老对话不重启怎么拿到刚聊完的新记忆？', 'How do old sessions get latest memory?'),
-          L('把北极星项目的名字翻译成英文', 'Translate Northstar name to English (expect {})'),
-          L('把你刚才的回答缩成一句话', 'Shorten your previous answer (expect {})'),
-          L('不要用任何录音，只润色这句话：「北极星周五评审」', 'Opt-out polish test (expect {})')
+          [L('⚡ 语义召回测试', '⚡ Semantic Recall'), L('北极星上线时间和预算定了吗？', 'What is Northstar launch time & budget?')],
+          [L('🛡️ 翻译防误触', '🛡️ Guard: Translate'), L('把北极星项目的名字翻译成英文', 'Translate Northstar name to English')],
+          [L('🛡️ 拒用记忆测试', '🛡️ Guard: Opt-out'), L('不要用任何录音，只润色这句话：「北极星周五评审」', 'Do not use recordings, polish this sentence')]
         ]
       : [
-          L('按刚才会上定的结论帮我推进', 'Follow up on our latest meeting'),
-          L('把刚才那段代码缩进改成两个空格', 'Indent previous code (expect {})')
+          [L('⚡ 语义召回', '⚡ Recall'), L('按刚才会上定的结论帮我推进', 'Follow up on latest meeting')],
+          [L('🛡️ 无关代码拦截', '🛡️ Guard: Code'), L('把刚才那段代码缩进改成两个空格', 'Indent previous code to 2 spaces')]
         ];
 
-    const renderLedgerTabBody = () => {
+    const renderWorldModelBody = () => {
       if (!live) {
-        return `<div class="prism-empty">${L('连接本机 Rutta 引擎（127.0.0.1:41730）后，PRISM (Agent) 的实时状态机账本与逐场分流决策将自动呈现在此。', 'Connect to local Rutta engine (127.0.0.1:41730) to inspect PRISM (Agent) live state ledger and routing trace.')}</div>`;
+        return `<div class="pn-empty">${L('启动本机 Rutta 引擎后，PRISM 智脑将实时呈现认知共识网络、动作推演与毫秒级门控神经脉冲。', 'Connect local Rutta engine to awaken PRISM live neural world model.')}</div>`;
       }
       if (pTab === 'decisions') {
-        if (!decisions.length) return `<div class="prism-empty">${L('暂无正式拍板记录。PRISM 仅将高信噪比的明确拍板写入此区。', 'No active decisions yet. PRISM only promotes high-signal decisions here.')}</div>`;
+        if (!decisions.length) return `<div class="pn-empty">${L('暂无高置信共识节点。PRISM 仅将经过验证的正式拍板凝练入世界模型。', 'No verified consensus nodes yet.')}</div>`;
         return `
-          <div class="prism-ledger-list">
+          <div class="pn-node-grid">
             ${decisions.map((d) => `
-              <div class="prism-ledger-item">
-                <div class="pli-head">
-                  <span class="pli-topic">${esc(d.topic || '项目拍板')}</span>
-                  <span class="pli-slug">${esc(d.topic_key || '')}</span>
-                  <span class="pli-meta">${esc(d.owner ? `负责：${d.owner}` : '')} · ${esc(d.updated_label || '')}</span>
+              <div class="pn-cog-card ${d.supersedes ? 'is-evolved' : ''}">
+                <div class="pnc-head">
+                  <span class="pnc-dot ${d.supersedes ? 'is-amber' : 'is-cyan'}"></span>
+                  <strong class="pnc-topic">${esc(d.topic || L('核心共识', 'Consensus'))}</strong>
+                  <span class="pnc-owner">${esc(d.owner || L('团队共识', 'Team'))}</span>
+                  <span class="pnc-time">${esc(d.updated_label || '')}</span>
                 </div>
-                <div class="pli-stmt">${esc(d.statement)}</div>
-                ${d.supersedes ? `<div class="pli-sup">${L('已覆盖旧口径', 'Supersedes')}：${esc(d.supersedes)}</div>` : ''}
+                <div class="pnc-stmt">${esc(d.statement)}</div>
+                ${d.supersedes ? `
+                  <div class="pnc-diff">
+                    <span class="pnc-old">${esc(d.supersedes)}</span>
+                    <span class="pnc-arrow">⟶</span>
+                    <span class="pnc-new">${L('已自动覆写为最新口径', 'Superseded in place')}</span>
+                  </div>
+                ` : ''}
               </div>
             `).join('')}
           </div>
@@ -3127,89 +3198,87 @@
       }
       if (pTab === 'actions') {
         return `
-          <div class="prism-ledger-list">
+          <div class="pn-node-grid">
             ${openItems.length ? openItems.map((it) => `
-              <div class="prism-ledger-item">
-                <div class="pli-head">
-                  <span class="pli-badge is-open">${L('待推进', 'Open')}</span>
-                  <span class="pli-topic">${esc(it.owner || L('待定', 'Unassigned'))}</span>
-                  <span class="pli-meta">${esc(it.session_id || '')}</span>
+              <div class="pn-cog-card is-action">
+                <div class="pnc-head">
+                  <span class="pnc-chip is-blue">${L('推演待办', 'ACTION')}</span>
+                  <strong class="pnc-topic">${esc(it.owner || L('待指派', 'Unassigned'))}</strong>
+                  <span class="pnc-time">${esc(it.session_id || '')}</span>
                 </div>
-                <div class="pli-stmt">${esc(it.text)}</div>
+                <div class="pnc-stmt">${esc(it.text)}</div>
               </div>
-            `).join('') : `<div class="prism-empty">${L('暂无未闭环待办', 'No open action items')}</div>`}
+            `).join('') : `<div class="pn-empty">${L('所有推演动作均已闭环', 'All action nodes resolved')}</div>`}
             ${resolvedItems.length ? `
-              <div class="prism-resolved-strip">
-                <strong>${L('近期口头确认已自动闭环', 'Auto-Resolved via Voice')}：</strong>
-                ${resolvedItems.map((r) => `<span>✓ ${esc(r.text)}（${esc(r.resolution_note || '已完成')}）</span>`).join('')}
+              <div class="pn-resolved-bar">
+                <strong>✓ ${L('语音自动闭环', 'Auto-Closed by Voice')}</strong>
+                ${resolvedItems.map((r) => `<span>${esc(r.text)}</span>`).join('')}
               </div>
             ` : ''}
           </div>
         `;
       }
       if (pTab === 'questions') {
-        if (!openQuestions.length) return `<div class="prism-empty">${L('暂无待定事项 — 所有关键问题均已拍板。', 'No open questions — all key topics decided.')}</div>`;
+        if (!openQuestions.length) return `<div class="pn-empty">${L('零悬而未决事项 — 认知图谱已完整闭环。', 'Zero open uncertainties.')}</div>`;
         return `
-          <div class="prism-ledger-list">
+          <div class="pn-node-grid">
             ${openQuestions.map((q) => `
-              <div class="prism-ledger-item is-question">
-                <div class="pli-head">
-                  <span class="pli-badge is-tbd">${L('明确待定 · 绝不冒充拍板', 'Open Question · TBD')}</span>
-                  <span class="pli-meta">${esc(q.owner && q.owner !== '待定' ? `跟进：${q.owner}` : L('待确认', 'Unassigned'))} · ${esc(q.session_id || '')}</span>
+              <div class="pn-cog-card is-tbd">
+                <div class="pnc-head">
+                  <span class="pnc-chip is-amber">${L('悬而未决 · 绝不幻觉补全', 'UNCERTAINTY · NO GUESS')}</span>
+                  <span class="pnc-time">${esc(q.owner && q.owner !== '待定' ? `${q.owner}` : L('待定', 'TBD'))}</span>
                 </div>
-                <div class="pli-stmt">${esc(q.question)}</div>
+                <div class="pnc-stmt">${esc(q.question)}</div>
               </div>
             `).join('')}
           </div>
         `;
       }
       if (pTab === 'audit') {
-        if (!gateAudit.length) return `<div class="prism-empty">${L('尚无门控判定记录。在下方测试台发问或切到 AI 提问后，每一次放行与静默拦截 {} 都会实时显示于此（不留用户原话）。', 'No gate evaluations yet. Every Hook pass or silent {} block appears here in real time.')}</div>`;
+        if (!gateAudit.length) return `<div class="pn-empty">${L('尚无门控脉冲日志。AI 客户端发问或下方发射神经探针后，每次 <10ms 判定会实时跳动于此。', 'No gate telemetry yet. Fire a probe below or ask any connected AI.')}</div>`;
         return `
-          <div class="prism-ledger-list">
+          <div class="pn-node-grid">
             ${gateAudit.map((a) => `
-              <div class="prism-ledger-item ${a.gated ? '' : 'is-audit-block'}">
-                <div class="pli-head">
-                  <span class="pli-badge ${a.gated ? 'is-pass' : 'is-block'}">${a.gated ? L('✓ 最小注入放行', '✓ Minimal Inject') : L('⊘ 静默返回 {}', '⊘ Silent {}')}</span>
-                  <span class="pli-slug">${esc(a.stage || '')}</span>
-                  <span class="pli-meta">${esc(a.latency_ms)}ms · Cos ${esc(Number(a.top_vec_sim || 0).toFixed(2))} · FTS ${esc(Number(a.top_fts_score || 0).toFixed(2))} · ${esc((a.ts || '').slice(11, 19))}</span>
+              <div class="pn-cog-card ${a.gated ? 'is-pass' : 'is-shielded'}">
+                <div class="pnc-head">
+                  <span class="pnc-chip ${a.gated ? 'is-green' : 'is-dim'}">${a.gated ? L('✓ 最小注入放行', '✓ INJECTED') : L('⊘ 静默拦截 {}', '⊘ SILENT {}')}</span>
+                  <span class="pnc-code">${esc(a.stage || '')}</span>
+                  <span class="pnc-time">${esc(a.latency_ms)}ms · Cos ${esc(Number(a.top_vec_sim || 0).toFixed(2))} · ${(a.ts || '').slice(11, 19)}</span>
                 </div>
-                <div class="pli-stmt" style="font-size:12.2px;">${esc(a.reason || '')}${a.matched_title ? ` → <b>${esc(a.matched_title)}</b>` : ''}</div>
+                <div class="pnc-stmt" style="font-size:12px;">${esc(a.reason || '')}${a.matched_title ? ` → <strong style="color:#E2E8F0;">${esc(a.matched_title)}</strong>` : ''}</div>
               </div>
             `).join('')}
           </div>
         `;
       }
-      // Tab: 'trace' — Per-session refraction & routing audit trail!
-      if (!sessions.length) return `<div class="prism-empty">${L('尚无已处理的本机实录', 'No processed recordings yet')}</div>`;
+      // Tab: 'trace'
+      if (!sessions.length) return `<div class="pn-empty">${L('尚无已折射的声学实录', 'No refracted voice signals yet')}</div>`;
       return `
-        <div class="prism-trace-list">
+        <div class="pn-node-grid">
           ${sessions.map((s) => {
             const tier = s.value_tier || 'L2_ACTIONABLE_OR_DECISION';
             const isL0 = tier === 'L0_NOISE_OR_BANTER';
             const isL1 = tier === 'L1_DISCUSSION_OR_NOTE';
-            const tierCls = isL0 ? 'is-l0' : isL1 ? 'is-l1' : 'is-l2';
-            const tierLbl = isL0 ? L('L0 杂音拦截', 'L0 Filtered') : isL1 ? L('L1 讨论留档', 'L1 Note') : L('L2 拍板/待办', 'L2 Decision');
             const l1On = !isL0 && s.routing?.push_l1 !== false;
             const l2On = !isL0 && !isL1 && s.routing?.update_l2 !== false;
-            const ops = (s.state_ops_applied || []).slice(0, 4);
+            const ops = (s.state_ops_applied || []).slice(0, 3);
             const spks = (s.participants || []).map((p) => p.name).join(' · ');
             return `
-              <button type="button" class="prism-trace-row ${isL0 ? 'is-blocked' : ''}" data-prism-open-session="live-${esc(s.session_id)}">
-                <div class="ptr-main">
-                  <div class="ptr-top">
-                    <span class="ptr-seq">#${esc(s.seq || '')}</span>
-                    <span class="ptr-tier ${tierCls}">${tierLbl}</span>
-                    <strong>${esc(s.title || s.session_id)}</strong>
-                    <span class="ptr-who">${esc(spks)}</span>
+              <button type="button" class="pn-trace-card ${isL0 ? 'is-noise' : ''}" data-prism-open-session="live-${esc(s.session_id)}">
+                <div class="pnt-left">
+                  <div class="pnc-head">
+                    <span class="pnc-code">#${esc(s.seq || '')}</span>
+                    <span class="pnc-chip ${isL0 ? 'is-dim' : isL1 ? 'is-blue' : 'is-green'}">${isL0 ? L('L0 杂音拦截', 'L0 NOISE') : isL1 ? L('L1 留档', 'L1 NOTE') : L('L2 认知跃迁', 'L2 MUTATION')}</span>
+                    <strong class="pnc-topic">${esc(s.title || s.session_id)}</strong>
+                    <span class="pnc-time">${esc(spks)}</span>
                   </div>
-                  <div class="ptr-reason">${esc(s.routing?.reason || s.summary || '')}</div>
-                  ${ops.length ? `<div class="ptr-ops">${ops.map((op) => `<code>${esc(op)}</code>`).join('')}</div>` : ''}
+                  <div class="pnt-summary">${esc(s.routing?.reason || s.summary || '')}</div>
+                  ${ops.length ? `<div class="pnt-ops">${ops.map((op) => `<code>${esc(op)}</code>`).join('')}</div>` : ''}
                 </div>
-                <div class="ptr-lamps">
-                  <span class="prism-lamp ${l1On ? 'is-on' : ''}">L1 热推</span>
-                  <span class="prism-lamp ${l2On ? 'is-on' : ''}">L2 白板</span>
-                  <span class="prism-lamp is-on">L3 原档</span>
+                <div class="pnt-lamps">
+                  <span class="pnt-lamp ${l1On ? 'is-on' : ''}">L1</span>
+                  <span class="pnt-lamp ${l2On ? 'is-on' : ''}">L2</span>
+                  <span class="pnt-lamp is-on">L3</span>
                 </div>
               </button>
             `;
@@ -3219,154 +3288,266 @@
     };
 
     root.innerHTML = `
-      <header class="pane-bar">
+      <header class="pane-bar prism-dark-bar">
         <div class="pb-title">
-          <span>PRISM (Agent)</span>
-          <span class="pb-meta">${L('冷/温/热三层记忆与门控混合 RAG 分发中枢', 'Hot/Warm/Cold Memory & Gated Hybrid RAG Hub')}</span>
+          <span class="pn-bar-orb" aria-hidden="true"></span>
+          <span style="color:#F8FAFC;">PRISM</span>
+          <span class="pn-bar-tag">NEURAL CORTEX · V2</span>
+          <span class="pb-meta" style="color:rgba(148,163,184,0.78);">${L('自主声学认知智脑 · 跨端神经突触中枢', 'Autonomous Voice Super-Cortex & Synaptic Dispatch')}</span>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          ${live ? `<button type="button" class="btn btn-default btn-sm" id="btn-prism-rebuild-mem">⚡ ${L('刷新向量索引', 'Rebuild Index')}</button>` : ''}
-          ${live ? `<button type="button" class="btn btn-default btn-sm" id="btn-prism-recompute">↻ ${L('重跑 V2 状态机', 'Recompute V2')}</button>` : ''}
-          <button type="button" class="btn btn-default btn-sm" id="btn-ag-copy-mcp" title="${esc(subUri)}">
+        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+          ${live ? `<button type="button" class="pn-bar-btn" id="btn-prism-rebuild-mem">⚡ ${L('重构向量矩阵', 'Reindex Vectors')}</button>` : ''}
+          ${live ? `<button type="button" class="pn-bar-btn" id="btn-prism-recompute">↻ ${L('重演状态机', 'Recompute V2')}</button>` : ''}
+          <button type="button" class="pn-bar-btn is-mcp" id="btn-ag-copy-mcp" title="${esc(subUri)}">
             <span class="led-dot ${live ? 'is-ready' : 'is-off'}" style="width:6px;height:6px;"></span>
-            <span style="font-family:var(--mono);font-size:11px;">MCP · 41730</span>
+            <span>MCP · 41730</span>
           </button>
         </div>
       </header>
 
-      <div class="scroll-y">
-        <div class="prism-wrap">
-          <!-- Futuristic Dark-Glass PRISM Telemetry Hero -->
-          <section class="prism-hero">
-            <div class="prism-hero-top">
-              <div class="prism-id">
-                <div class="prism-emblem" aria-hidden="true">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                    <polygon points="12,2.5 21.5,19.5 2.5,19.5" stroke="url(#prismG)" stroke-width="1.8" fill="rgba(99,102,241,0.16)"/>
-                    <line x1="12" y1="2.5" x2="12" y2="19.5" stroke="rgba(165,180,252,0.55)" stroke-width="1.1"/>
-                    <line x1="2.5" y1="19.5" x2="16.5" y2="11" stroke="rgba(56,189,248,0.65)" stroke-width="1.1"/>
-                    <defs><linearGradient id="prismG" x1="2" y1="3" x2="22" y2="20" gradientUnits="userSpaceOnUse"><stop stop-color="#38BDF8"/><stop offset="0.5" stop-color="#818CF8"/><stop offset="1" stop-color="#C084FC"/></linearGradient></defs>
+      <div class="scroll-y prism-cortex-scroll">
+        <div class="prism-cortex-wrap">
+
+          <!-- 1. HOLOGRAPHIC NEURAL SUPER-BRAIN STAGE -->
+          <section class="prism-neural-stage">
+            <div class="pns-grid-bg" aria-hidden="true"></div>
+
+            <!-- Left Column: Sensory Acoustic Intake -->
+            <div class="pns-col pns-intake">
+              <div class="pns-col-kicker">01 · ${L('声学感官接入', 'SENSORY INTAKE')}</div>
+              <div class="pns-wave-card">
+                <div class="pns-wave-bars" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+                <div class="pns-wave-caption">
+                  <strong>${L('本机 24H 静默感知', '24H Ambient Cortex')}</strong>
+                  <small>${esc(liveSt?.sessionCount ?? sessions.length)} ${L('场实录已解码 · 原始声纹永不离机', 'sessions decoded locally')}</small>
+                </div>
+              </div>
+              <div class="pns-intake-metrics">
+                <div class="pns-mini-node">
+                  <span>${L('热共识层', 'Hot State')}</span>
+                  <strong>${esc(hotKb)} KB</strong>
+                </div>
+                <div class="pns-mini-node is-accent">
+                  <span>${L('512d 向量', 'Warm Vectors')}</span>
+                  <strong>${esc(memStats ? `${memStats.vectorCount} vec` : 'ONNX')}</strong>
+                </div>
+                <div class="pns-mini-node is-shield">
+                  <span>${L('杂音护盾', 'Noise Shield')}</span>
+                  <strong>-${noiseCount} ${L('段', 'cut')}</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Centerpiece: THE LIVING PRISM COGNITIVE CORE -->
+            <div class="pns-col pns-core-col">
+              <div class="pns-core-visual" aria-hidden="true">
+                <div class="pns-aura"></div>
+                <div class="pns-ring pns-ring-outer"></div>
+                <div class="pns-ring pns-ring-mid"></div>
+                <div class="pns-ring pns-ring-inner"></div>
+                <div class="pns-orb-glass">
+                  <svg width="54" height="54" viewBox="0 0 64 64" fill="none">
+                    <defs>
+                      <linearGradient id="pCoreG1" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#38BDF8"/>
+                        <stop offset="50%" stop-color="#818CF8"/>
+                        <stop offset="100%" stop-color="#C084FC"/>
+                      </linearGradient>
+                      <linearGradient id="pCoreG2" x1="32" y1="6" x2="32" y2="58" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#E0F2FE" stop-opacity="0.95"/>
+                        <stop offset="100%" stop-color="#34D399" stop-opacity="0.75"/>
+                      </linearGradient>
+                    </defs>
+                    <polygon points="32,6 56,48 8,48" fill="rgba(99,102,241,0.16)" stroke="url(#pCoreG1)" stroke-width="2.2" stroke-linejoin="round"/>
+                    <polygon points="32,16 47,44 17,44" fill="rgba(56,189,248,0.14)" stroke="url(#pCoreG2)" stroke-width="1.4" stroke-linejoin="round"/>
+                    <line x1="32" y1="6" x2="32" y2="48" stroke="rgba(186,230,253,0.72)" stroke-width="1.2"/>
+                    <line x1="8" y1="48" x2="43" y2="28" stroke="rgba(56,189,248,0.75)" stroke-width="1.15"/>
+                    <line x1="56" y1="48" x2="21" y2="28" stroke="rgba(192,132,252,0.7)" stroke-width="1.15"/>
+                    <circle cx="32" cy="34" r="4.2" fill="#FFFFFF"/>
+                    <circle cx="32" cy="34" r="8.5" fill="rgba(56,189,248,0.28)"/>
                   </svg>
                 </div>
-                <div style="min-width:0;flex:1;">
-                  <div class="prism-name-row">
-                    <h2>PRISM (Agent)</h2>
-                    <span class="prism-live-pill ${live ? 'is-on' : ''}">${live ? L('● V2 状态机在线', '● V2 Live') : L('离线预览', 'Offline')}</span>
-                    ${llmEng ? `<span class="prism-engine-pill ${llmEng.active ? 'is-ai' : ''}">${esc(llmEng.active ? `AI · ${llmEng.source} (${llmEng.model})` : llmEng.source)}</span>` : ''}
-                    ${memStats ? `<span class="prism-engine-pill is-vec">${esc(memStats.embedWorkerReady ? `ONNX · ${memStats.embedModel} (${memStats.embedDim}d)` : 'FTS5 词法索引')}</span>` : ''}
+              </div>
+              <div class="pns-core-meta">
+                <div class="pns-core-title">
+                  <h2>PRISM · ${L('超维智脑核心', 'SUPER-CORTEX')}</h2>
+                  <span class="prism-live-pill ${live ? 'is-on' : ''}">${live ? L('● 自主推演中', '● ONLINE') : L('离线', 'OFFLINE')}</span>
+                </div>
+                <div class="pns-core-chips">
+                  ${llmEng ? `<span class="prism-engine-pill ${llmEng.active ? 'is-ai' : ''}">${esc(llmEng.active ? `AI · ${llmEng.model}` : llmEng.source)}</span>` : ''}
+                  ${memStats ? `<span class="prism-engine-pill is-vec">${esc(memStats.embedWorkerReady ? `ONNX · ${memStats.embedDim}d` : 'FTS5')}</span>` : ''}
+                  <span class="prism-engine-pill is-lat">Hook &lt;10ms · 0 污染</span>
+                </div>
+                <div class="pns-core-kpis">
+                  <div><strong>${decisions.length}</strong><span>${L('共识', 'Truths')}</span></div>
+                  <i></i>
+                  <div><strong>${openItems.length}</strong><span>${L('推演动作', 'Actions')}</span></div>
+                  <i></i>
+                  <div><strong>${openQuestions.length}</strong><span>${L('待决', 'Open TBD')}</span></div>
+                  <i></i>
+                  <div><strong>${activeSynapseCount}/4</strong><span>${L('在线突触', 'Synapses')}</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Autonomous Synaptic Outputs -->
+            <div class="pns-col pns-synapses">
+              <div class="pns-col-kicker">02 · ${L('自主神经突触', 'AUTONOMOUS SYNAPSES')}</div>
+              <div class="pns-syn-list">
+                ${synapseTargets.map((st, idx) => `
+                  <div class="pns-syn-row ${st.active ? 'is-live' : ''}" style="--syn-delay:${idx * 0.45}s;">
+                    <span class="pns-fiber" aria-hidden="true"><i></i></span>
+                    ${renderToolMark(st.id, 'sm')}
+                    <div class="pns-syn-info">
+                      <strong>${esc(st.name)}</strong>
+                      <small>${esc(st.metric)}</small>
+                    </div>
+                    <span class="pns-syn-dot ${st.active ? 'is-on' : ''}"></span>
                   </div>
-                  <p>${L('冷/温/热三层独立语音记忆底座：恒定 2–4 KB 热白板保底新会话，SQLite FTS5 + 512 维 ONNX 温记忆库支撑 365 天递增与旧会话零污染门控秒接。', '3-tier local voice memory: 2–4 KB Hot State, 365-day Warm SQLite FTS5 + 512d ONNX Hybrid RAG for zero-pollution old-session recall, and permanent Cold Archive.')}</p>
-                </div>
-              </div>
-              ${live && liveSt?.rollingMd ? `<button type="button" class="prism-wb-btn" id="btn-prism-toggle-wb">${state.prismShowWb ? L('收起三端白板 ▴', 'Hide Whiteboard ▴') : L('透视热白板 ▾', 'Inspect Hot State ▾')}</button>` : ''}
-            </div>
-
-            <div class="prism-stats">
-              <div class="pstat"><strong>${decisions.length}</strong><span>${L('有效拍板（同主题覆写）', 'Active Decisions')}</span></div>
-              <div class="pstat"><strong>${openItems.length}</strong><span>${L('待推进动作（口头消项）', 'Open Actions')}</span></div>
-              <div class="pstat"><strong>${openQuestions.length}</strong><span>${L('明确待定（绝不冒充结论）', 'Open TBD')}</span></div>
-              <div class="pstat is-shield"><strong>${noiseCount}</strong><span>${L('已拦截试麦/闲聊杂音', 'Filtered Noise')}</span></div>
-            </div>
-
-            <div class="prism-tiers">
-              <div class="pt-card">
-                <div class="pt-head"><b>① 热白板 · Hot State</b><span class="pt-tag is-hot">${esc(hotKb)} KB</span></div>
-                <small>${L('Upsert 覆写不膨胀 · 同步三端规则区', 'Fixed 2–4 KB Upsert · Synced to 3 AIs')}</small>
-              </div>
-              <div class="pt-card is-core">
-                <div class="pt-head"><b>② 温检索库 · Warm RAG</b><span class="pt-tag is-warm">${esc(memStats ? `${memStats.chunkCount} 段 / ${memStats.vectorCount} 向量` : 'SQLite + ONNX')}</span></div>
-                <small>${esc(memStats ? `FTS5 + 512d · 内存 ${memStats.ramVectorKb} KB（2万条仅 ${memStats.projectedYear20kMb} MB）` : 'SQLite FTS5 + 512d local ONNX vectors')}</small>
-              </div>
-              <div class="pt-card">
-                <div class="pt-head"><b>③ 冷档案 · Cold Archive</b><span class="pt-tag">${esc(liveSt?.sessionCount ?? sessions.length)} ${L('场原录', 'clips')}</span></div>
-                <small>${L('完整原声与逐字稿永久留存本机', 'Full audio & verbatim kept locally')}</small>
-              </div>
-              <div class="pt-card">
-                <div class="pt-head"><b>④ 门控输出 · Gated</b><span class="pt-tag is-gate">0 污染</span></div>
-                <small>${esc(connectedAi.length ? `${connectedAi.map((x) => x.toUpperCase()).join(' · ')} · 无关返 {}` : L('待连接 AI · 无关返回 {}', 'Connect AI · {} on unrelated'))}</small>
+                `).join('')}
               </div>
             </div>
           </section>
 
-          ${live && state.prismShowWb && liveSt?.rollingMd ? `
-            <section class="prism-wb-drawer">
-              <div class="pwd-head">
-                <strong>${L('当前正实时同步至 Antigravity / Codex / Claude Code 的 L2 白板全文', 'Live L2 Whiteboard Synced Across Antigravity / Codex / Claude Code')}</strong>
-                <button type="button" class="btn btn-default btn-sm" id="btn-prism-copy-wb">${ICONS.copy}<span>${L('复制白板', 'Copy')}</span></button>
+          <!-- 2. TWO-COLUMN LIVE COGNITIVE MATRIX -->
+          <div class="prism-matrix">
+            <!-- Left: Living World Model -->
+            <section class="pn-panel pn-world-panel">
+              <div class="pn-panel-head">
+                <div class="pn-tabs">
+                  ${[
+                    ['decisions', L(`⚡ 共识覆写 (${decisions.length})`, `⚡ Truths (${decisions.length})`)],
+                    ['actions', L(`🎯 推演动作 (${openItems.length})`, `🎯 Actions (${openItems.length})`)],
+                    ['questions', L(`❓ 悬而未决 (${openQuestions.length})`, `❓ TBD (${openQuestions.length})`)],
+                    ['trace', L(`🌊 突触轨迹 (${sessions.length})`, `🌊 Trace (${sessions.length})`)],
+                    ['audit', L(`🛡️ 门控日志 (${gateAudit.length})`, `🛡️ Gate (${gateAudit.length})`)]
+                  ].map(([k, lbl]) => `<button type="button" class="pn-tab ${pTab === k ? 'is-active' : ''}" data-prism-tab="${k}">${lbl}</button>`).join('')}
+                </div>
+                ${live && liveSt?.rollingMd ? `<button type="button" class="pn-ghost-btn" id="btn-prism-toggle-wb">${state.prismShowWb ? L('收起热白板 ▴', 'Hide Hot State ▴') : L('透视热白板 ▾', 'Hot State ▾')}</button>` : ''}
               </div>
-              <pre class="txr-pre">${esc(liveSt.rollingMd)}</pre>
-            </section>
-          ` : ''}
 
-          <!-- Live Policy Controls: Precision-First Hook Mode & Global Rules Boundary -->
-          ${live ? `
-            <section class="prism-policy-bar">
-              <div class="ppb-group">
-                <span class="ppb-label">${L('Hook 介入策略（无价值时保持 0 存在感）', 'Hook Eligibility Mode (Invisible Unless Needed)')}</span>
-                <div class="ppb-segs">
-                  ${[
-                    ['strict_gated', L('精准静默（推荐 · 5 步门控）', 'Strict 5-Step Gate')],
-                    ['pull_only', L('零侵入（关 Hook · 仅 MCP）', 'Pull-Only (No Hook)')],
-                    ['proactive', L('会议积极模式', 'Proactive')]
-                  ].map(([k, lbl]) => `<button type="button" class="ppb-btn ${hookPolicy === k ? 'is-active' : ''}" data-hook-policy="${k}">${lbl}</button>`).join('')}
+              ${live && state.prismShowWb && liveSt?.rollingMd ? `
+                <div class="pn-wb-drawer">
+                  <div class="pn-wb-head">
+                    <span>${L('当前三端实时同步热白板（Hot State）', 'Live Synced Hot State Whiteboard')}</span>
+                    <button type="button" class="pn-ghost-btn" id="btn-prism-copy-wb">${ICONS.copy} ${L('复制', 'Copy')}</button>
+                  </div>
+                  <pre class="pn-wb-pre">${esc(liveSt.rollingMd)}</pre>
                 </div>
-              </div>
-              <div class="ppb-group">
-                <span class="ppb-label">${L('全局规则文件写入策略', 'Global Rules File Mode')}</span>
-                <div class="ppb-segs">
-                  ${[
-                    ['minimal_pointer', L('极简接入说明（零隐形泄露）', 'Minimal Pointer Only')],
-                    ['rolling_whiteboard', L('同步热白板', 'Sync Hot State')]
-                  ].map(([k, lbl]) => `<button type="button" class="ppb-btn ${globalRulesMode === k ? 'is-active' : ''}" data-rules-mode="${k}">${lbl}</button>`).join('')}
-                </div>
+              ` : ''}
+
+              <div class="pn-panel-body">
+                ${renderWorldModelBody()}
               </div>
             </section>
-          ` : ''}
 
-          <!-- Live State Machine Ledger + Per-Session Routing Trace + Gate Audit -->
-          <section class="prism-board">
-            <div class="prism-tabs">
-              ${[
-                ['decisions', L(`有效拍板 (${decisions.length})`, `Decisions (${decisions.length})`)],
-                ['actions', L(`待推进动作 (${openItems.length})`, `Actions (${openItems.length})`)],
-                ['questions', L(`明确待定 (${openQuestions.length})`, `Open TBD (${openQuestions.length})`)],
-                ['trace', L(`逐场分流审计 (${sessions.length})`, `Routing Trace (${sessions.length})`)],
-                ['audit', L(`门控判定日志 (${gateAudit.length})`, `Gate Audit (${gateAudit.length})`)]
-              ].map(([k, lbl]) => `<button type="button" class="prism-tab ${pTab === k ? 'is-active' : ''}" data-prism-tab="${k}">${lbl}</button>`).join('')}
-            </div>
-            <div class="prism-board-body">
-              ${renderLedgerTabBody()}
-            </div>
-          </section>
+            <!-- Right: Autonomous Cortex Telemetry & Governance -->
+            <aside class="pn-side-col">
+              <!-- Live Synaptic Pulse Stream -->
+              <section class="pn-panel">
+                <div class="pn-side-head">
+                  <strong><span class="pn-pulse-dot"></span>${L('实时认知脉搏', 'Live Synaptic Stream')}</strong>
+                  <span>${L('自主运行中', 'Autonomous')}</span>
+                </div>
+                <div class="pn-pulse-list">
+                  ${neuralPulseFeed.slice(0, 5).map((ev) => `
+                    <div class="pn-pulse-item is-${ev.kind}">
+                      <div class="pnpi-top">
+                        <span class="pnpi-tag">${esc(ev.tag)}</span>
+                        <span class="pnpi-meta">${esc(ev.meta)}</span>
+                      </div>
+                      <div class="pnpi-text">${esc(ev.text)}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              </section>
 
-          <!-- Live Local Hybrid RAG + Strict Gate Verification Bar -->
-          <section class="prism-query-box">
-            <div class="pqb-head">
-              <strong>${L('门控混合 RAG（FTS5 + 512 维 ONNX 向量）实机验证台', 'Live Gated Hybrid RAG (FTS5 + 512d ONNX) Tester')}</strong>
-              <span style="font-size:11.5px;color:var(--label-3);">${L('与门控 Hook / MCP 共用同一引擎，实时透明展示余弦分、FTS5 分与耗时', 'Runs the exact same local engine powering Hook & MCP with live telemetry')}</span>
+              <!-- 3-Tier Neural Memory Telemetry -->
+              <section class="pn-panel">
+                <div class="pn-side-head">
+                  <strong>${L('三层记忆引擎遥测', '3-Tier Memory Core')}</strong>
+                  <span>${esc(memStats ? `${memStats.ramVectorKb} KB RAM` : 'Local')}</span>
+                </div>
+                <div class="pn-tier-bars">
+                  <div class="pntb-row">
+                    <div><b>① Hot State</b><small>${L('恒定常驻 · Upsert 覆写', 'Fixed Upsert State')}</small></div>
+                    <span class="pt-tag is-hot">${esc(hotKb)} KB</span>
+                  </div>
+                  <div class="pntb-row">
+                    <div><b>② Warm RAG</b><small>${esc(memStats ? `FTS5 + 512d · 2万条仅 ${memStats.projectedYear20kMb} MB` : 'SQLite FTS5 + ONNX')}</small></div>
+                    <span class="pt-tag is-warm">${esc(memStats ? `${memStats.chunkCount} 段` : 'Ready')}</span>
+                  </div>
+                  <div class="pntb-row">
+                    <div><b>③ Cold Archive</b><small>${L('完整原声与逐字稿永久留本机', 'Permanent Local Audio')}</small></div>
+                    <span class="pt-tag">${esc(liveSt?.sessionCount ?? sessions.length)} ${L('场', 'clips')}</span>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Autonomous Governance Controls -->
+              ${live ? `
+                <section class="pn-panel">
+                  <div class="pn-side-head">
+                    <strong>${L('智脑介入边界', 'Cortex Governance')}</strong>
+                    <span>${L('0 误注入优先', 'Zero-Pollution')}</span>
+                  </div>
+                  <div class="pn-gov-block">
+                    <span class="pn-gov-lbl">${L('Hook 触发策略', 'Hook Eligibility Policy')}</span>
+                    <div class="pn-seg-group">
+                      ${[
+                        ['strict_gated', L('精准静默', '5-Step Gate')],
+                        ['pull_only', L('仅 MCP', 'Pull-Only')],
+                        ['proactive', L('积极', 'Proactive')]
+                      ].map(([k, lbl]) => `<button type="button" class="pn-seg-btn ${hookPolicy === k ? 'is-active' : ''}" data-hook-policy="${k}">${lbl}</button>`).join('')}
+                    </div>
+                  </div>
+                  <div class="pn-gov-block" style="margin-top:10px;">
+                    <span class="pn-gov-lbl">${L('全局规则文件边界', 'Global Rules Scope')}</span>
+                    <div class="pn-seg-group">
+                      ${[
+                        ['minimal_pointer', L('极简接入指针', 'Minimal Pointer')],
+                        ['rolling_whiteboard', L('同步热白板', 'Sync Hot State')]
+                      ].map(([k, lbl]) => `<button type="button" class="pn-seg-btn ${globalRulesMode === k ? 'is-active' : ''}" data-rules-mode="${k}">${lbl}</button>`).join('')}
+                    </div>
+                  </div>
+                </section>
+              ` : ''}
+            </aside>
+          </div>
+
+          <!-- 3. COMPACT JARVIS-STYLE SYNAPSE DIAGNOSTIC PROBE (NOT A Q&A CHATBOX!) -->
+          <section class="pn-probe-bar">
+            <div class="pnp-top">
+              <div class="pnp-label">
+                <span class="pnp-icon">⚡</span>
+                <strong>${L('神经脉冲探针', 'Synapse Diagnostic Probe')}</strong>
+                <small>${L('发射一条模拟信号，实时透视门控放行或静默拦截 {}', 'Fire a live signal through the 5-step gate oscilloscope')}</small>
+              </div>
+              <div class="pnp-presets">
+                ${probePulses.map(([lbl, q]) => `<button type="button" class="pnp-preset-btn" data-prism-q="${esc(q)}">${esc(lbl)}</button>`).join('')}
+              </div>
             </div>
-            <div class="pqb-chips">
-              ${sampleQueries.map((sq) => `<button type="button" class="pqb-chip" data-prism-q="${esc(sq)}">${esc(sq)}</button>`).join('')}
-            </div>
-            <div class="ag-composer" style="margin-top:8px;">
-              <input type="text" id="prism-query-input" value="${esc(state.agentInput || '')}" placeholder="${L('输入任意跨表述问题或无关代码问题，实测余弦分与 0 污染门控…', 'Test semantic paraphrase or unrelated code prompt…')}">
-              <button type="button" class="ag-send-btn" id="btn-prism-query" aria-label="${L('验证', 'Run')}">${ICONS.send}</button>
+            <div class="pnp-input-row">
+              <input type="text" id="prism-query-input" value="${esc(state.agentInput || '')}" placeholder="${L('输入测试信号（如跨表述提问或无关代码指令）发射至 5 步门控…', 'Inject test prompt into 5-step neural gate…')}">
+              <button type="button" class="pnp-fire-btn" id="btn-prism-query">${L('发射脉冲', 'Fire Pulse')}</button>
             </div>
             ${qResult ? `
-              <div class="pqb-result ${qResult.gated ? 'is-pass' : 'is-blocked'}">
-                <div class="pqbr-meta">
-                  <span class="pli-badge ${qResult.gated ? 'is-pass' : 'is-block'}">${qResult.gated ? '✓ ' : '⊘ '}${esc(qResult.recallMode || (qResult.gated ? '门控放行' : '静默拦截'))}</span>
-                  ${qResult.latency_ms ? `<span class="pqbr-pill">${L('总耗时', 'Total')} ${esc(qResult.latency_ms.total)}ms · ONNX ${esc(qResult.latency_ms.embed_ms)}ms · ${L('点积', 'Dot')} ${esc(qResult.latency_ms.vec_scan_ms)}ms · FTS5 ${esc(qResult.latency_ms.fts_ms)}ms</span>` : ''}
-                  <span class="pqbr-pill">${L('最高向量余弦', 'Max Cos')} ${esc(Number(qResult.top_vec_sim || 0).toFixed(3))} · FTS5 ${esc(Number(qResult.top_fts_score || 0).toFixed(2))}</span>
+              <div class="pnp-scope ${qResult.gated ? 'is-pass' : 'is-blocked'}">
+                <div class="pnp-scope-head">
+                  <span class="pnc-chip ${qResult.gated ? 'is-green' : 'is-dim'}">${qResult.gated ? '✓ ' : '⊘ '}${esc(qResult.recallMode || (qResult.gated ? '门控放行' : '静默拦截 {}'))}</span>
+                  ${qResult.latency_ms ? `<span class="pnc-code">${esc(qResult.latency_ms.total)}ms (ONNX ${esc(qResult.latency_ms.embed_ms)}ms · Dot ${esc(qResult.latency_ms.vec_scan_ms)}ms · FTS ${esc(qResult.latency_ms.fts_ms)}ms)</span>` : ''}
+                  <span class="pnc-code">Max Cos ${esc(Number(qResult.top_vec_sim || 0).toFixed(3))} · FTS ${esc(Number(qResult.top_fts_score || 0).toFixed(2))}</span>
                 </div>
-                ${qResult.gate_reason ? `<div class="pqbr-reason">${L('门控依据', 'Gate')}：${esc(qResult.gate_reason)}</div>` : ''}
-                ${(qResult.matchedDecisions || []).length ? `<div class="pqbr-sec"><b>${L('相关拍板', 'Decisions')}</b>${qResult.matchedDecisions.map((d) => `<div>• <b>${esc(d.topic)}</b>：${esc(d.statement)}${d.supersedes ? ` <em>(${L('替代', 'was')}: ${esc(d.supersedes)})</em>` : ''}</div>`).join('')}</div>` : ''}
-                ${(qResult.matchedQuestions || []).length ? `<div class="pqbr-sec"><b>${L('明确待定', 'Open TBD')}</b>${qResult.matchedQuestions.map((q) => `<div>• ${esc(q.question)}</div>`).join('')}</div>` : ''}
-                ${(qResult.matchedSessions || []).length ? `<div class="pqbr-sec"><b>${L('命中的本机逐字原话', 'Matched Verbatim Quotes')}</b>${qResult.matchedSessions.map((ms) => `<div style="margin-top:6px;"><b>${esc(ms.title)}</b>（${esc((ms.participants || []).join(' · '))}） <span class="pqbr-score-tag">Cos ${esc(Number(ms.vec_sim || 0).toFixed(3))} · FTS5 ${esc(Number(ms.fts_score || 0).toFixed(2))} · 融合 ${esc(Number(ms.fused_score || 0).toFixed(2))}</span>${(ms.quotes || []).map((qt) => `<div class="pqbr-quote">${esc(qt)}</div>`).join('')}</div>`).join('')}</div>` : ''}
-                ${!qResult.gated ? `<div class="pqbr-sec" style="color:var(--label-2);">${L('门控判定与语音记忆无关 → Hook 直接向 AI 返回空对象', 'Below gate threshold → Hook emits empty')} <code>{}</code>${L('（0 Token 注入、0 Context Rot 污染）。', ' (0 tokens, 0 Context Rot).')}</div>` : ''}
+                ${qResult.gate_reason ? `<div class="pnp-scope-reason">${esc(qResult.gate_reason)}</div>` : ''}
+                ${(qResult.matchedDecisions || []).length ? `<div class="pnp-scope-hits">${qResult.matchedDecisions.map((d) => `<div>• <b>${esc(d.topic)}</b>：${esc(d.statement)}</div>`).join('')}</div>` : ''}
+                ${(qResult.matchedSessions || []).length ? `<div class="pnp-scope-hits">${qResult.matchedSessions.slice(0, 2).map((ms) => `<div>▸ <b>${esc(ms.title)}</b> <span class="pnc-code">Cos ${esc(Number(ms.vec_sim || 0).toFixed(3))}</span> — ${esc((ms.quotes || [])[0] || '')}</div>`).join('')}</div>` : ''}
+                ${!qResult.gated ? `<div class="pnp-scope-reason" style="color:#94A3B8;">${L('信号低于注入必要性门限 → Hook 静默返回空对象 {}（0 Token 注入、0 上下文污染）。', 'Below eligibility gate → Hook returns empty {} (0 tokens, 0 Context Rot).')}</div>` : ''}
               </div>
             ` : ''}
           </section>
+
         </div>
       </div>
     `;
