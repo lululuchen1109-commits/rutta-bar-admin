@@ -665,6 +665,38 @@
     return out || { ok: false };
   }
 
+  async function undoNotionAction(undoId) {
+    if (!online) return { ok: false, error: 'offline' };
+    const out = await fetchJson(`${baseUrl}/api/notion/undo`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ undoId })
+    }, 20000);
+    await refresh();
+    return out || { ok: false };
+  }
+
+  async function dismissNotionNotification(notificationId = '') {
+    if (!online) return { ok: false, error: 'offline' };
+    const out = await fetchJson(`${baseUrl}/api/notion/notifications/dismiss`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ notificationId })
+    }, 8000);
+    await refresh();
+    return out || { ok: false };
+  }
+
+  async function getNotionBriefing(opts = {}) {
+    if (!online) return { ok: false, error: 'offline' };
+    const out = await fetchJson(`${baseUrl}/api/notion/briefing`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(opts || {})
+    }, 15000);
+    return out || { ok: false };
+  }
+
   window.RuttaLive = {
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     probe: probeEngine,
@@ -696,6 +728,9 @@
     bootstrapNotion,
     confirmAndSyncNotion,
     previewNotionSync,
-    syncNotionNow
+    syncNotionNow,
+    undoNotionAction,
+    dismissNotionNotification,
+    getNotionBriefing
   };
 })();
