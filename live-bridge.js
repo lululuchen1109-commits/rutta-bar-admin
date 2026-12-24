@@ -643,6 +643,17 @@
     return out || { ok: false };
   }
 
+  async function confirmAndSyncNotion(opts = {}) {
+    if (!online) return { ok: false, error: 'offline' };
+    const out = await fetchJson(`${baseUrl}/api/notion/confirm-and-sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(opts)
+    }, 60000);
+    await refresh();
+    return out || { ok: false };
+  }
+
   async function syncNotionNow(opts = {}) {
     if (!online) return { ok: false, error: 'offline' };
     const out = await fetchJson(`${baseUrl}/api/notion/sync`, {
@@ -683,6 +694,7 @@
     scanNotion,
     updateNotionConfig,
     bootstrapNotion,
+    confirmAndSyncNotion,
     previewNotionSync,
     syncNotionNow
   };

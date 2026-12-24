@@ -3594,7 +3594,7 @@
     $('#ad-app-icon').innerHTML = renderToolMark(aid, 'lg');
     $('#ad-modal-title').textContent = displayName;
     $('#ad-modal-sub').textContent = isRealNotion
-      ? L('融入你现有的 Notion 数据库 · 自动识别表结构与 Relation 关联，支持 PRISM 原地 Upsert', 'Adapts to your existing Notion databases — auto schema & Relations with PRISM in-place Upsert')
+      ? L('聊完自动整理进 Notion，不用手动复制粘贴', 'Auto-organizes your spoken notes & tasks into Notion — zero copy-paste')
       : (pick(c?.trustBrief) || (c?.mode || ''));
 
     const body = $('#ad-body');
@@ -3604,22 +3604,18 @@
       const nConn = Boolean(live && notionStatus?.connected);
       const dbs = notionStatus?.databases || [];
       const pages = notionStatus?.pages || [];
-      const catalog = notionStatus?.projectCatalog || [];
       const preview = state.notionPreview || null;
       const lastSync = state.notionLastSync || null;
       const hist = notionStatus?.recentHistory || [];
+      const isActiveSynced = Boolean(nConn && (notionStatus?.autoSync || notionStatus?.syncedSessionsCount > 0 || notionStatus?.hubPageId));
+      const defaultPage = pages.find((p) => p.id === notionStatus?.defaultParentPageId) || pages[0] || null;
+      const meetingsDbObj = dbs.find((d) => d.id === notionStatus?.meetingsDbId) || null;
+      const tasksDbObj = dbs.find((d) => d.id === notionStatus?.tasksDbId) || null;
+      const projectsDbObj = dbs.find((d) => d.id === notionStatus?.projectsDbId) || null;
 
       const dbOptions = (selectedId) => [
-        `<option value="">${L('— 不绑定此项 —', '— None —')}</option>`,
-        ...dbs.map((d) => {
-          const cols = [
-            d.statusProp ? `Status` : '',
-            d.dateProp ? `Date` : '',
-            d.ownerProp ? `Owner` : '',
-            d.relationProps?.length ? `Relation×${d.relationProps.length}` : ''
-          ].filter(Boolean).join('·');
-          return `<option value="${esc(d.id)}" ${d.id === selectedId ? 'selected' : ''}>${esc(d.icon ? `${d.icon} ` : '')}${esc(d.title)}${cols ? ` (${cols})` : ''}</option>`;
-        })
+        `<option value="">${L('暂不写入', 'Not linked')}</option>`,
+        ...dbs.map((d) => `<option value="${esc(d.id)}" ${d.id === selectedId ? 'selected' : ''}>${esc(d.icon ? `${d.icon} ` : '')}${esc(d.title)}</option>`)
       ].join('');
 
       body.innerHTML = `
@@ -3627,175 +3623,207 @@
           <span class="asc-status-dot ${nConn ? '' : 'is-off'}">
             <i></i>
             ${!live
-              ? L('需运行本机 Rutta 引擎以直连 Notion API', 'Start local Rutta engine to connect Notion API')
+              ? L('需开启本机 Rutta 后连接 Notion', 'Start local Rutta to connect Notion')
               : nConn
-                ? L(`已连接 · ${notionStatus.workspaceName || 'Notion Workspace'}（${dbs.length} 张数据库 · ${catalog.length} 个关联项目）`, `Connected · ${notionStatus.workspaceName || 'Workspace'} (${dbs.length} DBs)`)
-                : L('未连接 · 支持 30 秒本机 Token 直连实测', 'Not Connected · 30s Local Token Setup')}
+                ? (isActiveSynced
+                    ? L(`已连接并自动同步 · ${notionStatus.workspaceName || 'Notion'}`, `Auto-Syncing · ${notionStatus.workspaceName || 'Notion'}`)
+                    : L(`已连接 · ${notionStatus.workspaceName || 'Notion'}（还差最后 1 步确认）`, `Connected · ${notionStatus.workspaceName || 'Notion'} (1 click left)`))
+                : L('未连接 · 点一下即可完成授权', 'Not Connected · 1-Click Setup')}
           </span>
-          <span class="asc-scope-chip is-team">${L('正式 REST API', 'Official API')}</span>
+          ${nConn ? `
+            <div style="display:flex;align-items:center;gap:10px;font-size:11.5px;">
+              <button type="button" class="btn-link-quiet" id="btn-notion-scan">↻ ${L('重新检查', 'Refresh')}</button>
+              <button type="button" class="btn-link-quiet" id="btn-notion-disconnect">${L('断开连接', 'Disconnect')}</button>
+            </div>
+          ` : ''}
         </div>
 
         ${!nConn ? `
           <div class="notion-setup-card">
             <div class="nsc-head">
-              <strong>${L('一键授权连接 Notion（与海外客户体验 100% 一致）', '1-Click Connect Notion (Official OAuth 2.0)')}</strong>
-              <span class="pli-badge ${notionStatus?.oauthReady ? 'is-pass' : 'is-open'}">${notionStatus?.oauthReady ? L('● OAuth 已就绪', '● OAuth Ready') : L('待填入一次厂商凭证', '1-Time App Setup')}</span>
+              <strong>${L('连接你的 Notion，全程只需 2 下点击', 'Connect Your Notion in 2 Clicks')}</strong>
             </div>
-            <p style="margin:0;font-size:12px;color:var(--label-2);line-height:1.55;">
-              ${L('客户点击下方按钮后直接弹出 Notion 官方选页授权窗，勾选想要同步的页面/数据库点 Allow 即可完成，无需复制任何 Token，之后由 PRISM Agent 自动识别全部表结构与 Relation 关联。', 'Click below to open Notion’s official Page Picker, approve access once, and PRISM automatically maps your databases and Relations.')}
+            <p style="margin:0;font-size:12.5px;color:var(--label-2);line-height:1.6;">
+              ${L('点击下方按钮后会弹出 Notion 官方确认页，选好想同步的页面点「允许访问」即可。后面的建表、分类与同步全部由 Rutta 自动帮你搞定。', 'Approve access once in Notion’s official popup — Rutta automatically organizes your pages, meetings, and tasks.')}
             </p>
             ${notionStatus?.oauthReady ? `
-              <div style="display:flex;align-items:center;gap:10px;margin-top:4px;flex-wrap:wrap;">
-                <a class="btn btn-primary" href="${esc(live?.getBaseUrl()?.replace('127.0.0.1', 'localhost') || 'http://localhost:41730')}/api/notion/oauth/start" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;">${L('一键授权连接 Notion ↗', 'Connect Notion with 1 Click ↗')}</a>
-                <span style="font-size:11px;color:var(--label-3);font-family:var(--mono);">Client: ${esc(notionStatus.oauthClientIdMasked || '')}</span>
+              <div style="margin-top:4px;">
+                <a class="btn btn-primary" href="${esc(live?.getBaseUrl()?.replace('127.0.0.1', 'localhost') || 'http://localhost:41730')}/api/notion/oauth/start" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;">${L('一键授权连接 Notion ↗', 'Connect Notion ↗')}</a>
               </div>
             ` : `
               <div class="notion-empty-db-box" style="margin-top:2px;">
-                <strong>${L('首次启用一键 OAuth：粘贴一次 Rutta 厂商凭证（仅需配置 1 次，所有用户永久免配）', '1-Time Vendor OAuth Setup (Never Shown to End Users)')}</strong>
-                <div style="font-size:11.5px;margin-top:4px;">${L('在 Notion 开发者页新建 Public (OAuth) 连接，Redirect URI 填：', 'Register a Public (OAuth) connection in Notion with Redirect URI:')} <code>${esc(notionStatus?.oauthRedirectUri || 'http://localhost:41730/api/notion/oauth/callback')}</code></div>
+                <strong>${L('首次启用一键授权（仅需内部研发配置 1 次，客户不会看到）', '1-Time Internal App Config (Hidden from End Users)')}</strong>
+                <div style="font-size:11.5px;margin-top:4px;">Redirect URI: <code>${esc(notionStatus?.oauthRedirectUri || 'http://localhost:41730/api/notion/oauth/callback')}</code></div>
                 <div class="nsc-input-row" style="margin-top:8px;">
                   <input type="text" id="notion-oauth-cid" placeholder="OAuth Client ID" autocomplete="off">
                   <input type="password" id="notion-oauth-csec" placeholder="OAuth Client Secret" autocomplete="off">
-                  <button type="button" class="btn btn-primary btn-sm" id="btn-notion-save-oauth" ${!live ? 'disabled' : ''}>${L('保存并开启一键授权', 'Save & Enable')}</button>
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-notion-save-oauth" ${!live ? 'disabled' : ''}>${L('保存', 'Save')}</button>
                 </div>
               </div>
             `}
-            <details style="margin-top:4px;font-size:11.5px;color:var(--label-3);">
-              <summary style="cursor:pointer;user-select:none;">${L('研发调试兜底：使用 Internal Integration Token (ntn_...) 连接', 'Developer Fallback: Connect with Internal Integration Token')}</summary>
+            <details style="margin-top:4px;font-size:11.2px;color:var(--label-3);">
+              <summary style="cursor:pointer;user-select:none;">${L('开发者备用：使用 Token 连接', 'Developer fallback: Token')}</summary>
               <div class="nsc-input-row" style="margin-top:8px;">
                 <input type="password" id="notion-token-input" placeholder="ntn_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off">
-                <button type="button" class="btn btn-default btn-sm" id="btn-notion-connect" ${!live ? 'disabled' : ''}>${L('用 Token 连接', 'Connect Token')}</button>
+                <button type="button" class="btn btn-default btn-sm" id="btn-notion-connect" ${!live ? 'disabled' : ''}>${L('连接', 'Connect')}</button>
               </div>
             </details>
           </div>
-        ` : `
-          <div class="notion-live-card">
-            <div class="nsc-head" style="margin-bottom:8px;">
-              <strong>${L('Schema 自动适配 · 融入你现有的 Notion 数据库', 'Auto Schema Mapping · Adapts to Your Existing DBs')}</strong>
-              <div style="display:flex;gap:6px;">
-                <button type="button" class="btn btn-default btn-sm" id="btn-notion-scan">↻ ${L('重新扫描', 'Re-scan')}</button>
-                <button type="button" class="btn btn-ghost btn-sm" id="btn-notion-disconnect">${L('断开', 'Disconnect')}</button>
+        ` : !isActiveSynced ? `
+          <!-- APPLE-SILKY 1-CLICK CONFIRMATION CARD (Zero jargon, everything pre-selected!) -->
+          <div class="notion-confirm-card">
+            <div class="ncc-title">
+              <strong>${L('一切都已为你准备好了，确认一下即可开始', 'Everything is ready — confirm to start syncing')}</strong>
+              <p>${dbs.length
+                ? L(`Rutta 已自动认出你现有的 Notion 表格（${[meetingsDbObj?.title, tasksDbObj?.title].filter(Boolean).join('、')}），将直接把会议要点和待办整理进去，不会改动其他内容。`, `Rutta found your existing Notion databases and will sync notes & tasks directly into them.`)
+                : defaultPage
+                  ? L(`Rutta 将在你的「${defaultPage.icon ? `${defaultPage.icon} ` : ''}${defaultPage.title}」下新建一个专属子页「🎙️ Rutta 语音同步」，绝不打乱你原有的笔记。`, `Rutta will create a neat subpage “🎙️ Rutta Voice Sync” inside “${defaultPage.title}” without touching your existing notes.`)
+                  : L('请先重新授权并在 Notion 选页窗口中至少勾选一个页面。', 'Please re-authorize and pick at least one Notion page.')}</p>
+            </div>
+
+            <div class="ncc-checklist">
+              <div class="ncc-item">
+                <span class="ncc-check">✓</span>
+                <div>
+                  <strong>${L('会议记录与拍板自动归档', 'Meeting takeaways & decisions')}</strong>
+                  <small>${meetingsDbObj ? L(`自动同步到你的「${meetingsDbObj.title}」，自动过滤试麦与闲聊`, `Syncs into “${meetingsDbObj.title}”, filtering out banter`) : L('聊完自动整理重点与结论，同一天自动合并，不刷屏建废页', 'Clean takeaways grouped by day — banter auto-filtered')}</small>
+                </div>
+              </div>
+              <div class="ncc-item">
+                <span class="ncc-check">✓</span>
+                <div>
+                  <strong>${L('待办任务自动更新进度', 'Action items kept up to date')}</strong>
+                  <small>${tasksDbObj ? L(`自动记入你的「${tasksDbObj.title}」，口头确认完成后自动勾选完成`, `Added to “${tasksDbObj.title}” and auto-completed when confirmed`) : L('口头分工自动生成待办，改期或做完自动更新原记录，不重复建任务', 'Spoken action items auto-added and updated in place')}</small>
+                </div>
+              </div>
+              <div class="ncc-item">
+                <span class="ncc-check">✓</span>
+                <div>
+                  <strong>${L('以后全程静默自动同步', 'Hands-free from now on')}</strong>
+                  <small>${L('确认这一次后，以后录完自动同步进 Notion，平时不用再打开这个页面', 'Confirm once — future recordings sync quietly in the background')}</small>
+                </div>
               </div>
             </div>
 
-            ${dbs.length === 0 ? `
-              <div class="notion-empty-db-box">
-                <strong>${L('尚未检测到已授权的数据库（Database）', 'No Shared Databases Found Yet')}</strong>
-                <p>${pages.length
-                  ? L(`已检测到你授权了 ${pages.length} 个普通页面（如「${pages[0].title}」）。你可以去给已有数据库授权并点「重新扫描」，或直接点下方按钮在该页面里一键创建海外标准关系型工作台（Projects + Master Tasks + Meetings）。`, `Found ${pages.length} shared page(s). Share existing databases & Re-scan, or click below to create a relational starter hub.`)
-                  : L('请在 Notion 中打开目标页面或数据库，点右上角「··· → Connections」勾选你的 Integration 后，点击「重新扫描」。', 'Open a page or database in Notion, click ··· → Connections to grant access, then click Re-scan.')}</p>
-                ${pages.length ? `
-                  <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;">
-                    <select id="notion-parent-select" class="notion-select" style="flex:1;min-width:180px;">
-                      ${pages.map((p) => `<option value="${esc(p.id)}" ${p.id === notionStatus.defaultParentPageId ? 'selected' : ''}>${esc(p.icon ? `${p.icon} ` : '')}${esc(p.title)}</option>`).join('')}
-                    </select>
-                    <button type="button" class="btn btn-primary btn-sm" id="btn-notion-bootstrap">⚡ ${L('一键创建关系型工作台', 'Create Starter Hub')}</button>
-                  </div>
-                ` : ''}
-              </div>
-            ` : `
-              <div class="notion-bind-grid">
-                <label class="nb-field">
-                  <span>${L('Meetings 会议库（同日同项目自动折叠追加，防碎片页）', 'Meetings DB (Same-Day Merge)')}</span>
-                  <select id="nb-meetings" class="notion-select">${dbOptions(notionStatus.meetingsDbId)}</select>
-                </label>
-                <label class="nb-field">
-                  <span>${L('Master Tasks 总任务库（直进 Today 看板 · 口头消项自动改 Done）', 'Master Tasks DB (Upsert & Auto-Resolve)')}</span>
-                  <select id="nb-tasks" class="notion-select">${dbOptions(notionStatus.tasksDbId)}</select>
-                </label>
-                <label class="nb-field">
-                  <span>${L('Projects / CRM 关联主表（自动填充 Relation 字段）', 'Projects / CRM DB (Auto-Relation)')}</span>
-                  <select id="nb-projects" class="notion-select">${dbOptions(notionStatus.projectsDbId)}</select>
-                </label>
-              </div>
-
-              ${catalog.length ? `
-                <div class="notion-catalog-strip">
-                  <span>${L('已发现可自动关联的现有项目/客户', 'Auto-detected Projects/CRM for Relation')}：</span>
-                  ${catalog.slice(0, 8).map((p) => `<code>${esc(p.title)}</code>`).join('')}
-                </div>
-              ` : ''}
-
-              <div class="notion-toggle-row">
-                <div>
-                  <strong style="font-size:12.5px;color:var(--ink);">${L('新录音自动后台同步 Notion', 'Auto-Sync New Recordings to Notion')}</strong>
-                  <div style="font-size:11.2px;color:var(--label-3);">${L('严格遵守 PRISM 分级：L0 试麦/闲聊 0 写入，L1/L2 自动按表结构落库', 'PRISM-gated: L0 banter never written; L1/L2 auto-mapped')}</div>
-                </div>
-                <button type="button" class="switch" id="sw-notion-autosync" role="switch" aria-checked="${Boolean(notionStatus.autoSync)}"></button>
-              </div>
-
-              <div class="notion-test-bar">
-                <button type="button" class="btn btn-default btn-sm" id="btn-notion-preview">🔍 ${L('先预览写入计划（Dry-Run）', 'Dry-Run Preview')}</button>
-                <button type="button" class="btn btn-primary btn-sm" id="btn-notion-sync-now">⚡ ${L('立即实机同步 PRISM 最新状态', 'Sync PRISM State Now')}</button>
-              </div>
-            `}
-
-            ${preview ? `
-              <div class="notion-diff-box">
-                <div class="ndb-head">
-                  <strong>${L(`预览计划：将执行 ${preview.actions?.length || 0} 项写入/更新（未修改 Notion）`, `Dry-Run: ${preview.actions?.length || 0} planned actions`)}</strong>
-                  <span>${preview.skipped?.length ? L(`已拦截 ${preview.skipped.length} 项杂音`, `${preview.skipped.length} skipped`) : ''}</span>
-                </div>
-                ${(preview.actions || []).slice(0, 8).map((a) => `
-                  <div class="ndb-row">
-                    <span class="pli-slug">${esc(a.op)}</span>
-                    <span class="ndb-title">${esc(a.title)}</span>
-                    <span class="ndb-target">→ ${esc(a.targetDbTitle)}${a.matchedProject ? ` [Relation: ${esc(a.matchedProject.title)}]` : ''}</span>
-                  </div>
-                `).join('') || `<div style="font-size:11.5px;color:var(--label-3);">${L('暂无待同步条目（请先绑定 Meetings 或 Tasks 数据库）', 'No actions planned — select a target DB above')}</div>`}
+            ${!dbs.length && pages.length > 0 ? `
+              <div class="ncc-location-row">
+                <span>${L('存放位置（已为你挑好，可按需更换）', 'Save inside')}</span>
+                <select id="notion-parent-select" class="notion-select">
+                  ${pages.map((p) => `<option value="${esc(p.id)}" ${p.id === notionStatus.defaultParentPageId ? 'selected' : ''}>${esc(p.icon ? `${p.icon} ` : '')}${esc(p.title)}</option>`).join('')}
+                </select>
               </div>
             ` : ''}
+
+            <button type="button" class="btn btn-primary ncc-primary-btn" id="btn-notion-confirm-sync" ${(!dbs.length && !pages.length) ? 'disabled' : ''}>
+              ${L('确认，立即同步到 Notion', 'Confirm & Sync to Notion')}
+            </button>
+          </div>
+        ` : `
+          <!-- ALREADY CONFIRMED & LIVE AUTO-SYNCING CARD -->
+          <div class="notion-live-card is-synced-hero">
+            <div class="nsc-head">
+              <div>
+                <strong style="font-size:13.5px;">${L('✓ Notion 自动同步运行中', '✓ Notion Auto-Sync Active')}</strong>
+                <div style="font-size:11.8px;color:var(--label-2);margin-top:2px;">
+                  ${L(`已同步 ${notionStatus.syncedSessionsCount || 0} 场会议 · ${notionStatus.syncedTasksCount || 0} 条待办至「${notionStatus.workspaceName || 'Notion'}」`, `Synced ${notionStatus.syncedSessionsCount || 0} meetings · ${notionStatus.syncedTasksCount || 0} tasks`)}
+                </div>
+              </div>
+              <div style="display:flex;gap:7px;flex-wrap:wrap;">
+                ${notionStatus.hubPageUrl ? `<a class="btn btn-primary btn-sm" href="${esc(notionStatus.hubPageUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">${L('打开我的 Notion 同步页 ↗', 'Open in Notion ↗')}</a>` : ''}
+                <button type="button" class="btn btn-default btn-sm" id="btn-notion-sync-now">↻ ${L('立即同步最新内容', 'Sync Latest Now')}</button>
+              </div>
+            </div>
+
+            <div class="notion-toggle-row">
+              <div>
+                <strong style="font-size:12.5px;color:var(--ink);">${L('新录音自动同步到 Notion', 'Auto-sync new recordings')}</strong>
+                <div style="font-size:11.2px;color:var(--label-3);">${L('自动跳过试麦与闲聊，只把有效讨论、拍板和待办写进 Notion', 'Filters out banter; syncs only real discussions & action items')}</div>
+              </div>
+              <button type="button" class="switch" id="sw-notion-autosync" role="switch" aria-checked="${Boolean(notionStatus.autoSync)}"></button>
+            </div>
 
             ${lastSync ? `
               <div class="notion-diff-box is-done">
                 <div class="ndb-head">
-                  <strong>${L(`✓ 已真实写入 Notion ${lastSync.syncedCount || 0} 条记录`, `✓ Synced ${lastSync.syncedCount || 0} items live to Notion`)}</strong>
-                  ${lastSync.errors?.length ? `<span style="color:#DC2626;">${lastSync.errors.length} ${L('条报错', 'errors')}</span>` : ''}
+                  <strong>${L(`✓ 刚刚已同步 ${lastSync.syncedCount || 0} 条内容到你的 Notion`, `✓ Just synced ${lastSync.syncedCount || 0} items`)}</strong>
+                  ${lastSync.errors?.length ? `<span style="color:#DC2626;">${lastSync.errors.length} ${L('条失败', 'failed')}</span>` : ''}
                 </div>
-                ${(lastSync.results || []).slice(0, 8).map((r) => `
+                ${(lastSync.results || []).slice(0, 6).map((r) => `
                   <div class="ndb-row">
-                    <span class="pli-badge is-pass">${esc(r.op)}</span>
+                    <span class="pli-badge is-pass">${esc(r.kind === 'meeting' ? L('会议', 'Meeting') : r.kind === 'task' ? L('待办', 'Task') : L('拍板', 'Decision'))}</span>
                     <span class="ndb-title">${esc(r.title)}</span>
-                    ${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" class="ndb-link">${L('打开 ↗', 'Open ↗')}</a>` : ''}
+                    ${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" class="ndb-link">${L('去查看 ↗', 'Open ↗')}</a>` : ''}
                   </div>
                 `).join('')}
-                ${(lastSync.errors || []).slice(0, 3).map((er) => `<div style="font-size:11px;color:#B91C1C;">✗ ${esc(er.act)}: ${esc(er.error)}</div>`).join('')}
+              </div>
+            ` : hist.length ? `
+              <div class="notion-diff-box">
+                <div class="ndb-head"><strong>${L('最近同步到 Notion 的记录', 'Recently synced to Notion')}</strong></div>
+                ${hist.slice(0, 2).flatMap((h) => (h.results || []).slice(0, 3)).map((r) => `
+                  <div class="ndb-row">
+                    <span class="pli-slug">${esc(r.kind === 'meeting' ? L('会议', 'Meeting') : r.kind === 'task' ? L('待办', 'Task') : L('拍板', 'Decision'))}</span>
+                    <span class="ndb-title">${esc(r.title)}</span>
+                    ${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" class="ndb-link">${L('去查看 ↗', 'Open ↗')}</a>` : ''}
+                  </div>
+                `).join('')}
               </div>
             ` : ''}
 
-            ${!lastSync && hist.length ? `
-              <div class="notion-diff-box">
-                <div class="ndb-head"><strong>${L('最近真实同步记录', 'Recent Live Syncs')}</strong></div>
-                ${hist.slice(0, 3).flatMap((h) => (h.results || []).slice(0, 2)).map((r) => `
-                  <div class="ndb-row">
-                    <span class="pli-slug">${esc(r.op)}</span>
-                    <span class="ndb-title">${esc(r.title)}</span>
-                    ${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" class="ndb-link">${L('打开 ↗', 'Open ↗')}</a>` : ''}
+            ${dbs.length > 0 ? `
+              <details class="notion-adv-details">
+                <summary>${L('高级设置：更换同步的目标表格 / 预览写入清单', 'Advanced: Change target databases / Dry-run preview')}</summary>
+                <div class="notion-bind-grid" style="margin-top:10px;">
+                  <label class="nb-field">
+                    <span>${L('会议记录写入到', 'Meetings go to')}</span>
+                    <select id="nb-meetings" class="notion-select">${dbOptions(notionStatus.meetingsDbId)}</select>
+                  </label>
+                  <label class="nb-field">
+                    <span>${L('待办事项写入到', 'Tasks go to')}</span>
+                    <select id="nb-tasks" class="notion-select">${dbOptions(notionStatus.tasksDbId)}</select>
+                  </label>
+                  <label class="nb-field">
+                    <span>${L('项目关联表（可选）', 'Projects table (optional)')}</span>
+                    <select id="nb-projects" class="notion-select">${dbOptions(notionStatus.projectsDbId)}</select>
+                  </label>
+                </div>
+                <div style="margin-top:8px;">
+                  <button type="button" class="btn btn-default btn-sm" id="btn-notion-preview">${L('预览下次将同步的内容', 'Preview next sync')}</button>
+                </div>
+                ${preview ? `
+                  <div class="notion-diff-box" style="margin-top:8px;">
+                    <div class="ndb-head"><strong>${L(`预计同步 ${preview.actions?.length || 0} 条内容`, `${preview.actions?.length || 0} planned items`)}</strong></div>
+                    ${(preview.actions || []).slice(0, 6).map((a) => `
+                      <div class="ndb-row">
+                        <span class="pli-slug">${esc(a.kind === 'meeting' ? L('会议', 'Meeting') : a.kind === 'task' ? L('待办', 'Task') : L('拍板', 'Decision'))}</span>
+                        <span class="ndb-title">${esc(a.title)}</span>
+                        <span class="ndb-target">→ ${esc(a.targetDbTitle)}</span>
+                      </div>
+                    `).join('')}
                   </div>
-                `).join('')}
-              </div>
+                ` : ''}
+              </details>
             ` : ''}
           </div>
         `}
 
         <div class="ad-guard-note">
           ${ICONS.shield}
-          <span>${L('Notion 官方权限模型：Rutta 只能访问你在 Notion 里显式勾选 Connections 的页面/数据库，绝不会触碰你的私有未授权文档。', 'Official Notion scope: Rutta can ONLY access pages/databases you explicitly share via Connections.')}</span>
+          <span>${L('隐私边界：Rutta 只能访问你刚才在 Notion 里勾选的页面，绝不碰你的其他私人笔记。', 'Privacy boundary: Rutta only accesses pages you explicitly approved in Notion.')}</span>
         </div>
       `;
 
       act.innerHTML = `
-        <button type="button" class="btn btn-default" id="btn-ad-preview">${ICONS.playCircle}<span>${L('看写入示意', 'Workflow Demo')}</span></button>
+        <button type="button" class="btn btn-default" id="btn-ad-preview">${ICONS.playCircle}<span>${L('看同步效果示意', 'See Example')}</span></button>
         <button type="button" class="btn btn-primary" id="btn-ad-done">${L('完成', 'Done')}</button>
       `;
 
       $('#btn-notion-save-oauth', body)?.addEventListener('click', async () => {
         const cid = String($('#notion-oauth-cid', body)?.value || '').trim();
         const csec = String($('#notion-oauth-csec', body)?.value || '').trim();
-        if (!cid || !csec) { showToast(L('请填完 OAuth Client ID 和 Client Secret', 'Enter both Client ID and Client Secret')); return; }
+        if (!cid || !csec) { showToast(L('请填完 Client ID 和 Client Secret', 'Enter both Client ID and Secret')); return; }
         const r = await live.saveNotionOAuthApp({ clientId: cid, clientSecret: csec });
         if (r?.ok) {
-          showToast(L('✓ 已保存 OAuth 凭证！现在直接点「一键授权连接 Notion」即可', '✓ OAuth ready — click Connect Notion now'));
+          showToast(L('✓ 已就绪！直接点「一键授权连接 Notion」即可', '✓ Ready — click Connect Notion'));
           renderAppDetailSheet();
         } else {
           showToast(r?.error || 'Save failed');
@@ -3806,26 +3834,41 @@
         const inp = $('#notion-token-input', body);
         const btn = $('#btn-notion-connect', body);
         const tok = String(inp?.value || '').trim();
-        if (!tok) { showToast(L('请先粘贴 Notion Token（ntn_ 开头）', 'Paste your Notion token first')); return; }
-        if (btn) { btn.disabled = true; btn.textContent = L('验证并扫描中…', 'Connecting…'); }
+        if (!tok) { showToast(L('请先粘贴 Notion Token', 'Paste your Notion token first')); return; }
+        if (btn) { btn.disabled = true; btn.textContent = L('连接中…', 'Connecting…'); }
         const r = await live.connectNotion(tok);
         if (r && r.ok) {
           state.notionPreview = null;
           state.notionLastSync = null;
-          showToast(L(`✓ 已连接 Notion（${r.status?.workspaceName || 'Workspace'}），扫描到 ${r.status?.databases?.length || 0} 张数据库`, `✓ Connected Notion (${r.status?.databases?.length || 0} DBs)`));
+          showToast(L(`✓ 已连接 Notion（${r.status?.workspaceName || 'Workspace'}）`, `✓ Connected Notion`));
           renderAll();
           renderAppDetailSheet();
         } else {
-          if (btn) { btn.disabled = false; btn.textContent = L('连接并扫描表结构', 'Connect & Scan'); }
-          showToast(r?.error || L('Notion 连接失败，请核对 Token', 'Notion connection failed'));
+          if (btn) { btn.disabled = false; btn.textContent = L('连接', 'Connect'); }
+          showToast(r?.error || L('连接失败，请核对 Token', 'Connection failed'));
         }
       });
 
+      $('#btn-notion-confirm-sync', body)?.addEventListener('click', async () => {
+        const btn = $('#btn-notion-confirm-sync', body);
+        const parentId = $('#notion-parent-select', body)?.value || notionStatus?.defaultParentPageId || '';
+        if (btn) { btn.disabled = true; btn.textContent = L('正在为你整理并同步到 Notion…', 'Setting up & syncing to Notion…'); }
+        const r = await live.confirmAndSyncNotion({ parentPageId: parentId, enableAutoSync: true });
+        if (r && r.ok) {
+          state.notionLastSync = r;
+          state.notionPreview = null;
+          showToast(L(`✓ 同步完成！已将 ${r.syncedCount || 0} 条内容整理进你的 Notion`, `✓ Synced ${r.syncedCount || 0} items into your Notion`));
+        } else {
+          if (btn) { btn.disabled = false; btn.textContent = L('重试确认同步', 'Retry'); }
+          showToast(r?.error || L('同步失败，请稍后重试', 'Sync failed'));
+        }
+        renderAll();
+        renderAppDetailSheet();
+      });
+
       $('#btn-notion-scan', body)?.addEventListener('click', async () => {
-        const btn = $('#btn-notion-scan', body);
-        if (btn) { btn.disabled = true; btn.textContent = L('扫描中…', 'Scanning…'); }
         const r = await live.scanNotion();
-        showToast(r?.ok ? L(`✓ 扫描完成：${r.status?.databases?.length || 0} 张数据库 / ${r.status?.pages?.length || 0} 个页面`, `✓ Scanned ${r.status?.databases?.length || 0} DBs`) : (r?.error || 'Scan failed'));
+        showToast(r?.ok ? L('✓ 已重新检查你的 Notion 页面', '✓ Refreshed Notion workspace') : (r?.error || 'Refresh failed'));
         renderAll();
         renderAppDetailSheet();
       });
@@ -3834,21 +3877,7 @@
         await live.disconnectNotion();
         state.notionPreview = null;
         state.notionLastSync = null;
-        showToast(L('已断开 Notion 连接并清除本机凭证', 'Disconnected Notion'));
-        renderAll();
-        renderAppDetailSheet();
-      });
-
-      $('#btn-notion-bootstrap', body)?.addEventListener('click', async () => {
-        const btn = $('#btn-notion-bootstrap', body);
-        const parentId = $('#notion-parent-select', body)?.value || '';
-        if (btn) { btn.disabled = true; btn.textContent = L('创建 3 张关系型数据库中…', 'Creating DBs…'); }
-        const r = await live.bootstrapNotion(parentId);
-        if (r?.ok) {
-          showToast(L('✓ 已在你的 Notion 页面内创建 Projects + Master Tasks + Meetings 关系型工作台', '✓ Created Projects + Tasks + Meetings starter hub'));
-        } else {
-          showToast(r?.error || L('创建失败', 'Bootstrap failed'));
-        }
+        showToast(L('已断开 Notion 连接', 'Disconnected Notion'));
         renderAll();
         renderAppDetailSheet();
       });
@@ -3861,7 +3890,7 @@
         });
         await live.scanNotion();
         state.notionPreview = null;
-        showToast(L('已更新 Notion 数据库绑定并刷新项目关联表', 'Updated Notion DB bindings'));
+        showToast(L('已更新写入位置', 'Updated target databases'));
         renderAppDetailSheet();
       };
       $('#nb-meetings', body)?.addEventListener('change', saveBindings);
@@ -3871,26 +3900,23 @@
       $('#sw-notion-autosync', body)?.addEventListener('click', async () => {
         const next = !Boolean(notionStatus?.autoSync);
         await live.updateNotionConfig({ autoSync: next });
-        showToast(next ? L('✓ 已开启新录音自动后台同步 Notion（L0 杂音自动过滤）', '✓ Auto-sync enabled') : L('已关闭自动同步（可随时手动预览并推送）', 'Auto-sync paused'));
+        showToast(next ? L('✓ 已开启自动同步到 Notion', '✓ Auto-sync enabled') : L('已暂停自动同步', 'Auto-sync paused'));
         renderAppDetailSheet();
       });
 
       $('#btn-notion-preview', body)?.addEventListener('click', async () => {
-        const btn = $('#btn-notion-preview', body);
-        if (btn) { btn.disabled = true; btn.textContent = L('计算写入计划…', 'Previewing…'); }
         const r = await live.previewNotionSync({ includeLatestSession: true, syncStateLedger: true });
         state.notionPreview = r;
-        state.notionLastSync = null;
         renderAppDetailSheet();
       });
 
       $('#btn-notion-sync-now', body)?.addEventListener('click', async () => {
         const btn = $('#btn-notion-sync-now', body);
-        if (btn) { btn.disabled = true; btn.textContent = L('正在真实写入 Notion…', 'Syncing to Notion…'); }
+        if (btn) { btn.disabled = true; btn.textContent = L('同步中…', 'Syncing…'); }
         const r = await live.syncNotionNow({ includeLatestSession: true, syncStateLedger: true });
         state.notionLastSync = r;
         state.notionPreview = null;
-        showToast(r?.ok ? L(`✓ 已真实同步 ${r.syncedCount || 0} 条记录到你的 Notion`, `✓ Synced ${r.syncedCount || 0} items to Notion`) : (r?.error || 'Sync failed'));
+        showToast(r?.ok ? L(`✓ 已同步 ${r.syncedCount || 0} 条最新内容到 Notion`, `✓ Synced ${r.syncedCount || 0} items`) : (r?.error || 'Sync failed'));
         renderAll();
         renderAppDetailSheet();
       });
