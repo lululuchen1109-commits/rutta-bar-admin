@@ -8240,3 +8240,26 @@ body.is-mac-desktop .cap-source-strip {
   background: #E11D48 !important;
   color: #FFFFFF !important;
 }
+
+/* =====================================================================
+ * V66 · MACOS WKWEBVIEW 60FPS COMPOSITOR & LAYOUT CONTAINMENT
+ * ===================================================================== */
+body.is-mac-desktop .pane-sidebar,
+body.is-mac-desktop .td-feed-scroll,
+body.is-mac-desktop .today-detail-col {
+  contain: layout style;
+}
+body.is-mac-desktop .os-menubar,
+body.is-mac-desktop .osm-popover,
+body.is-mac-desktop .mac-banner,
+body.is-mac-desktop .acc-menu,
+body.is-mac-desktop .apple-more-menu,
+body.is-mac-desktop .hw-quick-popover,
+body.is-mac-desktop .director-panel,
+body.is-mac-desktop .sheet-overlay {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+body.is-mac-desktop .led-dot.is-ready {
+  animation: none !important;
+}

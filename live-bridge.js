@@ -162,11 +162,37 @@
     return true;
   }
 
+  let sseSource = null;
+  let sseRefreshTimer = null;
+
+  function connectEventStream() {
+    if (sseSource || typeof EventSource === 'undefined' || !online) return;
+    try {
+      const es = new EventSource(`${baseUrl}/api/events`);
+      sseSource = es;
+      es.addEventListener('update', () => {
+        if (sseRefreshTimer) clearTimeout(sseRefreshTimer);
+        sseRefreshTimer = setTimeout(() => {
+          sseRefreshTimer = null;
+          if (!document.hidden && online) refresh().catch(() => {});
+        }, 60);
+      });
+      es.onerror = () => {
+        try { es.close(); } catch {}
+        sseSource = null;
+      };
+    } catch {}
+  }
+
   function startPolling() {
+    connectEventStream();
     if (pollTimer) return;
     pollTimer = setInterval(() => {
-      if (!document.hidden && online) refresh().catch(() => {});
-    }, 6000);
+      if (!document.hidden && online) {
+        if (!sseSource) connectEventStream();
+        refresh().catch(() => {});
+      }
+    }, 15000);
   }
 
   async function installClient(clientId, opts = {}) {

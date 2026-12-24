@@ -158,6 +158,14 @@
         const s = Number(next.elapsedSec || 0);
         clk.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
       }
+      const recLbl = document.querySelector('.v64-rec-label');
+      if (recLbl && isRec) {
+        recLbl.textContent = next.speechActive ? L('检测到人声', 'Voice Detected') : L('正在录音', 'Recording');
+      }
+      const sbPillTxt = document.querySelector('#btn-sb-quick-mute .sb-pill-txt');
+      if (sbPillTxt && isRec) {
+        sbPillTxt.textContent = next.speechActive ? L('检测到人声', 'Speaking…') : L('正在录音', 'Recording');
+      }
       const partialEl = document.getElementById('native-live-partial');
       if (partialEl) {
         const p = String(next.partial || '').trim();
@@ -167,8 +175,8 @@
       wasNativeRecording = isRec;
     }
 
-    // 2. Only re-render full UI when a meaningful structural state edge flips
-    const key = `${isRec}|${Boolean(next.speechActive)}|${Boolean(next.hasActiveRound)}|${Boolean(next.ready)}|${Boolean(next.authorized)}|${Boolean(next.micDenied)}|${Number(next.voiceprintCount || 0)}`;
+    // 2. Only re-render full UI when a meaningful structural state edge flips (never on speechActive!)
+    const key = `${isRec}|${Boolean(next.hasActiveRound)}|${Boolean(next.ready)}|${Boolean(next.authorized)}|${Boolean(next.micDenied)}|${Number(next.voiceprintCount || 0)}`;
     if (key !== lastNativeStructuralKey) {
       lastNativeStructuralKey = key;
       try { renderAll(); } catch (_) {}
@@ -2297,6 +2305,7 @@
   }
 
   function renderTodayView(root) {
+    const prevFeedScrollTop = root.querySelector('.td-feed-scroll')?.scrollTop || 0;
     const me = signedInMember();
     const dev = myDevice();
     const isMuted = Boolean(dev && dev.state === 'muted');
@@ -2774,6 +2783,11 @@
       </div>
     `;
 
+    if (prevFeedScrollTop > 0) {
+      const nextFeedScroll = root.querySelector('.td-feed-scroll');
+      if (nextFeedScroll) nextFeedScroll.scrollTop = prevFeedScrollTop;
+    }
+
     wireHardwareCapsule(root);
 
     $('#btn-empty-start-mic', root)?.addEventListener('click', () => {
@@ -2924,9 +2938,11 @@
       renderView();
     }));
     $$('[data-select-asset]', root).forEach((b) => b.addEventListener('click', () => {
+      const nextId = b.dataset.selectAsset;
+      if (nextId === state.selectedAssetId && !state.editingAssetId) return;
       stopPlayback();
       quotePlayPct = 0;
-      state.selectedAssetId = b.dataset.selectAsset;
+      state.selectedAssetId = nextId;
       state.editingAssetId = null;
       state.editDraft = null;
       renderView();
@@ -8976,5 +8992,5 @@
   if (autoOpenSubscribeSheet) openConnectWizard();
   initLiveEngineBridge();
   postNativeCmd('requestState');
-  setInterval(tickMeters, 340);
+  setInterval(tickMeters, 1200);
 })();
