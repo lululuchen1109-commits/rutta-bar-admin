@@ -3623,10 +3623,14 @@
       const kindLabel = (r) => {
         if (r.op === 'RESOLVE_EXISTING_TASK' || r.op === 'RESOLVE_DONE') return L('推进完成', 'Done');
         if (r.kind === 'stale_spec' || r.op === 'FLAG_STALE_SPEC') return L('文档提醒', 'Spec Alert');
-        if (r.kind === 'inbox') return L('收件箱', 'Inbox');
-        if (r.kind === 'meeting') return L('会议', 'Meeting');
-        if (r.kind === 'task') return L('待办', 'Task');
+        if (r.kind === 'inbox' || r.op === 'CREATE_INBOX_ITEM') return L('收件箱', 'Inbox');
+        if (r.kind === 'meeting' || r.op === 'CREATE_PAGE' || r.op === 'APPEND_SAME_DAY') return L('会议', 'Meeting');
+        if (r.kind === 'task' || r.op === 'CREATE_TASK' || r.op === 'UPDATE_IN_PLACE') return L('待办', 'Task');
         return L('拍板', 'Decision');
+      };
+      const rowDisplayText = (u) => {
+        if (u.impact === 'high' && u.summary) return u.summary;
+        return u.title || u.summary || '';
       };
 
       const dbOptions = (selectedId) => [
@@ -3804,7 +3808,7 @@
                 ${(lastSync.results || []).slice(0, 6).map((r) => `
                   <div class="ndb-row">
                     <span class="pli-badge is-pass">${esc(kindLabel(r))}</span>
-                    <span class="ndb-title">${esc(r.summary || r.title)}</span>
+                    <span class="ndb-title">${esc(rowDisplayText(r))}</span>
                     ${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" class="ndb-link">${L('查看 ↗', 'Open ↗')}</a>` : ''}
                     ${r.undoId ? `<button type="button" class="btn-link-quiet btn-notion-undo" data-undo-id="${esc(r.undoId)}" style="font-size:11px;">↩ ${L('撤销', 'Undo')}</button>` : ''}
                   </div>
@@ -3816,7 +3820,7 @@
                 ${undoLog.filter((u) => !u.undone).slice(0, 5).map((u) => `
                   <div class="ndb-row">
                     <span class="pli-slug">${esc(kindLabel(u))}</span>
-                    <span class="ndb-title">${esc(u.summary || u.title)}</span>
+                    <span class="ndb-title">${esc(rowDisplayText(u))}</span>
                     ${u.url ? `<a href="${esc(u.url)}" target="_blank" rel="noopener noreferrer" class="ndb-link">${L('查看 ↗', 'Open ↗')}</a>` : ''}
                     <button type="button" class="btn-link-quiet btn-notion-undo" data-undo-id="${esc(u.undoId)}" style="font-size:11px;">↩ ${L('撤销', 'Undo')}</button>
                   </div>
