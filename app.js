@@ -851,19 +851,19 @@
     const filteredTotal = liveStChrome?.state?.filteredNoiseCount || 0;
 
     $('#sb-ws-sub').textContent = liveForChrome
-      ? L(`${sessTotal} 段实录 · 原声留本机`, `${sessTotal} captures · On-device`)
-      : L('等待连接本机 Rutta 引擎', 'Connect local Rutta engine');
+      ? L(`${sessTotal} 条 · 本机运行`, `${sessTotal} clips · Local`)
+      : L('离线预览', 'Offline');
 
-    $('#sb-acc-avatar').innerHTML = `<span class="avatar av-md" style="background:#111827;color:#FFFFFF;">${esc(realName.slice(0, 1))}</span>`;
+    $('#sb-acc-avatar').innerHTML = `<span class="avatar av-sm" style="background:#111827;color:#FFFFFF;">${esc(realName.slice(0, 1))}</span>`;
     $('#sb-acc-name').textContent = realName;
-    $('#sb-acc-role').textContent = `${realRole} · ${liveForChrome ? L('本机直连', 'Local Live') : L('离线预览', 'Offline')}`;
+    if ($('#sb-acc-role')) $('#sb-acc-role').textContent = realRole;
 
-    const pendingAppsCount = getConnectablePendingApps().length;
+    const totalConnectedReal = ['antigravity', 'claude', 'codex', 'notion'].filter((id) => isAppConnected(id)).length;
     const workItems = [
-      { id: 'today', icon: ICONS.assets, label: t('navToday'), count: visAssets.length, unread: false },
-      { id: 'agent', icon: ICONS.agent, label: t('navAgent'), count: filteredTotal > 0 ? `V2` : 'V2' },
-      { id: 'apps', icon: ICONS.playbooks, label: t('navApps'), count: pendingAppsCount > 0 ? (state.lang === 'zh' ? `${pendingAppsCount} 待连` : `${pendingAppsCount} new`) : `${getConnectedApps().length}/${LIVE_SUPPORTED_AI_IDS.length}`, unread: pendingAppsCount > 0 },
-      { id: 'my-r1', icon: ICONS.r1, label: t('navMyR1'), count: L('本机', 'Local') }
+      { id: 'today', icon: ICONS.assets, label: L('记录', 'Captures'), count: visAssets.length || null },
+      { id: 'agent', icon: ICONS.agent, label: 'PRISM', count: null },
+      { id: 'apps', icon: ICONS.playbooks, label: L('分发', 'Apps'), count: totalConnectedReal > 0 ? totalConnectedReal : null },
+      { id: 'my-r1', icon: ICONS.r1, label: L('设置', 'Settings'), count: null }
     ];
 
     const renderNavList = (items) => items.map((it) => `
@@ -874,10 +874,7 @@
       </button>
     `).join('');
 
-    $('#rail-nav').innerHTML = `
-      <div class="sb-group-title">${esc(t('grpWork'))}</div>
-      ${renderNavList(workItems)}
-    `;
+    $('#rail-nav').innerHTML = renderNavList(workItems);
 
     $$('[data-tab]', $('#rail-nav')).forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -957,54 +954,29 @@
       });
     }
 
-    // V44 Sidebar Live Audio & Bluetooth Stereo Lock Strip (Wired to REAL 24h Mac Mic when Local Engine is Live!)
+    // V60 Ultra-Minimal Single-Pill 24h Mic Toggle
     const sbAudio = $('#sb-audio-strip');
     if (sbAudio) {
       const liveNow = liveEngine();
       const amb = liveNow ? liveNow.getAmbientState() : null;
-      const isMutedNow = liveNow ? !amb.active : Boolean(dev && dev.state === 'muted');
-      const useMacMic = liveNow ? true : (state.micInputMode === 'mac' || !dev);
+      const isLiveOn = liveNow ? Boolean(amb?.active) : Boolean(dev && dev.state !== 'muted');
       const ledCls = liveNow
-        ? (amb.active ? (amb.mode === 'speaking' || amb.mode === 'dispatching' ? 'is-speaking' : 'is-ready') : 'is-muted')
-        : (isMutedNow ? 'is-muted' : 'is-ready');
-      const inputTitle = liveNow
+        ? (amb.active ? (amb.mode === 'speaking' || amb.mode === 'dispatching' ? 'is-speaking' : 'is-ready') : 'is-off')
+        : (isLiveOn ? 'is-ready' : 'is-off');
+      const pillLabel = liveNow
         ? (amb.active
-            ? (amb.mode === 'speaking'
-                ? L('正在拾音 · 停顿自动发', 'Capturing · Auto-send')
-                : amb.mode === 'dispatching'
-                  ? L('后台 Whisper 推送中…', 'Whisper Dispatching…')
-                  : L('Mac 24h 自动拾音中', 'Mac 24h Auto-Capture'))
-            : L('待开启 24h 拾音', '24h Mic Paused'))
-        : isMutedNow
-          ? L('物理静音中', 'Hardware Muted')
-          : useMacMic
-            ? L('输入：Mac 内置麦', 'In: Mac Mic')
-            : L(`输入：${finishLabel(dev.finish)} R1`, `In: ${finishLabel(dev.finish)} R1`);
-      const stereoSub = liveNow
-        ? (amb.active ? L('说完停顿 3.5s 自动分发', 'Pause 3.5s to auto-push') : L('点右侧麦克风即可开启', 'Click mic to start'))
-        : state.btStereoLock
-          ? L('耳机立体声锁定 · 零截屏', 'Stereo Locked · Local')
-          : L('未锁定蓝牙输出', 'BT Stereo Unlocked');
+            ? (amb.mode === 'speaking' ? L('正在拾音…', 'Listening…')
+              : amb.mode === 'dispatching' ? L('整理分发中…', 'Syncing…')
+              : L('24h 拾音中', '24h Mic On'))
+            : L('开启 24h 拾音', 'Start 24h Mic'))
+        : (isLiveOn ? L('拾音就绪', 'Mic Ready') : L('已静音', 'Muted'));
       sbAudio.innerHTML = `
-        <button type="button" class="sba-main" id="btn-sb-open-audio">
+        <button type="button" class="sb-min-mic-pill ${isLiveOn ? 'is-on' : ''}" id="btn-sb-quick-mute">
           <span class="led-dot ${ledCls}"></span>
-          <span class="sba-text">
-            <strong>${esc(inputTitle)}</strong>
-            <small>${esc(stereoSub)}</small>
-          </span>
-        </button>
-        <button type="button" class="sba-mute-btn ${isMutedNow ? 'is-muted' : ''}" id="btn-sb-quick-mute" title="${liveNow ? L('开启/暂停 24h 自动拾音', 'Toggle 24h Auto-Capture') : L('切换静音 / 暂停', 'Toggle mute')}">
-          ${ICONS.mic}
+          <span>${esc(pillLabel)}</span>
+          <span class="sb-min-mic-ic">${ICONS.mic}</span>
         </button>
       `;
-      $('#btn-sb-open-audio', sbAudio)?.addEventListener('click', () => {
-        if (liveNow && !amb.active) {
-          openAppDetailSheet('antigravity');
-        } else {
-          state.activeTab = 'my-r1';
-          renderAll();
-        }
-      });
       $('#btn-sb-quick-mute', sbAudio)?.addEventListener('click', async () => {
         if (liveNow) {
           if (liveNow.getAmbientState().active) {
@@ -1015,20 +987,16 @@
             const res = await liveNow.startAmbient();
             if (res.ok) {
               playSwitchClick(false);
-              showToast(L('● 已开启 24h 自动拾音：直接开口说话，停顿 3.5 秒自动分发', '● 24h auto-capture live — pause 3.5s to auto-dispatch'));
+              showToast(L('● 已开启 24h 自动拾音：说完停顿 3.5 秒自动分发', '● 24h auto-capture live'));
             } else {
-              showToast(L('请在浏览器弹窗中允许访问 Mac 麦克风', 'Please allow Mac microphone permission'));
+              showToast(L('请在浏览器弹窗中允许访问 Mac 麦克风', 'Please allow Mac microphone access'));
             }
           }
-          syncChrome();
+          renderAll();
           return;
         }
         if (dev) {
           setDevicePhysicalState(dev, dev.state === 'muted' ? 'online' : 'muted');
-        } else {
-          me.visibility = me.visibility === 'pause30' ? 'team' : 'pause30';
-          renderAll();
-          showToast(me.visibility === 'pause30' ? L('已暂停声纹 30 分钟', 'Voice paused 30m') : L('已恢复声纹识别', 'Voice resumed'));
         }
       });
     }
@@ -2248,9 +2216,8 @@
 
     const renderFeedRow = (a) => {
       const sel = asset && a.id === asset.id;
-      const isLiveLocal = Boolean(a._isLiveLocal);
       const isNoise = Boolean(a._isFilteredNoise);
-      const isL1Note = a._valueTier === 'L1_DISCUSSION_OR_NOTE';
+      const isL2 = a._valueTier === 'L2_ACTIONABLE_OR_DECISION';
       const spkNames = (a.participants || []).map((p) => {
         if (p.displayName) return p.displayName;
         const m = memberById(p.memberId);
@@ -2258,72 +2225,44 @@
       }).join(' · ');
       const appBadges = isNoise ? '' : (a.deliveries || []).slice(0, 3).map((d) => renderToolMark(d.appId, 'sm')).join('');
       return `
-        <button type="button" class="td-feed-item ${sel ? 'is-active' : ''} ${isNoise ? 'is-noise-row' : ''}" data-select-asset="${esc(a.id)}">
-          <div class="tdf-top">
-            <span class="tdf-time">${esc(pick(a.when))}</span>
-            <span class="tdf-kind ${isNoise ? 'is-priv' : isLiveLocal ? 'is-live-local' : ''}">
-              ${isNoise ? L('L0 杂音', 'L0 Noise') : isL1Note ? L('L1 讨论', 'L1 Note') : L('● L2 有效', '● L2 Live')}
-            </span>
-            <span class="tdf-status ${isNoise ? 'is-priv' : isL1Note ? '' : 'is-ok'}">
-              ${isNoise ? L('已拦截出白板', 'Filtered') : isL1Note ? L('仅留档召回', 'L3 Recall') : L('✓ 已同步三端', '✓ Synced')}
-            </span>
-          </div>
+        <button type="button" class="td-feed-item td-min-row ${sel ? 'is-active' : ''} ${isNoise ? 'is-noise-row' : ''}" data-select-asset="${esc(a.id)}">
           <div class="tdf-title">${esc(pick(a.shortTitle))}</div>
           <div class="tdf-meta">
-            <span>${esc(spkNames)} · ${esc(a.duration)}</span>
+            <span class="tdf-meta-left">
+              <span class="tdf-dot ${isNoise ? 'is-muted' : isL2 ? 'is-live' : ''}"></span>
+              <span>${esc(pick(a.when))} · ${esc(spkNames)}</span>
+            </span>
             <span class="tdf-icons">${appBadges}</span>
           </div>
         </button>
       `;
     };
 
-    // V44 + V59: Show active live ambient capture strip OR RuttaBars 1.0 Native Capture Bridge strip
+    // V60: Only show live strip when actively recording — zero idle noise!
     const liveNow = liveEngine();
     const liveAmb = liveNow ? liveNow.getAmbientState() : null;
-    const rbBridge = liveNow ? (liveNow.getStatus()?.ruttabarsBridge || null) : null;
     const statusStripHTML = liveNow && liveAmb.active ? `
       <div class="today-status-strip is-recording">
         <div class="tss-left">
           <span class="led-dot ${liveAmb.mode === 'speaking' || liveAmb.mode === 'dispatching' ? 'is-speaking' : 'is-ready'}"></span>
           <strong>${liveAmb.mode === 'speaking'
-            ? L('正在拾音（停顿 3.5 秒自动转写分发）', 'Capturing voice (pause 3.5s to auto-dispatch)')
+            ? L('正在拾音 · 停顿自动分发', 'Listening · Pause to auto-sync')
             : liveAmb.mode === 'dispatching'
-              ? L('后台本机 Whisper 整理并推送至 Antigravity…', 'Whisper transcribing & pushing to Antigravity…')
-              : L('24h 连续免手按拾音中 · 原声留本机', '24h Hands-Free Auto-Capture Active · Local Mac')}</strong>
+              ? L('正在整理并同步…', 'Processing & syncing…')
+              : L('24h 自动拾音中 · 原声留本机', '24h Auto-Capture Active')}</strong>
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
-          ${liveAmb.mode === 'speaking' ? `<button type="button" class="btn btn-primary btn-sm" id="btn-live-flush">${L('立即切段推送', 'Send Now')}</button>` : ''}
-          <button type="button" class="btn btn-default btn-sm" id="btn-live-pause">${L('暂停拾音', 'Pause')}</button>
+          ${liveAmb.mode === 'speaking' ? `<button type="button" class="btn btn-primary btn-sm" id="btn-live-flush">${L('立即切段', 'Send Now')}</button>` : ''}
+          <button type="button" class="btn btn-default btn-sm" id="btn-live-pause">${L('暂停', 'Pause')}</button>
         </div>
       </div>
     ` : state.isRecordingLive ? `
       <div class="today-status-strip is-recording">
         <div class="tss-left">
           <span class="led-dot is-working"></span>
-          <strong>${L('正在本机录制会话', 'Recording Session Locally')} · <code id="live-rec-clock">${formatSec(state.liveRecSec)}</code></strong>
-          <span class="tss-sep">·</span>
-          <span>${L('磁盘实时落盘防丢失', 'Buffered to local disk')}</span>
-          <span class="tss-sep">·</span>
-          <span>${state.btStereoLock ? L('耳机保持立体声 (A2DP)', 'Headphones kept Stereo') : L('音频输入活跃', 'Input active')}</span>
+          <strong>${L('正在录制', 'Recording')} · <code id="live-rec-clock">${formatSec(state.liveRecSec)}</code></strong>
         </div>
-        <button type="button" class="btn btn-primary btn-sm" id="btn-stop-live-rec">${L('停止并保存', 'Stop & Save')}</button>
-      </div>
-    ` : (liveNow && rbBridge) ? `
-      <div class="today-status-strip" style="background:rgba(15,23,42,0.035);border-bottom:1px solid var(--sep);">
-        <div class="tss-left" style="gap:8px;">
-          <span class="led-dot ${rbBridge.appRunning ? 'is-ready' : 'is-off'}"></span>
-          <strong style="font-size:12px;">${L('RuttaBars 原生采集 1.0', 'RuttaBars Native Capture 1.0')}</strong>
-          <span style="font-size:11.5px;color:var(--label-3);">${rbBridge.appRunning
-            ? L(`运行中 · 自动每 4 秒同步（已联动 ${rbBridge.totalRoundsIngested || 0} 场）`, `Running · Auto-syncing every 4s (${rbBridge.totalRoundsIngested || 0} rounds)`)
-            : rbBridge.appInstalled
-              ? L(`已就绪（本地声纹与转写模型${rbBridge.localModelsReady ? '已装齐' : '准备中'}）`, `Installed (Local models ${rbBridge.localModelsReady ? 'ready' : 'pending'})`)
-              : L('实时监听 RuttaBars 采集目录中', 'Watching RuttaBars capture directory')}</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-open-daily-raw" style="height:26px;font-size:11.5px;">${L('直看今日原始转写', 'Daily Raw Transcript')}</button>
-          <button type="button" class="btn btn-default btn-sm" id="btn-sync-ruttabars" style="height:26px;font-size:11.5px;">${L('↻ 同步', '↻ Sync')}</button>
-          ${rbBridge.appInstalled ? `<button type="button" class="btn ${rbBridge.appRunning ? 'btn-default' : 'btn-primary'} btn-sm" id="btn-launch-ruttabars" style="height:26px;font-size:11.5px;">${rbBridge.appRunning ? L('聚焦 RuttaBars ↗', 'Focus RuttaBars ↗') : L('启动 RuttaBars 采集器', 'Launch RuttaBars')}</button>` : ''}
-        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-stop-live-rec">${L('停止并保存', 'Stop')}</button>
       </div>
     ` : '';
 
@@ -2517,22 +2456,18 @@
       detailHTML = `
         <div class="td-detail-inner">
           <div class="td-detail-topbar">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              ${scopeTag}
-              <span class="doc-byline">${esc(pick(asset.dateFull))} · ${esc(spkSummary)} · ${esc(asset.duration)}</span>
-            </div>
+            <span class="doc-byline">${esc(pick(asset.dateFull))} · ${esc(spkSummary)} · ${esc(asset.duration)}</span>
             <div class="td-detail-actions">
-              ${canAudio && (asset.transcript || []).length ? `<button type="button" class="btn btn-default btn-sm" id="btn-td-view-tx"><span>${L('查看原文', 'Transcript')}</span></button>` : ''}
-              <button type="button" class="btn btn-default btn-sm" id="btn-td-ask-agent">${ICONS.agent}<span>${L('问 Agent', 'Ask Agent')}</span></button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-td-ask-agent">${ICONS.agent}<span>${L('问 PRISM', 'Ask PRISM')}</span></button>
               <div class="apple-more-wrap">
-                <button type="button" class="btn btn-default btn-sm apple-more-btn" id="btn-td-more" aria-expanded="false" title="${L('更多操作', 'More actions')}">•••</button>
+                <button type="button" class="btn btn-ghost btn-sm apple-more-btn" id="btn-td-more" aria-expanded="false" title="${L('更多操作', 'More actions')}">•••</button>
                 <div class="apple-more-menu" id="td-more-menu" hidden>
-                  ${canAudio && (asset.transcript || []).length ? `<button type="button" class="amm-item" id="btn-td-open-tx-menu">${ICONS.spark}<span>${L('查看原文本回溯（免下载）', 'View Full Transcript (No Download)')}</span></button>` : ''}
-                  <button type="button" class="amm-item" id="btn-td-copy-all">${ICONS.copy}<span>${L('复制摘要与原文', 'Copy Summary & Transcript')}</span></button>
-                  <button type="button" class="amm-item" id="btn-td-export-md">${ICONS.download}<span>${L('导出 Markdown (.md)', 'Export Markdown (.md)')}</span></button>
-                  ${canAudio && state.localAudioCache !== 'text-only' ? `<button type="button" class="amm-item" id="btn-td-dl-audio">${ICONS.download}<span>${L('定位本机原声 (.wav/.m4a)', 'Reveal Local Audio')}</span></button>` : ''}
-                  ${canEdit ? `<div class="amm-sep"></div><button type="button" class="amm-item" id="btn-toggle-edit">${ICONS.edit}<span>${isEditing ? L('取消修改', 'Close Edit') : L('修改摘要', 'Edit Summary')}</span></button>` : ''}
-                  ${canEdit ? `<button type="button" class="amm-item" id="btn-toggle-priv">${ICONS.lock}<span>${asset.visibility === 'private' ? L('改为团队共享', 'Share with Team') : L('转为仅自己可见', 'Make Private')}</span></button>` : ''}
+                  ${canAudio && (asset.transcript || []).length ? `<button type="button" class="amm-item" id="btn-td-open-tx-menu">${ICONS.spark}<span>${L('全屏阅读原文', 'Full-Screen Reader')}</span></button>` : ''}
+                  <button type="button" class="amm-item" id="btn-td-copy-all">${ICONS.copy}<span>${L('复制摘要与原文', 'Copy All')}</span></button>
+                  <button type="button" class="amm-item" id="btn-td-export-md">${ICONS.download}<span>${L('导出 Markdown', 'Export .md')}</span></button>
+                  ${canAudio && state.localAudioCache !== 'text-only' ? `<button type="button" class="amm-item" id="btn-td-dl-audio">${ICONS.download}<span>${L('定位本机音频', 'Reveal Audio')}</span></button>` : ''}
+                  ${canEdit ? `<div class="amm-sep"></div><button type="button" class="amm-item" id="btn-toggle-edit">${ICONS.edit}<span>${isEditing ? L('取消修改', 'Cancel Edit') : L('修改摘要', 'Edit Summary')}</span></button>` : ''}
+                  ${canEdit ? `<button type="button" class="amm-item" id="btn-toggle-priv">${ICONS.lock}<span>${asset.visibility === 'private' ? L('改为共享', 'Share') : L('仅自己可见', 'Private')}</span></button>` : ''}
                 </div>
               </div>
             </div>
@@ -2541,19 +2476,6 @@
           <div class="td-headline-block">
             <h1>${esc(pick(asset.title))}</h1>
             ${!isEditing && asset.keyFact ? `<p>${esc(pick(asset.keyFact.note))}</p>` : ''}
-            ${!isEditing && asset.keyFact?.whyNot ? `<div class="ag-whynot-line" style="margin-top:8px;">${esc(pick(asset.keyFact.whyNot))}</div>` : ''}
-            ${!isEditing && asset._liveGraph ? (() => {
-              const g = asset._liveGraph;
-              const pairs = (g.interaction_pairs || []).slice(0, 2).map((x) => `${x.pair} (${x.exchanges}${L('轮', 'x')})`).join(' · ');
-              const m = asset._liveMetrics;
-              return `
-                <div class="td-graph-pill">
-                  <span>${L('对话关系', 'Dialogue')}: <strong>${esc(pairs || spkSummary)}</strong></span>
-                  ${g.overlap_events > 0 ? `<span>· ${L(`叠音 ${g.overlap_events} 处`, `${g.overlap_events} overlaps`)}${g.voxlock_separated_turns > 0 ? L(` (VoxLock 分离 ${g.voxlock_separated_turns} 段)`, ` (${g.voxlock_separated_turns} VoxLock)`) : ''}</span>` : ''}
-                  ${m?.speed_x_realtime ? `<span>· ${m.speed_x_realtime}x ${L('实时离线', 'RT Local')}</span>` : ''}
-                </div>
-              `;
-            })() : ''}
           </div>
 
           ${editBoxHTML}
@@ -2591,19 +2513,24 @@
     root.innerHTML = `
       <header class="pane-bar">
         <div class="pb-title">
-          <span>${esc(t('navToday'))}</span>
+          <span>${L('记录', 'Captures')}</span>
         </div>
-        <div style="display:flex;align-items:center;gap:7px;">
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-tss-pullback5m">${t('mbpPullbackBtn')}</button>
-          ${liveNow ? `<input type="file" id="inp-import-audio" accept=".wav,.m4a,.mp3,.caf,.aiff" hidden><button type="button" class="btn btn-default btn-sm" id="btn-import-audio">${ICONS.download}<span>${L('导入录音', 'Import Audio')}</span></button>` : ''}
-          <button type="button" class="btn btn-default btn-sm" id="btn-quick-prompt" title="⌘⇧Space">
-            ${ICONS.bolt}<span>${L('快速口述', 'Quick Prompt')}</span>
-          </button>
+        <div style="display:flex;align-items:center;gap:8px;">
+          ${liveNow ? `<button type="button" class="btn btn-ghost btn-sm" id="btn-open-daily-raw">${L('今日原文', 'Daily Raw')}</button>` : ''}
+          ${liveNow ? `<input type="file" id="inp-import-audio" accept=".wav,.m4a,.mp3,.caf,.aiff" hidden>` : ''}
+          <div class="apple-more-wrap">
+            <button type="button" class="btn btn-default btn-sm" id="btn-today-plus" aria-expanded="false" title="${L('更多采集操作', 'More actions')}">+</button>
+            <div class="apple-more-menu" id="today-plus-menu" hidden>
+              ${liveNow ? `<button type="button" class="amm-item" id="btn-import-audio">${ICONS.download}<span>${L('导入音频文件', 'Import Audio')}</span></button>` : ''}
+              <button type="button" class="amm-item" id="btn-quick-prompt">${ICONS.bolt}<span>${L('快速口述 (⌘⇧Space)', 'Quick Prompt')}</span></button>
+              <button type="button" class="amm-item" id="btn-tss-pullback5m">${ICONS.lock}<span>${L('近 5 分钟转私密', 'Last 5m Private')}</span></button>
+            </div>
+          </div>
           <button type="button" class="btn ${(liveNow ? liveAmb.active : state.isRecordingLive) ? 'btn-danger' : 'btn-primary'} btn-sm" id="btn-toggle-session">
             <span class="rec-dot ${(liveNow ? liveAmb.active : state.isRecordingLive) ? 'is-live' : ''}"></span>
             <span>${liveNow
-              ? (liveAmb.active ? L('24h 拾音中 · 暂停', '24h Live · Pause') : L('开启 24h 自动拾音', 'Start 24h Mic'))
-              : (state.isRecordingLive ? L(`停止 ${formatSec(state.liveRecSec)}`, `Stop ${formatSec(state.liveRecSec)}`) : L('录制会话', 'Record'))}</span>
+              ? (liveAmb.active ? L('拾音中 · 暂停', 'Live · Pause') : L('开启拾音', 'Start Mic'))
+              : (state.isRecordingLive ? L(`停止 ${formatSec(state.liveRecSec)}`, `Stop ${formatSec(state.liveRecSec)}`) : L('开始录制', 'Record'))}</span>
           </button>
         </div>
       </header>
@@ -2615,14 +2542,13 @@
             <div class="td-feed-controls">
               <div class="td-search-box">
                 ${ICONS.search}
-                <input type="text" id="td-search-input" value="${esc(state.todaySearch || '')}" placeholder="${L('搜索原话、人名或 App…', 'Search transcripts, people, apps…')}">
+                <input type="text" id="td-search-input" value="${esc(state.todaySearch || '')}" placeholder="${L('搜索记录…', 'Search…')}">
               </div>
               <div class="td-filter-row">
                 ${[
                   ['all', L('全部', 'All')],
-                  ['l2', L('L2 拍板', 'L2 Decisions')],
-                  ['l1', L('L1 讨论', 'L1 Notes')],
-                  ['noise', L('已拦截杂音', 'Filtered')]
+                  ['l2', L('拍板', 'Decisions')],
+                  ['noise', L('已过滤', 'Filtered')]
                 ].map(([k, lbl]) => `<button type="button" class="td-fchip ${filter === k ? 'is-active' : ''}" data-td-filter="${k}">${lbl}</button>`).join('')}
               </div>
             </div>
@@ -2644,35 +2570,20 @@
     $('#btn-empty-start-mic', root)?.addEventListener('click', () => $('#btn-toggle-session', root)?.click());
     $('#btn-empty-open-prism', root)?.addEventListener('click', () => { state.activeTab = 'agent'; renderAll(); });
 
-    // V59: RuttaBars 1.0 Native Capture Bridge actions + Daily Raw Transcript Reader
+    // V60: Compact + Menu & Daily Raw Transcript Reader
     $('#btn-open-daily-raw', root)?.addEventListener('click', () => openDailyRawTranscriptModal());
-    $('#btn-sync-ruttabars', root)?.addEventListener('click', async () => {
-      const btn = $('#btn-sync-ruttabars', root);
-      if (btn) btn.disabled = true;
-      const r = await liveEngine()?.syncRuttaBarsNow();
-      if (btn) btn.disabled = false;
-      if (r && r.ok) {
-        showToast(r.newSessions > 0
-          ? L(`✓ 已从 RuttaBars 同步 ${r.newSessions} 场新录音（${r.newRows} 句）`, `✓ Synced ${r.newSessions} new rounds (${r.newRows} rows)`)
-          : L(`✓ RuttaBars 已是最新（监听到 ${r.filesFound || 0} 个采集文件）`, `✓ Up to date (${r.filesFound || 0} journal files)`));
-        renderAll();
-      } else {
-        showToast(L('同步失败，请确认本机引擎运行中', 'Sync failed — check local engine'));
-      }
-    });
-    $('#btn-launch-ruttabars', root)?.addEventListener('click', async () => {
-      const r = await liveEngine()?.launchRuttaBars();
-      if (r && r.ok) {
-        showToast(L('✓ 已打开 RuttaBars 原生采集器（录音完成后将自动每 4 秒同步到此）', '✓ Launched RuttaBars native capture app'));
-        renderAll();
-      } else {
-        showToast(L(`未找到 RuttaBars.app：${r?.error || ''}`, `RuttaBars.app not found: ${r?.error || ''}`));
-      }
+    $('#btn-today-plus', root)?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const menu = $('#today-plus-menu', root);
+      if (!menu) return;
+      const open = menu.hidden;
+      menu.hidden = !open;
+      e.currentTarget.setAttribute('aria-expanded', String(open));
     });
 
     // Top Capture Controls
-    $('#btn-quick-prompt', root)?.addEventListener('click', triggerQuickPromptCapture);
-    $('#btn-import-audio', root)?.addEventListener('click', () => $('#inp-import-audio', root)?.click());
+    $('#btn-quick-prompt', root)?.addEventListener('click', () => { const m = $('#today-plus-menu', root); if (m) m.hidden = true; triggerQuickPromptCapture(); });
+    $('#btn-import-audio', root)?.addEventListener('click', () => { const m = $('#today-plus-menu', root); if (m) m.hidden = true; $('#inp-import-audio', root)?.click(); });
     $('#inp-import-audio', root)?.addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -3416,14 +3327,9 @@
         <div class="pb-title">
           <span class="pn-bar-orb" aria-hidden="true"></span>
           <span style="color:#F8FAFC;">PRISM</span>
-          <span class="pn-bar-tag">${live ? L('● 24H 自主智脑在线', '● AUTONOMOUS BRAIN LIVE') : L('离线预览', 'OFFLINE')}</span>
         </div>
         <div style="display:flex;align-items:center;gap:7px;">
-          <button type="button" class="pn-bar-btn ${state.prismShowEngine ? 'is-active' : ''}" id="btn-prism-toggle-eng">⚙️ ${L('引擎与边界', 'Engine & Rules')}</button>
-          <button type="button" class="pn-bar-btn is-mcp" id="btn-ag-copy-mcp" title="${esc(subUri)}">
-            <span class="led-dot ${live ? 'is-ready' : 'is-off'}" style="width:6px;height:6px;"></span>
-            <span>MCP</span>
-          </button>
+          <button type="button" class="pn-bar-btn ${state.prismShowEngine ? 'is-active' : ''}" id="btn-prism-toggle-eng">⚙️ ${L('引擎与边界', 'Settings')}</button>
         </div>
       </header>
 
@@ -4873,122 +4779,65 @@
       </section>
     `;
 
-    const rawAiIds = ['antigravity', 'claude', 'codex'];
-    const sortedAiIds = live
-      ? [...rawAiIds].sort((a, b) => {
-          const rank = (id) => {
-            const info = liveStatus?.clients?.[id];
-            if (info && info.detected === false) return 2;
-            if (isAppConnected(id)) return 0;
-            return 1;
-          };
-          return rank(a) - rank(b);
-        })
-      : rawAiIds;
-    const anyAiDetected = !live || rawAiIds.some((id) => liveStatus?.clients?.[id]?.detected !== false);
+    const realAppIds = ['antigravity', 'claude', 'codex', 'notion'];
+    const soonAppIds = ['slack', 'hubspot', 'gmail', 'apple'];
 
-    const groups = [
-      { key: 'ai', title: L('AI 助手与编程', 'AI & Coding'), sub: L('零弹窗热推 Hook · 本机 MCP', 'Zero-popup hook · Local MCP'), ids: sortedAiIds },
-      { key: 'proj', title: L('项目文档与团队通知', 'Projects & Chat'), sub: L('原位更新 · 3 行精简草稿', 'In-place updates · 3-line digests'), ids: ['notion', 'slack'] },
-      { key: 'crm', title: L('客户跟进与邮件', 'Sales & Mail'), sub: L('金额锁定 · 仅存草稿绝不代发', 'Amount locked · Drafts only'), ids: ['hubspot', 'gmail'] },
-      { key: 'local', title: L('本机私密与订阅流', 'Local Private & Feed'), sub: L('0ms 本机直写 · 零云端存储', '0ms on-Mac · Zero cloud'), ids: ['apple', '__voice_feed__'] }
-    ];
+    const appCalmDesc = (aid, isConn, notInstalled) => {
+      if (notInstalled) return L('本机未安装 · 点击查看安装与检测', 'Not installed on this Mac');
+      if (aid === 'antigravity') return L('对话自动带入最新语音背景', 'Auto context in every chat');
+      if (aid === 'claude') return L('Code 与 Desktop 实时同步', 'Synced with Code & Desktop');
+      if (aid === 'codex') return L('本机上下文与按需检索', 'Local context & on-demand recall');
+      if (aid === 'notion') {
+        return isConn
+          ? L(`${liveStatus?.notion?.workspaceName || 'Notion'} · 自动维护 Voice Hub`, `${liveStatus?.notion?.workspaceName || 'Notion'} · Voice Hub synced`)
+          : L('一键授权 · 自动沉淀结论与待办', '1-click auth · Sync notes & tasks');
+      }
+      return '';
+    };
 
-    const settingsListHTML = groups.map((g) => `
-      <section class="apple-list-group">
-        <div class="alg-head">
-          <strong>${esc(g.title)}</strong>
-          ${g.key === 'ai' && live
-            ? `<button type="button" class="alg-redetect-btn" id="btn-redetect-local-apps">${L('↻ 重新检测本机应用', '↻ Re-detect Local Apps')}</button>`
-            : `<span>${esc(g.sub)}</span>`}
-        </div>
-        ${g.key === 'ai' && live && !anyAiDetected ? `
-          <div class="alg-empty-ai-banner">
-            <span>${L('本机暂未检测到 Antigravity / Claude / Codex — 安装任意一款后点「重新检测」，或直接使用下方的开放本机 MCP 订阅。', 'No supported AI apps detected yet — install any app above and Re-detect, or use Open Local MCP below.')}</span>
+    const realCardsHTML = realAppIds.map((aid) => {
+      const isConn = isAppConnected(aid);
+      const isLiveClient = Boolean(LIVE_SUPPORTED_AI_IDS.includes(aid));
+      const clientInfo = (live && isLiveClient) ? liveStatus?.clients?.[aid] : null;
+      const notInstalled = Boolean(live && isLiveClient && clientInfo && clientInfo.detected === false);
+      let badgeTxt = isConn ? L('已连接', 'Connected') : L('连接', 'Connect');
+      if (notInstalled) badgeTxt = L('未安装', 'Not Installed');
+      else if (aid === 'notion' && liveStatus?.notion?.connected) {
+        badgeTxt = L(`已连接 · ${liveStatus.notion.databases?.length || 0} 库`, `Connected · ${liveStatus.notion.databases?.length || 0} DBs`);
+      }
+      return `
+        <button type="button" class="min-app-card ${notInstalled ? 'is-not-installed' : (isConn ? 'is-connected' : '')}" data-open-app-sheet="${aid}">
+          <div class="mac-top">
+            ${renderToolMark(aid, 'md')}
+            <span class="mac-pill ${notInstalled ? 'is-missing' : (isConn ? 'is-on' : '')}">
+              ${isConn && !notInstalled ? '<i class="mac-dot"></i>' : ''}
+              ${esc(badgeTxt)}
+            </span>
           </div>
-        ` : ''}
-        <div class="apple-list-card">
-          ${g.ids.map((aid) => {
-            if (aid === '__voice_feed__') {
-              return `
-                <button type="button" class="apple-app-row" id="btn-row-voice-feed">
-                  <span class="tool-mark is-md" style="background:#111318;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4"/><path d="M19.4 4.6a10.5 10.5 0 0 1 0 14.8"/><path d="M4.6 19.4a10.5 10.5 0 0 1 0-14.8"/></svg></span>
-                  <span class="aar-main">
-                    <strong>${L('订阅我的语音资产', 'Voice Asset Feed')}</strong>
-                    <small style="font-family:var(--mono);font-size:11px;">${esc(subState.mcpUri || 'mcp://localhost:41730/rutta-r1/stream')}</small>
-                  </span>
-                  <span class="aar-right">
-                    <span class="aar-state ${subOn ? 'is-on' : ''}">${subOn ? L('已开启', 'On') : L('已暂停', 'Off')}</span>
-                    <span class="aar-chev">›</span>
-                  </span>
-                </button>
-              `;
-            }
-            const c = connectorById(aid);
-            const isSoon = isComingSoonApp(aid);
-            const isConn = isAppConnected(aid);
-            const hwBlocked = isAppHardwareBlocked(aid);
-            const isLiveClient = Boolean(LIVE_SUPPORTED_AI_IDS.includes(aid));
-            const isLiveSaas = Boolean(LIVE_SUPPORTED_SAAS_IDS.includes(aid));
-            const clientInfo = (live && isLiveClient) ? liveStatus?.clients?.[aid] : null;
-            const notInstalled = Boolean(live && isLiveClient && clientInfo && clientInfo.detected === false);
-            let liveConnBadge = live ? L('已连接 · 本机直连', 'Connected · Live') : L('已连接', 'Connected');
-            if (aid === 'notion' && liveStatus?.notion?.connected) {
-              liveConnBadge = L(`已连接 · ${liveStatus.notion.databases?.length || 0} 库`, `Connected · ${liveStatus.notion.databases?.length || 0} DBs`);
-            }
-            if (aid === 'claude' && clientInfo?.surfaces) {
-              const cc = clientInfo.surfaces.claude_code?.installed;
-              const cd = clientInfo.surfaces.claude_desktop?.installed;
-              if (cc && cd) liveConnBadge = L('已连接 · Code + Desktop', 'Connected · Code + Desktop');
-              else if (cc) liveConnBadge = L('已连接 · Claude Code', 'Connected · Claude Code');
-              else if (cd) liveConnBadge = L('已连接 · Desktop', 'Connected · Desktop');
-            }
-            const rowClass = isSoon ? 'is-coming-soon' : (notInstalled ? 'is-not-installed' : '');
-            return `
-              <button type="button" class="apple-app-row ${rowClass}" data-open-app-sheet="${aid}">
-                ${renderToolMark(aid, 'md')}
-                <span class="aar-main">
-                  <strong>${esc(appLabel(aid))}${(isLiveClient || isLiveSaas) && isConn && !notInstalled ? '<span class="aar-live-dot" title="Connected"></span>' : ''}</strong>
-                  <small>${isSoon
-                    ? L('即将支持 · 点此可预览目标写入效果', 'Coming soon · Click to preview target workflow')
-                    : notInstalled
-                      ? L('本机未安装 · 点此查看下载与重新检测', 'Not installed on this machine · Click to download or re-detect')
-                      : aid === 'notion'
-                        ? (isConn
-                            ? L(`${liveStatus?.notion?.workspaceName || 'Notion'} · 自动适配现有表结构与 Relation 关联`, `${liveStatus?.notion?.workspaceName || 'Notion'} · Auto schema & Relations`)
-                            : L('直连你现有的 Meetings / Tasks / Projects 数据库（支持 30 秒实测）', 'Connects to your existing Meetings / Tasks / Projects DBs'))
-                        : esc(pick(c?.trustBrief) || '')}</small>
-                </span>
-                <span class="aar-right">
-                  <span class="aar-state ${isSoon ? 'is-soon' : (notInstalled ? 'is-missing' : (isConn ? 'is-on' : ''))}">
-                    ${isSoon
-                      ? L('即将支持', 'Coming Soon')
-                      : notInstalled
-                        ? L('未安装', 'Not Installed')
-                        : isConn
-                          ? liveConnBadge
-                          : hwBlocked ? L('需个人 R1', 'Needs R1') : (aid === 'notion' ? L('连接实测', 'Connect') : L('一键授权', 'Authorize'))}
-                  </span>
-                  <span class="aar-chev">›</span>
-                </span>
-              </button>
-            `;
-          }).join('')}
-        </div>
-      </section>
+          <div class="mac-body">
+            <strong>${esc(appLabel(aid))}</strong>
+            <small>${esc(appCalmDesc(aid, isConn, notInstalled))}</small>
+          </div>
+        </button>
+      `;
+    }).join('');
+
+    const soonPillsHTML = soonAppIds.map((aid) => `
+      <button type="button" class="min-soon-chip" data-open-app-sheet="${aid}">
+        ${renderToolMark(aid, 'sm')}
+        <span>${esc(aid === 'gmail' ? 'Gmail & Cal' : appLabel(aid))}</span>
+      </button>
     `).join('');
+
+    const realConnectedCount = realAppIds.filter((id) => isAppConnected(id)).length;
 
     root.innerHTML = `
       <header class="pane-bar">
         <div class="pb-title">
-          <span>${esc(t('navApps'))}</span>
-          <span class="pb-meta">${L(`AI 直连 ${connectedCount}/${LIVE_SUPPORTED_AI_IDS.length} · Notion ${isAppConnected('notion') ? '已直连' : '可直连实测'}`, `${connectedCount}/${LIVE_SUPPORTED_AI_IDS.length} AI Live · Notion ${isAppConnected('notion') ? 'Connected' : 'Ready'}`)}</span>
+          <span>${L('分发', 'Apps')}</span>
+          <span class="pb-meta">${L(`已连接 ${realConnectedCount}/${realAppIds.length}`, `${realConnectedCount}/${realAppIds.length} Connected`)}</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
-          <button type="button" class="studio-sub-entry-btn" id="btn-open-subscribe-sheet">
-            <span class="led-dot ${subOn ? 'is-ready' : 'is-off'}"></span>
-            <span>${L('订阅我的语音资产', 'Voice Asset Feed')}</span>
-          </button>
           <button type="button" class="btn btn-default btn-sm" id="btn-open-prompt-pair">
             ${ICONS.spark}<span>${L('让 AI 自动接入', 'AI Auto-Connect')}</span>
           </button>
@@ -4996,10 +4845,22 @@
       </header>
 
       <div class="scroll-y">
-        <div class="apps-clean-wrap">
+        <div class="apps-clean-wrap apps-min-wrap">
           ${officialFlowBannerHTML}
-          <div class="apps-settings-grid">
-            ${settingsListHTML}
+
+          <div class="min-apps-grid">
+            ${realCardsHTML}
+          </div>
+
+          <div class="min-apps-footer">
+            <div class="maf-soon">
+              <span class="maf-lbl">${L('即将支持', 'Coming soon')}</span>
+              <div class="maf-chips">${soonPillsHTML}</div>
+            </div>
+            <div class="maf-links">
+              ${live ? `<button type="button" class="maf-link" id="btn-redetect-local-apps">${L('↻ 重新检测', '↻ Re-detect')}</button>` : ''}
+              <button type="button" class="maf-link" id="btn-open-subscribe-sheet">${L('开放 MCP 订阅 ›', 'Local MCP ›')}</button>
+            </div>
           </div>
         </div>
       </div>
@@ -5718,168 +5579,116 @@
       { k: '24h', l: '24h' },
       { k: '7d', l: state.lang === 'zh' ? '7 天' : '7d' },
       { k: '30d', l: state.lang === 'zh' ? '30 天' : '30d' },
-      { k: 'text-only', l: state.lang === 'zh' ? '仅留文字' : 'Text only' }
+      { k: 'text-only', l: state.lang === 'zh' ? '仅文字' : 'Text' }
     ];
 
     const liveEngWrap = liveEngine();
     const audioEng = liveEngWrap ? liveEngWrap.getAudioEngine() : null;
     const rbBridge = liveEngWrap ? (liveEngWrap.getStatus()?.ruttabarsBridge || null) : null;
-    const liveAudioEngineHTML = liveEngWrap ? (() => {
-      const models = audioEng?.models || {};
-      const readyCount = [
-        models.silero_vad_v5, models.gtcrn_denoiser, models.campplus_zh_en,
-        models.pyannote_seg_3_0 || models.reverb_diarization_v1, models.sense_voice_int8, models.voxlock_tse
-      ].filter(Boolean).length;
-      const nc = audioEng?.nativeCapture || {};
-      const prefDev = nc.preferredInput;
-      const vps = audioEng?.enrolledSpeakers || [];
-      return `
-        ${rbBridge ? `
-          <div class="apple-section-label">
-            <span>${L('RuttaBars 1.0 原生采集器（master 合并版）', 'RuttaBars 1.0 Native Capture (master)')}</span>
-            <span style="font-family:var(--mono);font-size:11px;color:${rbBridge.appRunning ? '#15803D' : 'var(--label-3)'};">● ${rbBridge.appRunning ? L('采集器运行中', 'Running') : rbBridge.appInstalled ? L('已安装待启动', 'Ready to Launch') : L('待安装', 'Not Found')}</span>
-          </div>
-          <div class="prop-group" style="margin-bottom:16px;">
-            <div class="prop-row">
-              <div>
-                <div style="font-weight:580;color:var(--ink);">${L('macOS 原生声纹 + 多引擎采集客户端 (RuttaBars.app)', 'macOS Native Voiceprint & Capture App (RuttaBars.app)')}</div>
-                <div style="font-size:11.5px;color:var(--label-3);">${L(
-                  `本地模型：${rbBridge.localModelsReady ? 'CAM++ · Silero VAD · SenseVoice 已装齐' : '未下载'} · 已联动 ${rbBridge.totalRoundsIngested || 0} 场实录（${rbBridge.totalRowsConsumed || 0} 句）`,
-                  `LocalModels: ${rbBridge.localModelsReady ? 'CAM++ · Silero VAD · SenseVoice Ready' : 'Missing'} · Synced ${rbBridge.totalRoundsIngested || 0} rounds (${rbBridge.totalRowsConsumed || 0} rows)`
-                )}</div>
-              </div>
-              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-                <button type="button" class="btn btn-default btn-sm" id="btn-myr1-sync-rb">${L('↻ 立即同步', '↻ Sync Now')}</button>
-                <button type="button" class="btn btn-primary btn-sm" id="btn-myr1-launch-rb" ${rbBridge.appInstalled ? '' : 'disabled'}>${rbBridge.appRunning ? L('切到 RuttaBars ↗', 'Focus App ↗') : L('打开 RuttaBars.app', 'Launch App')}</button>
-              </div>
-            </div>
-          </div>
-        ` : ''}
-        <div class="apple-section-label">
-          <span>${L('本机多说话人采集与声纹引擎（100% 离线）', 'Local Multi-Speaker & Voiceprint Engine (100% Offline)')}</span>
-          <span style="font-family:var(--mono);font-size:11px;color:#15803D;">● ${readyCount}/6 ONNX ${L('就绪', 'Ready')}</span>
-        </div>
-        <div class="prop-group">
-          <div class="prop-row">
-            <div>
-              <div style="font-weight:580;color:var(--ink);">${L('多人分离 · 叠音目标提取 · 防漂移声纹', 'Diarization · VoxLock Overlap TSE · Anti-Drift ID')}</div>
-              <div style="font-size:11.5px;color:var(--label-3);">${L('Pyannote-3.0 + 3D-Speaker CAM++ + VoxLock + SenseVoice int8（M4 实测 ~13.7× 实时速度）', 'Pyannote-3.0 + CAM++ + VoxLock + SenseVoice int8 (~13.7x real-time on M4)')}</div>
-            </div>
-            <span class="tag tag-green">${audioEng?.workerOnline ? L('常驻热启中', 'Warm & Live') : L('启动中', 'Starting')}</span>
-          </div>
-          <div class="prop-row">
-            <div>
-              <div style="font-weight:580;color:var(--ink);">${L('macOS 原生后台采集进程（关网页仍 24h 采集）', 'macOS Native Background Daemon (No Browser Needed)')}</div>
-              <div style="font-size:11.5px;color:var(--label-3);">${prefDev
-                ? L(`已锁定非蓝牙麦：${esc(prefDev.name)}（AirPods 听歌不降单声道）`, `Locked non-BT input: ${esc(prefDev.name)} (AirPods stay A2DP stereo)`)
-                : L('Swift CoreAudio 原生常驻守护进程', 'Swift CoreAudio background capture daemon')}</div>
-            </div>
-            <button type="button" class="switch" id="sw-native-daemon" role="switch" aria-checked="${Boolean(nc.running)}"></button>
-          </div>
-          <div class="prop-row" style="flex-direction:column;align-items:stretch;gap:4px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-              <div>
-                <div style="font-weight:580;color:var(--ink);">${L(`本机已录入声纹库（${vps.length} 人）`, `Local Enrolled Voiceprints (${vps.length})`)}</div>
-                <div style="font-size:11.5px;color:var(--label-3);">${L('每人录 4 秒即生成多模板 CAM++ 质心 + VoxLock 叠音参考音，跨麦克风防漂移', '4s clip builds multi-template CAM++ centroid + VoxLock overlap reference')}</div>
-              </div>
-            </div>
-            <div class="vp-chip-list">
-              ${vps.length ? vps.map((vp) => `
-                <span class="vp-chip">
-                  <span class="led-dot is-ready" style="width:6px;height:6px;"></span>
-                  <strong>${esc(vp.name)}</strong>
-                  <small>${vp.template_count || 1}${L('模板', 'tpl')} · ${vp.has_ref_wav ? 'VoxLock' : 'ID'}</small>
-                  <button type="button" class="vp-chip-del" data-del-vp="${esc(vp.speaker_id)}" title="${L('删除声纹', 'Delete voiceprint')}">×</button>
-                </span>
-              `).join('') : `<span style="font-size:11.5px;color:var(--label-3);">${L('暂未录入声纹，请在下方输入姓名并录 4 秒', 'No voiceprints yet — enter a name and record 4s below')}</span>`}
-            </div>
-            <div class="vp-enroll-bar">
-              <input type="text" id="in-vp-name" placeholder="${L('姓名（如 莫哥）', 'Name (e.g. Maya)')}">
-              <input type="text" id="in-vp-role" placeholder="${L('角色（可选）', 'Role (optional)')}">
-              <button type="button" class="btn btn-primary btn-sm" id="btn-vp-enroll-4s">${ICONS.mic}<span>${L('对着 Mac 录 4 秒录入声纹', 'Record 4s Voiceprint')}</span></button>
-            </div>
-          </div>
-        </div>
-      `;
-    })() : '';
+    const models = audioEng?.models || {};
+    const readyCount = [
+      models.silero_vad_v5, models.gtcrn_denoiser, models.campplus_zh_en,
+      models.pyannote_seg_3_0 || models.reverb_diarization_v1, models.sense_voice_int8, models.voxlock_tse
+    ].filter(Boolean).length;
+    const nc = audioEng?.nativeCapture || {};
+    const vps = audioEng?.enrolledSpeakers || [];
 
     root.innerHTML = `
       <header class="pane-bar">
         <div class="pb-title">
-          <span>${esc(t('navMyR1'))}</span>
+          <span>${L('设置', 'Settings')}</span>
         </div>
       </header>
 
       <div class="scroll-y">
-        <div class="audio-settings-wrap">
-          ${liveAudioEngineHTML}
-          <div class="apple-section-label">
-            <span>${L('音频输入与蓝牙立体声保护', 'Audio Input & Bluetooth Stereo Lock')}</span>
-          </div>
-          <div class="prop-group">
-            <div class="prop-row">
-              <div>
-                <div style="font-weight:580;color:var(--ink);">${L('录音输入源', 'Microphone Input')}</div>
-                <div style="font-size:11.5px;color:var(--label-3);">${L('免硬件可用 Mac 内置麦，插上 R1 解锁合盖 24h 收录', 'Use Mac built-in mic today, or R1 for 24h lid-closed capture')}</div>
-              </div>
-              <div class="apple-seg">
-                <button type="button" class="apple-seg-btn ${state.micInputMode === 'mac' || !dev ? 'is-active' : ''}" data-mic-mode="mac">${L('Mac 内置麦', 'Mac Mic')}</button>
-                <button type="button" class="apple-seg-btn ${state.micInputMode === 'r1' && dev ? 'is-active' : ''}" data-mic-mode="r1" ${dev ? '' : 'disabled'}>${dev ? `${finishLabel(dev.finish)} R1` : 'R1'}</button>
-              </div>
-            </div>
-            <div class="prop-row">
-              <div>
-                <div style="font-weight:580;color:var(--ink);">${L('锁定蓝牙耳机立体声输出 (A2DP)', 'Lock Bluetooth Headphones in Stereo (A2DP)')}</div>
-                <div style="font-size:11.5px;color:var(--label-3);">${L('口述或会话时绝不占用蓝牙耳机麦，听歌音质不降单声道', 'Never switches AirPods to mono HFP while speaking')}</div>
-              </div>
-              <button type="button" class="switch" id="sw-bt-stereo" role="switch" aria-checked="${state.btStereoLock}"></button>
-            </div>
-          </div>
-
-          ${dev && state.micInputMode !== 'mac' ? `
+        <div class="audio-settings-wrap min-settings-wrap">
+          ${liveEngWrap ? `
             <div class="apple-section-label">
-              <span>${L('Rutta Bar R1 硬件状态', 'Rutta Bar R1 Hardware')}</span>
-              <div class="apple-seg">
-                <button type="button" class="apple-seg-btn ${state.hwPhotoMode === 'finish' ? 'is-active' : ''}" data-hw-photo="finish">${L('机身', '3D')}</button>
-                <button type="button" class="apple-seg-btn ${state.hwPhotoMode === 'switch' ? 'is-active' : ''}" data-hw-photo="switch">${L('滑键', 'Switch')}</button>
-                <button type="button" class="apple-seg-btn ${state.hwPhotoMode === 'closed' ? 'is-active' : ''}" data-hw-photo="closed">${L('合盖', 'Closed')}</button>
-              </div>
+              <span>${L(`声纹库 · ${vps.length} 人`, `Voiceprints · ${vps.length}`)}</span>
+              <span style="font-size:11px;color:var(--label-3);">${L('原声 100% 留存本机', '100% On-Device')}</span>
             </div>
-            <div class="apple-card apple-card-pad">
-              ${hwVisualHTML}
+            <div class="prop-group">
+              <div class="prop-row" style="flex-direction:column;align-items:stretch;gap:10px;">
+                <div class="vp-chip-list">
+                  ${vps.length ? vps.map((vp) => `
+                    <span class="vp-chip">
+                      <span class="led-dot is-ready" style="width:6px;height:6px;"></span>
+                      <strong>${esc(vp.name)}</strong>
+                      <button type="button" class="vp-chip-del" data-del-vp="${esc(vp.speaker_id)}" title="${L('删除声纹', 'Delete')}">×</button>
+                    </span>
+                  `).join('') : `<span style="font-size:12px;color:var(--label-3);">${L('暂未录入声纹', 'No voiceprints yet')}</span>`}
+                </div>
+                <div class="vp-enroll-bar">
+                  <input type="text" id="in-vp-name" placeholder="${L('姓名', 'Name')}">
+                  <input type="text" id="in-vp-role" placeholder="${L('角色（可选）', 'Role (optional)')}">
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-vp-enroll-4s">${ICONS.mic}<span>${L('录 4 秒添加', 'Record 4s')}</span></button>
+                </div>
+              </div>
             </div>
           ` : ''}
 
           <div class="apple-section-label">
-            <span>${L('声纹与本机隐私', 'Voiceprint & Local Data')}</span>
+            <span>${L('拾音与隐私', 'Capture & Privacy')}</span>
           </div>
           <div class="prop-group">
-            <div class="prop-row">
-              <span>${esc(t('visLabel'))}</span>
-              <div class="apple-seg">
-                <button type="button" class="apple-seg-btn ${me.visibility === 'team' ? 'is-active' : ''}" data-my-vis="team">${t('visTeam')}</button>
-                <button type="button" class="apple-seg-btn ${me.visibility === 'self' ? 'is-active' : ''}" data-my-vis="self">${esc(selfVisShort(me))}</button>
-                <button type="button" class="apple-seg-btn ${me.visibility === 'pause30' ? 'is-active' : ''}" data-my-vis="pause30">${t('visPause')}</button>
+            ${liveEngWrap ? `
+              <div class="prop-row">
+                <div>
+                  <div style="font-weight:560;color:var(--ink);">${L('后台静默采集', 'Background Capture')}</div>
+                  <div style="font-size:11.5px;color:var(--label-3);">${L('关闭浏览器窗口后仍在本机持续监听', 'Keeps capturing on Mac even when this window is closed')}</div>
+                </div>
+                <button type="button" class="switch" id="sw-native-daemon" role="switch" aria-checked="${Boolean(nc.running)}"></button>
               </div>
+            ` : ''}
+            <div class="prop-row">
+              <div>
+                <div style="font-weight:560;color:var(--ink);">${L('保护蓝牙耳机音质', 'Bluetooth Stereo Lock')}</div>
+                <div style="font-size:11.5px;color:var(--label-3);">${L('锁定立体声输出 (A2DP)，说话时耳机不降音质', 'Keeps AirPods in stereo A2DP while capturing')}</div>
+              </div>
+              <button type="button" class="switch" id="sw-bt-stereo" role="switch" aria-checked="${state.btStereoLock}"></button>
             </div>
             <div class="prop-row">
-              <span>${L('个人声纹校准', 'Personal Voiceprint')}</span>
-              <button type="button" class="btn btn-default btn-sm" id="btn-recalibrate-self">${L('重新校准', 'Recalibrate')}</button>
-            </div>
-            <div class="prop-row">
-              <span>${L('本机原声留存周期', 'Local Audio Retention')}</span>
+              <div style="font-weight:560;color:var(--ink);">${L('本机原声留存', 'Audio Retention')}</div>
               <div class="apple-seg">
                 ${cacheOpts.map((co) => `<button type="button" class="apple-seg-btn ${state.localAudioCache === co.k ? 'is-active' : ''}" data-cache-opt="${co.k}">${esc(co.l)}</button>`).join('')}
               </div>
             </div>
             <div class="prop-row">
-              <div>
-                <div style="font-weight:580;color:var(--ink);">${L('批量导出本机记录（零锁定）', 'Export All Local Captures')}</div>
-                <div style="font-size:11.5px;color:var(--label-3);">${L('随时导出全部记录为标准 Markdown，不设付费墙', 'Download all transcripts as plain Markdown anytime')}</div>
-              </div>
-              <button type="button" class="btn btn-default btn-sm" id="btn-export-all-md">${ICONS.download}<span>${L('导出全部 .md', 'Export All .md')}</span></button>
+              <div style="font-weight:560;color:var(--ink);">${L('导出全部本机记录', 'Export All Captures')}</div>
+              <button type="button" class="btn btn-default btn-sm" id="btn-export-all-md">${ICONS.download}<span>${L('导出 Markdown', 'Export .md')}</span></button>
             </div>
           </div>
+
+          ${liveEngWrap ? `
+            <details class="min-adv-details">
+              <summary>${L('高级 · 本机引擎与外部采集器', 'Advanced · Local Engine & External Capture')}</summary>
+              <div class="prop-group" style="margin-top:8px;">
+                <div class="prop-row">
+                  <div>
+                    <div style="font-weight:560;color:var(--ink);">${L('本机离线音频引擎', 'Built-in Offline Audio Engine')}</div>
+                    <div style="font-size:11.5px;color:var(--label-3);">${L(`ONNX 模型 ${readyCount}/6 就绪 · ${audioEng?.workerOnline ? '常驻热启中' : '待机'}`, `ONNX ${readyCount}/6 ready · ${audioEng?.workerOnline ? 'Warm' : 'Idle'}`)}</div>
+                  </div>
+                  <span class="tag tag-green">${audioEng?.workerOnline ? L('正常', 'OK') : L('待机', 'Idle')}</span>
+                </div>
+                ${rbBridge ? `
+                  <div class="prop-row">
+                    <div>
+                      <div style="font-weight:560;color:var(--ink);">${L('RuttaBars 外部采集器（可选）', 'RuttaBars External App (Optional)')}</div>
+                      <div style="font-size:11.5px;color:var(--label-3);">${rbBridge.appRunning
+                        ? L(`后台自动同步中 · 已联动 ${rbBridge.totalRoundsIngested || 0} 场`, `Auto-syncing · ${rbBridge.totalRoundsIngested || 0} rounds`)
+                        : rbBridge.appInstalled
+                          ? L('已安装于本机 · 平时无需单独打开', 'Installed · Silent background sync when running')
+                          : L('未安装（本页面自带完整拾音，不受影响）', 'Not installed (built-in capture works standalone)')}</div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                      <button type="button" class="btn btn-ghost btn-sm" id="btn-myr1-sync-rb">${L('同步', 'Sync')}</button>
+                      ${rbBridge.appInstalled ? `<button type="button" class="btn btn-default btn-sm" id="btn-myr1-launch-rb">${L('打开 ↗', 'Open ↗')}</button>` : ''}
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            </details>
+          ` : ''}
         </div>
       </div>
     `;

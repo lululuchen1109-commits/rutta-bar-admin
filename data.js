@@ -165,8 +165,8 @@ window.createInitialRuttaState = function () {
       lastTestOk: false
     },
 
-    showMenubar: true,
-    windowZoomed: false,
+    showMenubar: false,
+    windowZoomed: true,
     soundEnabled: true,
     cleanShot: false,
 
