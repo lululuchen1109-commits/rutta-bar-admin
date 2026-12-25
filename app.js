@@ -1001,7 +1001,7 @@
 
     const liveForChrome = liveEngine();
     const liveStChrome = liveForChrome ? liveForChrome.getStatus() : null;
-    const realName = liveStChrome?.profile?.userName || me.name || '雪剑';
+    const realName = liveStChrome?.profile?.userName || (liveStChrome ? L('我', 'Me') : (me.name || L('我', 'Me')));
     const realRole = liveStChrome?.profile?.userRole || pick(me.role).split('·')[0].trim() || L('产品负责人', 'Product');
     const sessTotal = liveStChrome?.sessionCount ?? visAssets.length;
     const filteredTotal = liveStChrome?.state?.filteredNoiseCount || 0;
@@ -2695,8 +2695,8 @@
           </p>
           <div style="display:flex;gap:8px;margin-top:4px;">
             ${liveNow
-              ? `<button type="button" class="btn btn-primary btn-sm" id="btn-empty-start-mic">${L('开启 24h 自动拾音', 'Start 24h Mic')}</button>
-                 <button type="button" class="btn btn-default btn-sm" id="btn-empty-open-prism">${L('查看 PRISM (Agent)', 'Open PRISM (Agent)')}</button>`
+              ? `<button type="button" class="btn btn-primary btn-sm" id="btn-empty-start-mic">${isDesktopAppHost() ? L('开始录音', 'Start Recording') : L('开启 24h 自动拾音', 'Start 24h Mic')}</button>
+                 <button type="button" class="btn btn-default btn-sm" id="btn-empty-enroll-vp">${L('录入我的声纹', 'Enroll Voiceprint')}</button>`
               : `<a class="btn btn-primary btn-sm" href="http://127.0.0.1:41730/?role=leo&tab=today&skip=1" style="text-decoration:none;display:inline-flex;align-items:center;">${L('切换本机直连 (127.0.0.1:41730) ↗', 'Open Local Engine ↗')}</a>`}
           </div>
         </div>
@@ -2845,10 +2845,12 @@
     wireHardwareCapsule(root);
 
     $('#btn-empty-start-mic', root)?.addEventListener('click', () => {
+      if (isDesktopAppHost() && triggerPrimaryRecordToggle()) return;
       state.captureSourceMode = 'builtin';
       localStorage.setItem('rutta_capture_source', 'builtin');
       renderAll();
     });
+    $('#btn-empty-enroll-vp', root)?.addEventListener('click', () => { state.activeTab = 'my-r1'; renderAll(); });
     $('#btn-empty-open-daily-raw', root)?.addEventListener('click', () => openDailyRawTranscriptModal());
     $('#btn-empty-open-prism', root)?.addEventListener('click', () => { state.activeTab = 'agent'; renderAll(); });
 
@@ -2878,7 +2880,7 @@
       showToast(L('已结束本段，正在转写并同步至时间线…', 'Sealing clip & transcribing…'));
     });
     $('#btn-launch-ruttabars', root)?.addEventListener('click', async () => {
-      if (postNativeCmd('togglePrimaryRecording')) return;
+      if (triggerPrimaryRecordToggle()) return;
       const r = await liveEngine()?.launchRuttaBars();
       if (r && r.ok) {
         showToast(L('✓ 已打开 Rutta Bar 桌面客户端', '✓ Opened Rutta Bar desktop app'));
@@ -4948,7 +4950,7 @@
     const live = liveEngine();
     const liveStatus = live ? live.getStatus() : null;
     const liveAmb = live ? live.getAmbientState() : null;
-    const liveUserName = liveStatus?.profile?.userName || '雪剑';
+    const liveUserName = liveStatus?.profile?.userName || L('我', 'Me');
     const liveLatestSession = (live?.getSessions() || [])[0] || null;
 
     const appLabel = (id) => (id === 'gmail' ? 'Gmail & Google Calendar' : (connectorById(id)?.name || id));
@@ -5186,7 +5188,7 @@
     $('#btn-rfb-live-mic', root)?.addEventListener('click', async () => {
       const lv = liveEngine();
       if (!lv) return;
-      if (postNativeCmd('togglePrimaryRecording')) return;
+      if (triggerPrimaryRecordToggle()) return;
       const ambNow = lv.getAmbientState();
       if (!ambNow.active) {
         const res = await lv.startAmbient();
@@ -8819,7 +8821,7 @@
     const durSec = Math.max(5, Number(s.duration_sec) || Math.max(12, (s.turns?.length || 1) * 8));
     const durStr = formatSec(durSec);
     const speakerNames = (s.participants || []).map((p) => p.name || p.speaker_id).filter(Boolean);
-    const spkLabel = speakerNames.join(' · ') || liveStatus?.profile?.userName || '雪剑';
+    const spkLabel = speakerNames.join(' · ') || liveStatus?.profile?.userName || L('我', 'Me');
     const rawTitle = (s.title || s.summary || '本机语音记录').trim();
     const shortTitle = rawTitle.length > 34 ? `${rawTitle.slice(0, 34)}…` : rawTitle;
     const summaryText = (s.summary || rawTitle).trim();
