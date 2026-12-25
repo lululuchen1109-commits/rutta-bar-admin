@@ -51,7 +51,7 @@
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
-      const extra = url.startsWith('http://127.0.0.1') ? { targetAddressSpace: 'loopback' } : {};
+      const extra = (url.startsWith('http://127.0.0.1') || url.startsWith('http://localhost')) ? { targetAddressSpace: 'loopback' } : {};
       const res = await fetch(url, { ...extra, ...opts, signal: ctrl.signal });
       if (!res.ok) return null;
       return await res.json();
@@ -128,7 +128,7 @@
   async function probeEngine(opts = {}) {
     const host = window.location.hostname;
     const isLocalHost = host === '127.0.0.1' || host === 'localhost';
-    const candidates = isLocalHost ? [''] : [DEFAULT_LOCAL];
+    const candidates = isLocalHost ? [''] : [DEFAULT_LOCAL, 'http://localhost:41730'];
     const timeoutMs = opts.interactive ? 3000 : (isLocalHost ? 2000 : 1200);
     for (const prefix of candidates) {
       const data = await fetchJson(`${prefix}/api/status`, {}, timeoutMs);

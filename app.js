@@ -4288,26 +4288,36 @@
             <p style="margin:0;font-size:12.5px;color:var(--label-2);line-height:1.6;">
               ${L('点击下方按钮后会弹出 Notion 官方确认页，选好想同步的页面点「允许访问」即可。Rutta 会自动避开长期未用的旧表，只在你一眼可见的顶层入口建立收件箱，或精准联动近期活跃看板。', 'Approve access once in Notion’s official popup — Rutta ignores archived databases, creates a clean top-level Voice Hub, and only updates active workspaces when matched.')}
             </p>
-            ${notionStatus?.oauthReady ? `
-              <div style="margin-top:4px;">
+            ${live && notionStatus?.oauthReady ? `
+              <div style="margin-top:6px;">
                 <a class="btn btn-primary" href="${esc(live?.getBaseUrl()?.replace('127.0.0.1', 'localhost') || 'http://localhost:41730')}/api/notion/oauth/start" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;">${L('一键授权连接 Notion ↗', 'Connect Notion ↗')}</a>
               </div>
+            ` : !live ? `
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;">
+                <a class="btn btn-primary" href="http://localhost:41730/api/notion/oauth/start" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;">${L('一键授权连接 Notion ↗', 'Connect Notion ↗')}</a>
+                <a class="btn btn-default btn-sm" href="http://localhost:41730/?role=${encodeURIComponent(state.currentAccountId)}&tab=apps&skip=1&openApp=notion" style="text-decoration:none;display:inline-flex;align-items:center;height:32px;">${L('切换到本机控制台 ↗', 'Open Local Console ↗')}</a>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-notion-probe-local" style="height:32px;">↻ ${L('重试检测本机', 'Retry Local')}</button>
+              </div>
+              <p style="margin:6px 0 0;font-size:11.5px;color:var(--label-3);line-height:1.55;">
+                ${L('说明：网页端依赖本机 Rutta Bar 桌面端（v75）完成 Notion 官方 OAuth 安全回调（纯静态网页无法直接保存 OAuth 密钥）。如本机已启动 Rutta Bar，直接点上方按钮即可跳过浏览器拦截完成一键授权；如尚未安装桌面端，请先安装或点击下方「看同步效果示意」。', 'Note: Notion OAuth callback is handled locally by Rutta Bar Desktop (v75). If Rutta Bar is running on your Mac, click Connect Notion above directly; otherwise install the desktop app first or preview below.')}
+              </p>
             ` : `
-              <div class="notion-empty-db-box" style="margin-top:2px;">
-                <strong>${L('首次启用一键授权（仅需内部研发配置 1 次，客户不会看到）', '1-Time Internal App Config (Hidden from End Users)')}</strong>
-                <div style="font-size:11.5px;margin-top:4px;">Redirect URI: <code>${esc(notionStatus?.oauthRedirectUri || 'http://localhost:41730/api/notion/oauth/callback')}</code></div>
-                <div class="nsc-input-row" style="margin-top:8px;">
-                  <input type="text" id="notion-oauth-cid" placeholder="OAuth Client ID" autocomplete="off">
-                  <input type="password" id="notion-oauth-csec" placeholder="OAuth Client Secret" autocomplete="off">
-                  <button type="button" class="btn btn-primary btn-sm" id="btn-notion-save-oauth" ${!live ? 'disabled' : ''}>${L('保存', 'Save')}</button>
-                </div>
+              <div style="margin-top:6px;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,0.03);border:1px solid var(--border);font-size:12px;color:var(--label-2);line-height:1.55;">
+                <strong>${L('请升级到最新 v75 安装包后一键授权', 'Upgrade to v75 for 1-Click Notion Auth')}</strong>
+                <div style="margin-top:3px;">${L('当前本机后台运行的是旧版 Rutta 引擎（不含内置一键授权配置）。重新打开最新 v75 安装包并双击「首次打不开请双击我」重启后，此处会自动显示一键授权按钮，无需手填任何 ID/密钥。', 'Your local engine is an older build without built-in OAuth. Install v75 and run the launcher script to unlock 1-click Notion auth with zero manual IDs.')}</div>
               </div>
             `}
-            <details style="margin-top:4px;font-size:11.2px;color:var(--label-3);">
-              <summary style="cursor:pointer;user-select:none;">${L('开发者备用：使用 Token 连接', 'Developer fallback: Token')}</summary>
+            <details style="margin-top:6px;font-size:11.2px;color:var(--label-3);">
+              <summary style="cursor:pointer;user-select:none;">${L('开发者备用：使用 Token 或自定义 OAuth App', 'Developer fallback: Token or Custom OAuth App')}</summary>
               <div class="nsc-input-row" style="margin-top:8px;">
                 <input type="password" id="notion-token-input" placeholder="ntn_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off">
-                <button type="button" class="btn btn-default btn-sm" id="btn-notion-connect" ${!live ? 'disabled' : ''}>${L('连接', 'Connect')}</button>
+                <button type="button" class="btn btn-default btn-sm" id="btn-notion-connect" ${!live ? 'disabled' : ''}>${L('Token 连接', 'Connect Token')}</button>
+              </div>
+              <div style="font-size:11px;margin-top:8px;color:var(--label-3);">Redirect URI: <code>${esc(notionStatus?.oauthRedirectUri || 'http://localhost:41730/api/notion/oauth/callback')}</code></div>
+              <div class="nsc-input-row" style="margin-top:6px;">
+                <input type="text" id="notion-oauth-cid" placeholder="OAuth Client ID" autocomplete="off">
+                <input type="password" id="notion-oauth-csec" placeholder="OAuth Client Secret" autocomplete="off">
+                <button type="button" class="btn btn-default btn-sm" id="btn-notion-save-oauth" ${!live ? 'disabled' : ''}>${L('保存', 'Save')}</button>
               </div>
             </details>
           </div>
@@ -4519,6 +4529,20 @@
         <button type="button" class="btn btn-default" id="btn-ad-preview">${ICONS.playCircle}<span>${L('看同步效果示意', 'See Example')}</span></button>
         <button type="button" class="btn btn-primary" id="btn-ad-done">${L('完成', 'Done')}</button>
       `;
+
+      $('#btn-notion-probe-local', body)?.addEventListener('click', async () => {
+        const btn = $('#btn-notion-probe-local', body);
+        if (btn) { btn.disabled = true; btn.textContent = L('检测中…', 'Checking…'); }
+        const ok = await window.RuttaLive?.probe?.({ interactive: true });
+        if (ok) {
+          showToast(L('✓ 已连上本机 Rutta 引擎', '✓ Connected to local Rutta engine'));
+          renderAll();
+          renderAppDetailSheet();
+        } else {
+          if (btn) { btn.disabled = false; btn.textContent = `↻ ${L('重试检测本机', 'Retry Local')}`; }
+          showToast(L('未检测到本机引擎：如已启动 Rutta Bar，请直接点「一键授权连接 Notion ↗」或「切换到本机控制台 ↗」', 'Local engine not detected via HTTPS — click Connect Notion or Open Local Console directly'));
+        }
+      });
 
       $('#btn-notion-save-oauth', body)?.addEventListener('click', async () => {
         const cid = String($('#notion-oauth-cid', body)?.value || '').trim();
