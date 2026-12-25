@@ -3994,6 +3994,51 @@
    * Below: Clean Apple System Settings rows (1 click -> focused Single-App Sheet)
    * ===================================================================== */
   let activeDetailAppId = null;
+  let justAuthorizedAppId = null;
+  let justAuthorizedTimer = null;
+
+  function triggerAuthSuccessFx(appId) {
+    justAuthorizedAppId = appId;
+    if (justAuthorizedTimer) clearTimeout(justAuthorizedTimer);
+    justAuthorizedTimer = setTimeout(() => {
+      if (justAuthorizedAppId === appId) justAuthorizedAppId = null;
+    }, 2200);
+  }
+
+  function renderAuthStageHTML({ aid, connected, connecting = false, warning = false, pillText, title, desc, chipsHTML = '', ctaHTML = '' }) {
+    const isFresh = Boolean(connected && justAuthorizedAppId === aid);
+    const stageCls = [
+      'auth-stage',
+      connected ? 'is-connected' : '',
+      connecting ? 'is-connecting' : '',
+      warning ? 'is-warning' : '',
+      isFresh ? 'is-just-authorized' : ''
+    ].filter(Boolean).join(' ');
+    const pillCls = connected ? 'is-live' : (warning ? 'is-warn' : '');
+    return `
+      <div class="${stageCls}" id="auth-stage">
+        <div class="auth-bridge">
+          <div class="auth-node auth-node-rutta">R</div>
+          <div class="auth-beam"></div>
+          <div class="auth-node auth-node-app">
+            <span class="auth-ring"></span>
+            <span class="auth-ring-2"></span>
+            ${renderToolMark(aid, 'md')}
+            ${connected ? `
+              <span class="auth-check-orb" aria-hidden="true">
+                <svg width="11" height="11" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.4L5.7 10.6L11.5 3.8"/></svg>
+              </span>
+            ` : ''}
+          </div>
+        </div>
+        ${pillText ? `<span class="auth-status-pill ${pillCls}"><i></i>${esc(pillText)}</span>` : ''}
+        <h3 class="auth-stage-title">${esc(title)}</h3>
+        ${desc ? `<p class="auth-stage-desc">${esc(desc)}</p>` : ''}
+        ${chipsHTML}
+        ${ctaHTML ? `<div class="auth-cta-stack">${ctaHTML}</div>` : ''}
+      </div>
+    `;
+  }
 
   function openAppDetailSheet(appId) {
     activeDetailAppId = appId;
@@ -4196,10 +4241,7 @@
     if (!modal || modal.hidden || !activeDetailAppId) return;
     const aid = activeDetailAppId;
     const c = connectorById(aid);
-    const routes = (state.appRoutes && state.appRoutes[aid]) || [];
     const isConn = isAppConnected(aid);
-    const isTeam = isTeamApp(aid);
-    const hwBlocked = isAppHardwareBlocked(aid);
     const canAuth = canManageAppAuth(aid);
     const displayName = aid === 'gmail' ? 'Gmail & Google Calendar' : (c?.name || aid);
     const isLiveNativeClient = aid === 'antigravity' || aid === 'codex' || aid === 'claude';
@@ -4210,17 +4252,19 @@
     const notionStatus = liveStatus?.notion || null;
     const liveClientInfo = liveStatus?.clients?.[aid] || null;
     const isNotInstalledLocally = Boolean(live && isLiveNativeClient && liveClientInfo && liveClientInfo.detected === false);
-    const amb = live ? live.getAmbientState() : null;
+    const topEl = $('.ad-minimal-top', modal);
+    if (topEl) topEl.classList.toggle('is-hero-mode', isLiveNativeClient || isRealNotion);
 
     $('#ad-app-icon').innerHTML = renderToolMark(aid, 'lg');
     $('#ad-modal-title').textContent = displayName;
-    $('#ad-modal-sub').textContent = isRealNotion
-      ? L('聊完自动整理进 Notion，不用手动复制粘贴', 'Auto-organizes your spoken notes & tasks into Notion — zero copy-paste')
-      : (pick(c?.trustBrief) || (c?.mode || ''));
+    $('#ad-modal-sub').textContent = isSoonApp ? L('即将支持', 'Coming Soon') : '';
 
     const body = $('#ad-body');
     const act = $('#ad-actions');
 
+    // =========================================================================
+    // 1. NOTION — Minimal Refined Auth + Zero Dead-Grey-Button Page Recovery
+    // =========================================================================
     if (isRealNotion) {
       const nConn = Boolean(live && notionStatus?.connected);
       const dbs = notionStatus?.databases || [];
@@ -4229,17 +4273,10 @@
       const dormantDbs = notionStatus?.ignoredDormantDbs || dbs.filter((d) => d.freshness === 'dormant');
       const eligibleDbs = dbs.filter((d) => d.freshness !== 'dormant');
       const topPages = (notionStatus?.topLevelPages?.length ? notionStatus.topLevelPages : (notionStatus?.pages || []));
-      const preview = state.notionPreview || null;
       const lastSync = state.notionLastSync || null;
-      const briefing = state.notionBriefing || null;
       const pendingNotices = notionStatus?.pendingNotifications || [];
-      const undoLog = notionStatus?.recentUndoLog || [];
-      const gateAudit = notionStatus?.recentGateAudit || [];
       const isActiveSynced = Boolean(nConn && (notionStatus?.hubPageId || ruttaHubDbs.length > 0));
-      const defaultPage = topPages.find((p) => p.id === notionStatus?.defaultParentPageId) || topPages[0] || null;
-      const inboxDbObj = dbs.find((d) => d.id === notionStatus?.inboxDbId) || null;
-      const meetingsDbObj = dbs.find((d) => d.id === notionStatus?.meetingsDbId) || null;
-      const tasksDbObj = dbs.find((d) => d.id === notionStatus?.tasksDbId) || null;
+      const oauthStartHref = `${live?.getBaseUrl()?.replace('127.0.0.1', 'localhost') || 'http://localhost:41730'}/api/notion/oauth/start`;
 
       const kindLabel = (r) => {
         if (r.op === 'RESOLVE_EXISTING_TASK' || r.op === 'RESOLVE_DONE') return L('推进完成', 'Done');
@@ -4249,286 +4286,165 @@
         if (r.kind === 'task' || r.op === 'CREATE_TASK' || r.op === 'UPDATE_IN_PLACE') return L('待办', 'Task');
         return L('拍板', 'Decision');
       };
-      const rowDisplayText = (u) => {
-        if (u.impact === 'high' && u.summary) return u.summary;
-        return u.title || u.summary || '';
-      };
-
       const dbOptions = (selectedId) => [
         `<option value="">${L('暂不写入', 'Not linked')}</option>`,
-        ...eligibleDbs.map((d) => `<option value="${esc(d.id)}" ${d.id === selectedId ? 'selected' : ''}>${esc(d.icon ? `${d.icon} ` : '')}${esc(d.title)}${d.freshness === 'rutta_hub' ? ' (Rutta Hub)' : ''}</option>`),
-        ...(dormantDbs.length ? [`<optgroup label="${esc(L('已自动忽略的历史归档表（超 60 天未更新）', 'Ignored archived DBs (>60d stale)'))}">${dormantDbs.map((d) => `<option value="${esc(d.id)}" ${d.id === selectedId ? 'selected' : ''}>${esc(d.title)} (${d.daysSinceHumanEdit || '?'}d)</option>`).join('')}</optgroup>`] : [])
+        ...eligibleDbs.map((d) => `<option value="${esc(d.id)}" ${d.id === selectedId ? 'selected' : ''}>${esc(d.icon ? `${d.icon} ` : '')}${esc(d.title)}</option>`)
       ].join('');
 
-      body.innerHTML = `
-        <div class="ad-status-row">
-          <span class="asc-status-dot ${nConn ? '' : 'is-off'}">
-            <i></i>
-            ${!live
-              ? L('需开启本机 Rutta 后连接 Notion', 'Start local Rutta to connect Notion')
-              : nConn
-                ? (isActiveSynced
-                    ? L(`智能同步运行中 · ${notionStatus.workspaceName || 'Notion'}`, `Smart Sync Active · ${notionStatus.workspaceName || 'Notion'}`)
-                    : L(`已连接 · ${notionStatus.workspaceName || 'Notion'}（确认存放位置即可开始）`, `Connected · ${notionStatus.workspaceName || 'Notion'} (1 click left)`))
-                : L('未连接 · 点一下即可完成授权', 'Not Connected · 1-Click Setup')}
-          </span>
-          ${nConn ? `
-            <div style="display:flex;align-items:center;gap:10px;font-size:11.5px;">
-              <button type="button" class="btn-link-quiet" id="btn-notion-scan">↻ ${L('重新检查', 'Refresh')}</button>
-              <button type="button" class="btn-link-quiet" id="btn-notion-disconnect">${L('断开连接', 'Disconnect')}</button>
-            </div>
-          ` : ''}
-        </div>
-
-        ${!nConn ? `
-          <div class="notion-setup-card">
-            <div class="nsc-head">
-              <strong>${L('连接你的 Notion，全程只需 2 下点击', 'Connect Your Notion in 2 Clicks')}</strong>
-            </div>
-            <p style="margin:0;font-size:12.5px;color:var(--label-2);line-height:1.6;">
-              ${L('点击下方按钮后会弹出 Notion 官方确认页，选好想同步的页面点「允许访问」即可。Rutta 会自动避开长期未用的旧表，只在你一眼可见的顶层入口建立收件箱，或精准联动近期活跃看板。', 'Approve access once in Notion’s official popup — Rutta ignores archived databases, creates a clean top-level Voice Hub, and only updates active workspaces when matched.')}
-            </p>
-            ${live && notionStatus?.oauthReady ? `
-              <div style="margin-top:6px;">
-                <a class="btn btn-primary" href="${esc(live?.getBaseUrl()?.replace('127.0.0.1', 'localhost') || 'http://localhost:41730')}/api/notion/oauth/start" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;">${L('一键授权连接 Notion ↗', 'Connect Notion ↗')}</a>
-              </div>
-            ` : !live ? `
-              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;">
-                <a class="btn btn-primary" href="http://localhost:41730/api/notion/oauth/start" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;">${L('一键授权连接 Notion ↗', 'Connect Notion ↗')}</a>
-                <a class="btn btn-default btn-sm" href="http://localhost:41730/?role=${encodeURIComponent(state.currentAccountId)}&tab=apps&skip=1&openApp=notion" style="text-decoration:none;display:inline-flex;align-items:center;height:32px;">${L('切换到本机控制台 ↗', 'Open Local Console ↗')}</a>
-                <button type="button" class="btn btn-ghost btn-sm" id="btn-notion-probe-local" style="height:32px;">↻ ${L('重试检测本机', 'Retry Local')}</button>
-              </div>
-              <p style="margin:6px 0 0;font-size:11.5px;color:var(--label-3);line-height:1.55;">
-                ${L('说明：网页端依赖本机 Rutta Bar 桌面端（v75）完成 Notion 官方 OAuth 安全回调（纯静态网页无法直接保存 OAuth 密钥）。如本机已启动 Rutta Bar，直接点上方按钮即可跳过浏览器拦截完成一键授权；如尚未安装桌面端，请先安装或点击下方「看同步效果示意」。', 'Note: Notion OAuth callback is handled locally by Rutta Bar Desktop (v75). If Rutta Bar is running on your Mac, click Connect Notion above directly; otherwise install the desktop app first or preview below.')}
-              </p>
-            ` : `
-              <div style="margin-top:6px;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,0.03);border:1px solid var(--border);font-size:12px;color:var(--label-2);line-height:1.55;">
-                <strong>${L('请升级到最新 v75 安装包后一键授权', 'Upgrade to v75 for 1-Click Notion Auth')}</strong>
-                <div style="margin-top:3px;">${L('当前本机后台运行的是旧版 Rutta 引擎（不含内置一键授权配置）。重新打开最新 v75 安装包并双击「首次打不开请双击我」重启后，此处会自动显示一键授权按钮，无需手填任何 ID/密钥。', 'Your local engine is an older build without built-in OAuth. Install v75 and run the launcher script to unlock 1-click Notion auth with zero manual IDs.')}</div>
-              </div>
-            `}
-            <details style="margin-top:6px;font-size:11.2px;color:var(--label-3);">
-              <summary style="cursor:pointer;user-select:none;">${L('开发者备用：使用 Token 或自定义 OAuth App', 'Developer fallback: Token or Custom OAuth App')}</summary>
-              <div class="nsc-input-row" style="margin-top:8px;">
-                <input type="password" id="notion-token-input" placeholder="ntn_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off">
-                <button type="button" class="btn btn-default btn-sm" id="btn-notion-connect" ${!live ? 'disabled' : ''}>${L('Token 连接', 'Connect Token')}</button>
-              </div>
-              <div style="font-size:11px;margin-top:8px;color:var(--label-3);">Redirect URI: <code>${esc(notionStatus?.oauthRedirectUri || 'http://localhost:41730/api/notion/oauth/callback')}</code></div>
-              <div class="nsc-input-row" style="margin-top:6px;">
-                <input type="text" id="notion-oauth-cid" placeholder="OAuth Client ID" autocomplete="off">
-                <input type="password" id="notion-oauth-csec" placeholder="OAuth Client Secret" autocomplete="off">
-                <button type="button" class="btn btn-default btn-sm" id="btn-notion-save-oauth" ${!live ? 'disabled' : ''}>${L('保存', 'Save')}</button>
-              </div>
-            </details>
-          </div>
-        ` : !isActiveSynced ? `
-          <!-- UNIVERSAL ZERO-IDIOT ONBOARDING CONFIRMATION CARD -->
-          <div class="notion-confirm-card">
-            <div class="ncc-title">
-              <strong>${L('已安全扫描你的 Notion，确认一下即可开始', 'Workspace checked safely — confirm to start')}</strong>
-              <p>${defaultPage
-                ? L(`将在你侧边栏顶层「${defaultPage.icon ? `${defaultPage.icon} ` : ''}${defaultPage.title}」下建立专属「🎙️ Rutta Bar · Voice Hub」（含顶层收件箱、待办与会议），一眼可见且绝不打乱旧页面。`, `Rutta will create a clean “🎙️ Rutta Bar · Voice Hub” (Voice Inbox, Action Tracker & Meeting Notes) right inside your top-level “${defaultPage.title}” — visible in your sidebar and never cluttering old folders.`)
-                : L('请先重新授权并在 Notion 选页窗口中至少勾选一个顶层页面。', 'Please re-authorize and pick at least one top-level Notion page.')}</p>
-            </div>
-
-            ${dormantDbs.length > 0 ? `
-              <div style="padding:8px 11px;border-radius:10px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);font-size:11.8px;color:var(--label-1);line-height:1.5;">
-                🛡️ ${L(`防误写保护已生效：已自动忽略 ${dormantDbs.length} 张超 ${notionStatus.freshnessDays || 60} 天未人工更新的历史旧表（${dormantDbs.map((d) => `${d.title}${d.daysSinceHumanEdit ? ` · ${d.daysSinceHumanEdit}天前` : ''}`).join('、')}），绝不会往历史归档里乱塞新录音。`, `Safe-routing active: ignored ${dormantDbs.length} archived database(s) untouched for >${notionStatus.freshnessDays || 60} days (${dormantDbs.map((d) => d.title).join(', ')}) so old archives stay untouched.`)}
+      if (!nConn) {
+        const needsUpgrade = Boolean(live && !notionStatus?.oauthReady);
+        body.innerHTML = renderAuthStageHTML({
+          aid: 'notion',
+          connected: false,
+          warning: needsUpgrade,
+          pillText: needsUpgrade ? L('需更新本地引擎', 'Engine Update Needed') : L('未连接', 'Not Connected'),
+          title: needsUpgrade ? L('请先升级到最新桌面端', 'Upgrade Desktop App First') : L('连接 Notion', 'Connect Notion'),
+          desc: needsUpgrade
+            ? L('当前后台为旧版引擎，重新安装最新安装包并启动后即可一键授权。', 'Install the latest Rutta Bar package to enable 1-click Notion auth.')
+            : L('授权后，口头讨论与待办将自动整理并同步到你的 Notion。', 'Spoken decisions and action items sync cleanly to your Notion.'),
+          ctaHTML: needsUpgrade ? '' : `
+            <a class="btn btn-primary auth-primary-btn" href="${esc(oauthStartHref)}" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;">
+              ${L('一键授权连接 Notion ↗', 'Connect Notion ↗')}
+            </a>
+            ${!live ? `
+              <div class="auth-secondary-row">
+                <a class="btn-link-quiet" href="http://localhost:41730/?role=${encodeURIComponent(state.currentAccountId)}&tab=apps&skip=1&openApp=notion" style="text-decoration:none;">${L('打开本机控制台 ↗', 'Open Local Console ↗')}</a>
+                <button type="button" class="btn-link-quiet" id="btn-notion-probe-local">↻ ${L('重试检测本机', 'Retry Local')}</button>
               </div>
             ` : ''}
-
+          `
+        }) + `
+          <details class="auth-quiet-details">
+            <summary>${L('开发者备用：Token 连接', 'Developer fallback: Token')}</summary>
+            <div class="nsc-input-row" style="margin-top:8px;">
+              <input type="password" id="notion-token-input" placeholder="ntn_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off">
+              <button type="button" class="btn btn-default btn-sm" id="btn-notion-connect" ${!live ? 'disabled' : ''}>${L('连接', 'Connect')}</button>
+            </div>
+          </details>
+        `;
+        act.innerHTML = `
+          <span class="ad-footer-left"></span>
+          <button type="button" class="btn btn-default" id="btn-ad-done">${L('关闭', 'Close')}</button>
+        `;
+      } else if (!isActiveSynced && !topPages.length) {
+        body.innerHTML = renderAuthStageHTML({
+          aid: 'notion',
+          connected: false,
+          warning: true,
+          pillText: L(`已授权账号 · ${notionStatus.workspaceName || 'Notion'}`, `Authorized · ${notionStatus.workspaceName || 'Notion'}`),
+          title: L('还差一步：勾选存放页面', 'One More Step: Pick a Page'),
+          desc: L('刚才在 Notion 授权页未勾选任何页面。点下方按钮 → 点「选择页面」勾选至少 1 个侧边栏页面 → 点「允许访问」即可。', 'No pages were selected in Notion. Click below → Select pages → check at least one sidebar page → Allow access.'),
+          ctaHTML: `
+            <a class="btn btn-primary auth-primary-btn" href="${esc(oauthStartHref)}" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;">
+              ${L('重新打开 Notion 选择页面 ↗', 'Select Pages in Notion ↗')}
+            </a>
+            <div class="auth-secondary-row">
+              <button type="button" class="btn-link-quiet" id="btn-notion-scan">↻ ${L('我已勾选，重新检测', 'Already selected? Refresh')}</button>
+            </div>
+          `
+        });
+        act.innerHTML = `
+          <span class="ad-footer-left">
+            <button type="button" class="btn-link-quiet" id="btn-notion-disconnect">${L('断开连接', 'Disconnect')}</button>
+          </span>
+          <button type="button" class="btn btn-default" id="btn-ad-done">${L('稍后再说', 'Later')}</button>
+        `;
+      } else if (!isActiveSynced) {
+        body.innerHTML = renderAuthStageHTML({
+          aid: 'notion',
+          connected: true,
+          pillText: L(`已授权 · ${notionStatus.workspaceName || 'Notion'}`, `Authorized · ${notionStatus.workspaceName || 'Notion'}`),
+          title: L('确认存放位置即可开始', 'Choose Hub Location'),
+          desc: L('将在所选侧边栏页面下建立「Rutta Bar · Voice Hub」，并自动避开 60 天未更新的历史旧表。', 'Creates a clean “Rutta Bar · Voice Hub” under your selected page while ignoring dormant archives.'),
+          ctaHTML: `
+            <div class="ncc-location-row" style="width:100%;text-align:left;">
+              <span>${L('存放入口', 'Location')}</span>
+              <select id="notion-parent-select" class="notion-select">
+                ${topPages.map((p) => `<option value="${esc(p.id)}" ${p.id === notionStatus.defaultParentPageId ? 'selected' : ''}>${esc(p.icon ? `${p.icon} ` : '')}${esc(p.title)}</option>`).join('')}
+              </select>
+            </div>
             ${activeUserDbs.length > 0 ? `
-              <div style="padding:9px 11px;border-radius:10px;background:var(--surface-2,rgba(0,0,0,0.03));border:1px solid var(--border);font-size:11.8px;">
-                <strong style="display:block;margin-bottom:6px;color:var(--ink);">${L(`检测到 ${activeUserDbs.length} 张近期活跃表格（可选联动，不匹配的话题仍会安全进入 Voice Inbox）`, `${activeUserDbs.length} active database(s) found (optional direct link — unmatched topics still go safely to Voice Inbox)`)}</strong>
-                ${activeUserDbs.map((d) => `
-                  <label style="display:flex;align-items:center;gap:7px;margin-top:4px;cursor:pointer;">
+              <div style="width:100%;text-align:left;padding:8px 11px;border-radius:10px;background:#FFFFFF;border:0.5px solid var(--sep-strong);font-size:11.5px;">
+                <div style="color:var(--label-2);font-weight:560;margin-bottom:4px;">${L('联动活跃表格（可选）', 'Link active databases (optional)')}</div>
+                ${activeUserDbs.slice(0, 4).map((d) => `
+                  <label style="display:flex;align-items:center;gap:6px;margin-top:3px;cursor:pointer;color:var(--ink);">
                     <input type="checkbox" class="notion-active-db-chk" value="${esc(d.id)}" checked>
-                    <span>${esc(d.icon ? `${d.icon} ` : '')}<strong>${esc(d.title)}</strong> <span style="color:var(--label-3);">(${d.daysSinceHumanEdit === 0 ? L('今天更新', 'edited today') : L(`${d.daysSinceHumanEdit} 天前更新`, `${d.daysSinceHumanEdit}d ago`)})</span></span>
+                    <span>${esc(d.icon ? `${d.icon} ` : '')}${esc(d.title)}</span>
                   </label>
                 `).join('')}
               </div>
             ` : ''}
-
-            <div class="ncc-checklist">
-              <div class="ncc-item">
-                <span class="ncc-check">✓</span>
-                <div>
-                  <strong>${L('顶层 Voice Inbox 极速收口', 'Top-level Voice Inbox')}</strong>
-                  <small>${L('消灭 7 步填表录入税；跨项目或不确定的内容安全落进收件箱，绝不张冠李戴', 'Eliminates manual capture; uncertain or cross-project items always land safely in Inbox')}</small>
-                </div>
-              </div>
-              <div class="ncc-item">
-                <span class="ncc-check">✓</span>
-                <div>
-                  <strong>${L('口头完成自动推进状态 + 防文档烂尾', 'Voice-driven Kanban & Stale Spec Guard')}</strong>
-                  <small>${L('说做完直接把活跃卡片推到「已完成」并附原话评论；口头改口径自动插提醒块，不覆盖原文', 'Moves matching open cards to Done with evidence; flags contradicting active specs without overwriting prose')}</small>
-                </div>
-              </div>
-              <div class="ncc-item">
-                <span class="ncc-check">✓</span>
-                <div>
-                  <strong>${L('高影响改动必通知 + 支持一键撤销', 'Transparent alerts & 1-click Undo')}</strong>
-                  <small>${L('每次改状态或插提醒都会留痕通知，点一下「撤销」即可还原到改前原样', 'Every status update or spec alert can be rolled back cleanly in 1 click')}</small>
-                </div>
-              </div>
-            </div>
-
-            ${topPages.length > 0 ? `
-              <div class="ncc-location-row">
-                <span>${L('侧边栏顶层存放入口（一眼可见，可更换）', 'Top-level sidebar location')}</span>
-                <select id="notion-parent-select" class="notion-select">
-                  ${topPages.map((p) => `<option value="${esc(p.id)}" ${p.id === notionStatus.defaultParentPageId ? 'selected' : ''}>${esc(p.icon ? `${p.icon} ` : '')}${esc(p.title)}</option>`).join('')}
-                </select>
-              </div>
-            ` : ''}
-
-            <button type="button" class="btn btn-primary ncc-primary-btn" id="btn-notion-confirm-sync" ${(!topPages.length) ? 'disabled' : ''}>
-              ${L('确认建立顶层 Voice Hub 并开始同步', 'Create Voice Hub & Start Syncing')}
+            <button type="button" class="btn btn-primary auth-primary-btn" id="btn-notion-confirm-sync">
+              ${L('确认建立 Voice Hub 并开启同步', 'Create Voice Hub & Enable Sync')}
             </button>
-          </div>
-        ` : `
-          <!-- ALREADY CONFIRMED & LIVE SMART-GATED SYNC CARD -->
-          <div class="notion-live-card is-synced-hero">
-            <div class="nsc-head">
-              <div>
-                <strong style="font-size:13.5px;">${L('✓ Notion 5 步智能路由运行中', '✓ Notion Smart-Gated Sync Active')}</strong>
-                <div style="font-size:11.8px;color:var(--label-2);margin-top:2px;">
-                  ${L(`已同步 ${notionStatus.syncedSessionsCount || 0} 场会议 · ${notionStatus.syncedTasksCount || 0} 条任务 · ${notionStatus.syncedInboxCount || 0} 条收件箱`, `${notionStatus.syncedSessionsCount || 0} meetings · ${notionStatus.syncedTasksCount || 0} tasks · ${notionStatus.syncedInboxCount || 0} inbox items`)}
-                  ${dormantDbs.length ? L(`（已自动保护 ${dormantDbs.length} 张历史旧表）`, ` (${dormantDbs.length} archived DBs protected)`) : ''}
-                </div>
-              </div>
-              <div style="display:flex;gap:7px;flex-wrap:wrap;">
-                ${notionStatus.hubPageUrl ? `<a class="btn btn-primary btn-sm" href="${esc(notionStatus.hubPageUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">${L('打开 Rutta Hub ↗', 'Open Rutta Hub ↗')}</a>` : ''}
-                <button type="button" class="btn btn-default btn-sm" id="btn-notion-sync-now">↻ ${L('立即同步最新内容', 'Sync Latest Now')}</button>
-              </div>
+          `
+        });
+        act.innerHTML = `
+          <span class="ad-footer-left">
+            <button type="button" class="btn-link-quiet" id="btn-notion-disconnect">${L('断开连接', 'Disconnect')}</button>
+          </span>
+          <button type="button" class="btn btn-default" id="btn-ad-done">${L('稍后', 'Later')}</button>
+        `;
+      } else {
+        body.innerHTML = renderAuthStageHTML({
+          aid: 'notion',
+          connected: true,
+          pillText: L(`已连接 · ${notionStatus.workspaceName || 'Notion'}`, `Connected · ${notionStatus.workspaceName || 'Notion'}`),
+          title: L('Notion 同步已就绪', 'Notion Connected'),
+          desc: L('口头结论、待办进展与变更提醒将自动沉淀到你的工作空间。', 'Decisions, task progress, and spec alerts sync automatically.'),
+          ctaHTML: `
+            <div style="width:100%;display:flex;gap:8px;">
+              ${notionStatus.hubPageUrl ? `<a class="btn btn-primary auth-primary-btn" href="${esc(notionStatus.hubPageUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;flex:1;">${L('打开 Voice Hub ↗', 'Open Voice Hub ↗')}</a>` : ''}
+              <button type="button" class="btn btn-default" id="btn-notion-sync-now" style="height:40px;border-radius:11px;padding:0 14px;">↻ ${L('立即同步', 'Sync Now')}</button>
             </div>
-
-            ${pendingNotices.length > 0 ? `
-              <div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.28);">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                  <strong style="font-size:12px;color:#B45309;">🔔 ${L(`最近自动推进了 ${pendingNotices.length} 处 Notion 状态/文档（可一键撤销）`, `${pendingNotices.length} automatic Notion update(s) — 1-click Undo available`)}</strong>
-                  <button type="button" class="btn-link-quiet" id="btn-notion-dismiss-all" style="font-size:11px;">${L('全部知道了', 'Dismiss all')}</button>
-                </div>
-                ${pendingNotices.slice(0, 4).map((n) => `
-                  <div class="ndb-row" style="padding:5px 0;gap:8px;">
-                    <span class="pli-badge is-pass">${esc(kindLabel(n))}</span>
-                    <span class="ndb-title" style="font-size:12px;">${esc(n.summary || n.title)}</span>
-                    ${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer" class="ndb-link">${L('查看 ↗', 'Open ↗')}</a>` : ''}
-                    <button type="button" class="btn btn-default btn-sm btn-notion-undo" data-undo-id="${esc(n.undoId)}" style="padding:2px 8px;font-size:11px;">↩ ${L('撤销', 'Undo')}</button>
-                  </div>
-                `).join('')}
-              </div>
-            ` : ''}
-
+          `
+        }) + `
+          <div class="auth-compact-panel">
             <div class="notion-toggle-row">
-              <div>
-                <strong style="font-size:12.5px;color:var(--ink);">${L('新录音自动同步到 Notion', 'Auto-sync new recordings')}</strong>
-                <div style="font-size:11.2px;color:var(--label-3);">${L('L0 闲聊 0 写入 · 活跃度 + 语义双校验 · 同场次幂等防重复', 'Zero banter writes · Freshness + topic gated · Strictly idempotent')}</div>
-              </div>
+              <strong style="font-size:12.5px;color:var(--ink);">${L('新录音自动同步到 Notion', 'Auto-sync new recordings')}</strong>
               <button type="button" class="switch" id="sw-notion-autosync" role="switch" aria-checked="${Boolean(notionStatus.autoSync)}"></button>
             </div>
-
-            ${lastSync ? `
-              <div class="notion-diff-box is-done">
-                <div class="ndb-head">
-                  <strong>${lastSync.syncedCount > 0
-                    ? L(`✓ 本次同步 ${lastSync.syncedCount} 条内容到 Notion`, `✓ Synced ${lastSync.syncedCount} item(s)`)
-                    : L('✓ 已是最新状态（0 条重复写入）', '✓ Already up to date (0 duplicates)')}</strong>
-                  ${lastSync.skipped?.length ? `<span style="font-size:11px;color:var(--label-3);">${L(`智能拦截/跳过 ${lastSync.skipped.length} 项`, `${lastSync.skipped.length} skipped by gate`)}</span>` : ''}
+            ${pendingNotices.length > 0 ? `
+              <div style="padding:9px 11px;border-radius:10px;background:rgba(245,158,11,0.09);border:0.5px solid rgba(245,158,11,0.28);font-size:11.5px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+                  <strong style="color:#B45309;">${L(`最近更新了 ${pendingNotices.length} 处（可撤销）`, `${pendingNotices.length} recent update(s)`)}</strong>
+                  <button type="button" class="btn-link-quiet" id="btn-notion-dismiss-all">${L('忽略', 'Dismiss')}</button>
                 </div>
-                ${(lastSync.results || []).slice(0, 6).map((r) => `
-                  <div class="ndb-row">
-                    <span class="pli-badge is-pass">${esc(kindLabel(r))}</span>
-                    <span class="ndb-title">${esc(rowDisplayText(r))}</span>
-                    ${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" class="ndb-link">${L('查看 ↗', 'Open ↗')}</a>` : ''}
-                    ${r.undoId ? `<button type="button" class="btn-link-quiet btn-notion-undo" data-undo-id="${esc(r.undoId)}" style="font-size:11px;">↩ ${L('撤销', 'Undo')}</button>` : ''}
-                  </div>
-                `).join('')}
-              </div>
-            ` : undoLog.filter((u) => !u.undone).length ? `
-              <div class="notion-diff-box">
-                <div class="ndb-head"><strong>${L('最近同步记录（每条均可一键撤销）', 'Recent Notion updates (every item reversible)')}</strong></div>
-                ${undoLog.filter((u) => !u.undone).slice(0, 5).map((u) => `
-                  <div class="ndb-row">
-                    <span class="pli-slug">${esc(kindLabel(u))}</span>
-                    <span class="ndb-title">${esc(rowDisplayText(u))}</span>
-                    ${u.url ? `<a href="${esc(u.url)}" target="_blank" rel="noopener noreferrer" class="ndb-link">${L('查看 ↗', 'Open ↗')}</a>` : ''}
-                    <button type="button" class="btn-link-quiet btn-notion-undo" data-undo-id="${esc(u.undoId)}" style="font-size:11px;">↩ ${L('撤销', 'Undo')}</button>
+                ${pendingNotices.slice(0, 3).map((n) => `
+                  <div class="ndb-row" style="padding:3px 0;">
+                    <span class="pli-badge is-pass">${esc(kindLabel(n))}</span>
+                    <span class="ndb-title">${esc(n.summary || n.title)}</span>
+                    <button type="button" class="btn-link-quiet btn-notion-undo" data-undo-id="${esc(n.undoId)}">↩ ${L('撤销', 'Undo')}</button>
                   </div>
                 `).join('')}
               </div>
             ` : ''}
-
-            <details class="notion-adv-details">
-              <summary>${L('会前待办简报 & 路由审计 / 目标表格设置', 'Pre-meeting briefing, routing audit & target databases')}</summary>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
-                <button type="button" class="btn btn-default btn-sm" id="btn-notion-briefing">📋 ${L('拉取 Notion 会前未闭环事项', 'Pull Pre-Meeting Briefing')}</button>
-                <button type="button" class="btn btn-default btn-sm" id="btn-notion-preview">🔍 ${L('预览下次同步计划', 'Preview Next Sync')}</button>
+            ${lastSync ? `
+              <div style="font-size:11.5px;color:#047857;text-align:center;">
+                ${lastSync.syncedCount > 0 ? L(`✓ 刚刚同步 ${lastSync.syncedCount} 条内容`, `✓ Synced ${lastSync.syncedCount} item(s)`) : L('✓ 已是最新状态', '✓ Already up to date')}
               </div>
-              ${briefing ? `
-                <div class="notion-diff-box" style="margin-top:8px;">
-                  <div class="ndb-head"><strong>${L(`会前简报：${briefing.openTasks?.length || 0} 条未完待办 · ${briefing.pendingInbox?.length || 0} 条待处理收件箱`, `Briefing: ${briefing.openTasks?.length || 0} open tasks · ${briefing.pendingInbox?.length || 0} inbox items`)}</strong></div>
-                  ${(briefing.openTasks || []).slice(0, 5).map((t) => `
-                    <div class="ndb-row">
-                      <span class="pli-slug">${esc(t.status || 'Open')}</span>
-                      <span class="ndb-title">${esc(t.title)}</span>
-                      ${t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener noreferrer" class="ndb-link">${L('查看 ↗', 'Open ↗')}</a>` : ''}
-                    </div>
-                  `).join('') || `<div style="font-size:11.5px;color:var(--label-3);padding:4px 0;">${L('暂无未闭环待办', 'No open tasks found')}</div>`}
+            ` : ''}
+            ${dbs.length > 0 ? `
+              <details class="auth-quiet-details">
+                <summary>${L('目标表格绑定设置', 'Target database settings')}</summary>
+                <div class="notion-bind-grid" style="margin-top:8px;">
+                  <label class="nb-field"><span>${L('收件箱', 'Voice Inbox')}</span><select id="nb-inbox" class="notion-select">${dbOptions(notionStatus.inboxDbId)}</select></label>
+                  <label class="nb-field"><span>${L('会议记录', 'Meetings')}</span><select id="nb-meetings" class="notion-select">${dbOptions(notionStatus.meetingsDbId)}</select></label>
+                  <label class="nb-field"><span>${L('待办任务', 'Tasks')}</span><select id="nb-tasks" class="notion-select">${dbOptions(notionStatus.tasksDbId)}</select></label>
+                  <label class="nb-field"><span>${L('项目与拍板', 'Projects')}</span><select id="nb-projects" class="notion-select">${dbOptions(notionStatus.projectsDbId)}</select></label>
                 </div>
-              ` : ''}
-              ${preview ? `
-                <div class="notion-diff-box" style="margin-top:8px;">
-                  <div class="ndb-head"><strong>${L(`预计执行 ${preview.actions?.length || 0} 项 · 拦截/跳过 ${preview.skipped?.length || 0} 项`, `${preview.actions?.length || 0} planned · ${preview.skipped?.length || 0} skipped`)}</strong></div>
-                  ${(preview.actions || []).slice(0, 6).map((a) => `
-                    <div class="ndb-row">
-                      <span class="pli-slug">${esc(kindLabel(a))}</span>
-                      <span class="ndb-title">${esc(a.title)}</span>
-                      <span class="ndb-target">→ ${esc(a.targetDbTitle || a.targetTitle || '')}</span>
-                    </div>
-                  `).join('')}
-                </div>
-              ` : ''}
-              ${dbs.length > 0 ? `
-                <div class="notion-bind-grid" style="margin-top:10px;">
-                  <label class="nb-field">
-                    <span>${L('顶层收件箱（兜底安全落点）', 'Voice Inbox (safe fallback)')}</span>
-                    <select id="nb-inbox" class="notion-select">${dbOptions(notionStatus.inboxDbId)}</select>
-                  </label>
-                  <label class="nb-field">
-                    <span>${L('会议记录写入到', 'Meetings go to')}</span>
-                    <select id="nb-meetings" class="notion-select">${dbOptions(notionStatus.meetingsDbId)}</select>
-                  </label>
-                  <label class="nb-field">
-                    <span>${L('待办任务写入/联动到', 'Tasks go to')}</span>
-                    <select id="nb-tasks" class="notion-select">${dbOptions(notionStatus.tasksDbId)}</select>
-                  </label>
-                  <label class="nb-field">
-                    <span>${L('项目与拍板表（可选）', 'Projects & Decisions')}</span>
-                    <select id="nb-projects" class="notion-select">${dbOptions(notionStatus.projectsDbId)}</select>
-                  </label>
-                </div>
-              ` : ''}
-              ${gateAudit.length ? `
-                <div style="margin-top:10px;font-size:11px;color:var(--label-3);">
-                  <strong style="color:var(--label-2);">${L('最近 5 步路由门控日志', 'Recent Routing Gate Audit')}</strong>
-                  ${gateAudit.slice(0, 5).map((g) => `<div style="margin-top:3px;"><code>${esc(g.gate)}</code> · ${esc(g.item)} — ${esc(g.reason)}</div>`).join('')}
-                </div>
-              ` : ''}
-            </details>
+              </details>
+            ` : ''}
           </div>
-        `}
-
-        <div class="ad-guard-note">
-          ${ICONS.shield}
-          <span>${L('隐私与防误写边界：只访问你勾选的页面，自动忽略超 60 天未更新的历史归档表，且所有改动均支持一键撤销。', 'Safety boundary: accesses only approved pages, skips >60d dormant archives, and supports 1-click Undo.')}</span>
-        </div>
-      `;
-
-      act.innerHTML = `
-        <button type="button" class="btn btn-default" id="btn-ad-preview">${ICONS.playCircle}<span>${L('看同步效果示意', 'See Example')}</span></button>
-        <button type="button" class="btn btn-primary" id="btn-ad-done">${L('完成', 'Done')}</button>
-      `;
+        `;
+        act.innerHTML = `
+          <span class="ad-footer-left">
+            <button type="button" class="btn-link-quiet" id="btn-notion-disconnect">${L('断开连接', 'Disconnect')}</button>
+            <button type="button" class="btn-link-quiet" id="btn-notion-scan">↻ ${L('重新扫描', 'Rescan')}</button>
+          </span>
+          <button type="button" class="btn btn-primary" id="btn-ad-done">${L('完成', 'Done')}</button>
+        `;
+      }
 
       $('#btn-notion-probe-local', body)?.addEventListener('click', async () => {
         const btn = $('#btn-notion-probe-local', body);
@@ -4540,34 +4456,18 @@
           renderAppDetailSheet();
         } else {
           if (btn) { btn.disabled = false; btn.textContent = `↻ ${L('重试检测本机', 'Retry Local')}`; }
-          showToast(L('未检测到本机引擎：如已启动 Rutta Bar，请直接点「一键授权连接 Notion ↗」或「切换到本机控制台 ↗」', 'Local engine not detected via HTTPS — click Connect Notion or Open Local Console directly'));
-        }
-      });
-
-      $('#btn-notion-save-oauth', body)?.addEventListener('click', async () => {
-        const cid = String($('#notion-oauth-cid', body)?.value || '').trim();
-        const csec = String($('#notion-oauth-csec', body)?.value || '').trim();
-        if (!cid || !csec) { showToast(L('请填完 Client ID 和 Client Secret', 'Enter both Client ID and Secret')); return; }
-        const r = await live.saveNotionOAuthApp({ clientId: cid, clientSecret: csec });
-        if (r?.ok) {
-          showToast(L('✓ 已就绪！直接点「一键授权连接 Notion」即可', '✓ Ready — click Connect Notion'));
-          renderAppDetailSheet();
-        } else {
-          showToast(r?.error || 'Save failed');
+          showToast(L('未检测到本机引擎，请确认已打开 Rutta Bar 客户端', 'Local engine not detected — make sure Rutta Bar is running'));
         }
       });
 
       $('#btn-notion-connect', body)?.addEventListener('click', async () => {
-        const inp = $('#notion-token-input', body);
+        const tok = String($('#notion-token-input', body)?.value || '').trim();
         const btn = $('#btn-notion-connect', body);
-        const tok = String(inp?.value || '').trim();
         if (!tok) { showToast(L('请先粘贴 Notion Token', 'Paste your Notion token first')); return; }
         if (btn) { btn.disabled = true; btn.textContent = L('连接中…', 'Connecting…'); }
         const r = await live.connectNotion(tok);
         if (r && r.ok) {
-          state.notionPreview = null;
-          state.notionLastSync = null;
-          showToast(L(`✓ 已连接 Notion（${r.status?.workspaceName || 'Workspace'}）`, `✓ Connected Notion`));
+          triggerAuthSuccessFx('notion');
           renderAll();
           renderAppDetailSheet();
         } else {
@@ -4580,28 +4480,33 @@
         const btn = $('#btn-notion-confirm-sync', body);
         const parentId = $('#notion-parent-select', body)?.value || notionStatus?.defaultParentPageId || '';
         const approvedActiveDbIds = Array.from(body.querySelectorAll('.notion-active-db-chk:checked')).map((el) => el.value);
-        if (btn) { btn.disabled = true; btn.textContent = L('正在建立顶层 Voice Hub 并同步…', 'Creating Voice Hub & syncing…'); }
+        if (btn) { btn.disabled = true; btn.textContent = L('正在建立 Voice Hub…', 'Creating Voice Hub…'); }
         const r = await live.confirmAndSyncNotion({ parentPageId: parentId, enableAutoSync: true, approvedActiveDbIds });
         if (r && r.ok) {
           state.notionLastSync = r;
-          state.notionPreview = null;
-          showToast(L(`✓ 已建好顶层 Voice Hub 并同步 ${r.syncedCount || 0} 条内容`, `✓ Voice Hub ready & synced ${r.syncedCount || 0} items`));
+          triggerAuthSuccessFx('notion');
+          playSwitchClick(false);
+          renderAll();
+          renderAppDetailSheet();
         } else {
-          if (btn) { btn.disabled = false; btn.textContent = L('重试确认同步', 'Retry'); }
+          if (btn) { btn.disabled = false; btn.textContent = L('重试建立', 'Retry'); }
           showToast(r?.error || L('同步失败，请稍后重试', 'Sync failed'));
         }
-        renderAll();
-        renderAppDetailSheet();
       });
 
       $('#btn-notion-scan', body)?.addEventListener('click', async () => {
         const r = await live.scanNotion();
-        showToast(r?.ok ? L('✓ 已重新检测 Notion 活跃度与页面', '✓ Refreshed Notion freshness & pages') : (r?.error || 'Refresh failed'));
+        showToast(r?.ok ? L('✓ 已刷新 Notion 页面状态', '✓ Refreshed Notion pages') : (r?.error || 'Refresh failed'));
         renderAll();
         renderAppDetailSheet();
       });
-
-      $('#btn-notion-disconnect', body)?.addEventListener('click', async () => {
+      $('#btn-notion-scan', act)?.addEventListener('click', async () => {
+        const r = await live.scanNotion();
+        showToast(r?.ok ? L('✓ 已重新扫描 Notion', '✓ Rescanned Notion') : (r?.error || 'Refresh failed'));
+        renderAll();
+        renderAppDetailSheet();
+      });
+      $('#btn-notion-disconnect', act)?.addEventListener('click', async () => {
         await live.disconnectNotion();
         state.notionPreview = null;
         state.notionLastSync = null;
@@ -4618,15 +4523,8 @@
         const nextProj = $('#nb-projects', body)?.value || '';
         const dormantIds = new Set(dormantDbs.map((d) => d.id));
         const forcePinnedDbIds = [nextInbox, nextMeet, nextTask, nextProj].filter((id) => id && dormantIds.has(id));
-        await live.updateNotionConfig({
-          inboxDbId: nextInbox,
-          meetingsDbId: nextMeet,
-          tasksDbId: nextTask,
-          projectsDbId: nextProj,
-          forcePinnedDbIds
-        });
+        await live.updateNotionConfig({ inboxDbId: nextInbox, meetingsDbId: nextMeet, tasksDbId: nextTask, projectsDbId: nextProj, forcePinnedDbIds });
         await live.scanNotion();
-        state.notionPreview = null;
         showToast(L('已更新目标表格绑定', 'Updated target databases'));
         renderAppDetailSheet();
       };
@@ -4638,21 +4536,7 @@
       $('#sw-notion-autosync', body)?.addEventListener('click', async () => {
         const next = !Boolean(notionStatus?.autoSync);
         await live.updateNotionConfig({ autoSync: next });
-        showToast(next ? L('✓ 已开启自动同步到 Notion', '✓ Auto-sync enabled') : L('已暂停自动同步', 'Auto-sync paused'));
-        renderAppDetailSheet();
-      });
-
-      $('#btn-notion-preview', body)?.addEventListener('click', async () => {
-        const r = await live.previewNotionSync({ includeLatestSession: true, syncStateLedger: true });
-        state.notionPreview = r;
-        renderAppDetailSheet();
-      });
-
-      $('#btn-notion-briefing', body)?.addEventListener('click', async () => {
-        const btn = $('#btn-notion-briefing', body);
-        if (btn) btn.disabled = true;
-        const r = await live.getNotionBriefing({ limit: 6 });
-        state.notionBriefing = r;
+        showToast(next ? L('✓ 已开启自动同步', '✓ Auto-sync enabled') : L('已暂停自动同步', 'Auto-sync paused'));
         renderAppDetailSheet();
       });
 
@@ -4661,10 +4545,6 @@
         if (btn) { btn.disabled = true; btn.textContent = L('同步中…', 'Syncing…'); }
         const r = await live.syncNotionNow({ includeLatestSession: true, syncStateLedger: true });
         state.notionLastSync = r;
-        state.notionPreview = null;
-        showToast(r?.ok
-          ? (r.syncedCount > 0 ? L(`✓ 已同步 ${r.syncedCount} 条最新内容到 Notion`, `✓ Synced ${r.syncedCount} items`) : L('✓ 已是最新，0 条重复写入', '✓ Up to date (0 duplicates)'))
-          : (r?.error || 'Sync failed'));
         renderAll();
         renderAppDetailSheet();
       });
@@ -4679,371 +4559,197 @@
           const uid = btn.getAttribute('data-undo-id');
           if (!uid) return;
           btn.disabled = true;
-          btn.textContent = L('撤销中…', 'Undoing…');
           const r = await live.undoNotionAction(uid);
-          showToast(r?.ok ? L(`↩ 已撤销：${r.title || ''}`, `↩ Reverted: ${r.title || ''}`) : (r?.error || 'Undo failed'));
+          showToast(r?.ok ? L(`↩ 已撤销：${r.title || ''}`, '↩ Reverted') : (r?.error || 'Undo failed'));
           renderAll();
           renderAppDetailSheet();
         });
       });
 
-      $('#btn-ad-preview', act)?.addEventListener('click', () => {
-        modal.hidden = true;
-        openWorkflowLivePreview('notion', 'rt-notion-roadmap');
-      });
       $('#btn-ad-done', act)?.addEventListener('click', () => { modal.hidden = true; });
       return;
     }
 
-    const oneClickAuthCardHTML = isLiveNativeClient ? (() => {
-      if (isSoonApp) {
-      act.innerHTML = `
-        <span style="font-size:11.5px;color:var(--label-3);margin-right:auto;">${L('即将开放接入 · 当前支持预览交互', 'Coming soon · Interactive preview available')}</span>
-        <button type="button" class="btn btn-default" id="btn-ad-preview">${ICONS.playCircle}<span>${L('看目标效果', 'Live Preview')}</span></button>
-        <button type="button" class="btn btn-primary" id="btn-ad-done">${L('知道了', 'Got It')}</button>
-      `;
-    } else if (isNotInstalledLocally) {
-        const dlUrl = liveClientInfo?.downloadUrl || '#';
-        const memNote = liveClientInfo?.membershipNote || L('接入层免费，不锁高阶企业会员', 'Local connector is free — no enterprise paywall');
-        return `
-          <div class="ad-missing-card">
-            <div class="ad-live-head">
-              <strong>${L(`本机未检测到 ${displayName}`, `${displayName} Not Installed on This Mac`)}</strong>
-              <span class="ad-live-pill is-muted">${L('未安装', 'Not Installed')}</span>
-            </div>
-            <p class="ad-missing-desc">
-              ${L(`为了保持本机干净，Rutta Bar 不会为未安装的应用写入任何配置文件。下载并安装 ${displayName} 后，点击下方「重新检测」即可 1 键连通。`, `To keep your Mac clean, Rutta Bar never writes orphan config files. Install ${displayName} and click Re-detect below for 1-click setup.`)}
-            </p>
-            <div class="ad-missing-meta">
-              <span>${ICONS.shield} ${esc(memNote)}</span>
-            </div>
-            <div class="ad-missing-meta" style="margin-top:4px;opacity:0.85;">
-              <span>${L(`也可直接使用本机开放 MCP（${liveStatus?.mcpEndpoint || 'http://127.0.0.1:41730/mcp'}）接入其他任意 Agent`, `Or subscribe directly via Open Local MCP (${liveStatus?.mcpEndpoint || 'http://127.0.0.1:41730/mcp'})`)}</span>
-            </div>
-          </div>
-        `;
-      }
-      const isAg = aid === 'antigravity';
+    // =========================================================================
+    // 2. NATIVE AI CLIENTS (Antigravity / Codex / Claude) — Ultra-Minimal Auth
+    // =========================================================================
+    if (isLiveNativeClient) {
       const isClaude = aid === 'claude';
       const claudeSurfaces = liveClientInfo?.surfaces || {};
-      const ccDet = Boolean(claudeSurfaces.claude_code?.detected);
-      const cdDet = Boolean(claudeSurfaces.claude_desktop?.detected);
-      const claudeSurfaceLabel = (ccDet && cdDet)
-        ? L('同时打通 Claude Code（Hook + CLAUDE.md + 免审批 MCP）与 Claude Desktop（本机 MCP）', 'Connects both Claude Code (Hook + CLAUDE.md + MCP) and Claude Desktop (Local MCP)')
-        : ccDet
-          ? L('写入 Claude Code Hook + CLAUDE.md 独立区块 + 预放行只读 MCP', 'Writes Claude Code Hook + isolated CLAUDE.md + auto-approved MCP')
-          : L('写入 Claude Desktop 单只读工具 MCP（claude_desktop_config.json）', 'Writes single read-only MCP into Claude Desktop (claude_desktop_config.json)');
-      const step1Title = isAg
-        ? L('写入原生插件（3ms 水位线 Hook + 产品目录 + 只读 MCP）', 'Install native plugin (3ms Hook + Product Catalog + Read-Only MCP)')
-        : isClaude
-          ? claudeSurfaceLabel
-          : L('写入 Codex Hook + 产品目录 + 免弹窗只读 MCP', 'Write Codex Hook + Product Catalog + Auto-Approved MCP');
-      const step1Sub = isAg
-        ? L('统一新架构：规则 ≤3KB 且 0 原文，AI 自行按需调 rutta_query 查任意一天原话（Auto 模式 0 弹窗，Default 模式首次点一次「始终允许」）', 'Unified New Architecture: ≤3KB 0-verbatim catalog + on-demand rutta_query MCP across any day (0 popups in Auto mode; 1-time Allow in Default)')
-        : isClaude
-          ? L('统一新架构：100% 保留原有 MCP 与 CLAUDE.md；≤3KB 0 原文目录 + 预放行只读 rutta_query（Desktop 版需重启一次 Claude，免费版可用）', 'Unified New Architecture: preserves existing MCPs & CLAUDE.md; ≤3KB 0-verbatim catalog + pre-approved rutta_query (free tier supported)')
-          : L('统一新架构：保留原有 AGENTS.md 且绝不触碰 memories/；3ms 纯水位线 Hook + ≤3KB 目录 + 免弹窗只读 rutta_query', 'Unified New Architecture: preserves AGENTS.md & memories/; 3ms watermark hook + ≤3KB catalog + auto-approved rutta_query');
-      const step2Title = L('开启 Mac 24h 连续自动拾音（模拟 R1 常驻）', 'Enable Mac 24h hands-free capture (R1 simulation)');
-      const step2Sub = L('首次仅需点一次麦克风「允许」，之后每段话停顿 3.5 秒自动转写推送，无需点发送', 'Allow mic once — every utterance auto-dispatches after a 3.5s pause with zero manual clicks');
-      const step3Title = L('本机离线声纹分离转写 + 开放 MCP 闭环', 'Local offline diarization STT + Open MCP feed');
-      const step3Sub = live
-        ? L(`原声 100% 留存 ~/.rutta/recordings/ · MCP：${liveStatus?.mcpEndpoint || 'http://127.0.0.1:41730/mcp'}`, `Audio stays 100% local in ~/.rutta/recordings/ · MCP: ${liveStatus?.mcpEndpoint || 'http://127.0.0.1:41730/mcp'}`)
-        : L('连接本机 Rutta 引擎后即刻生效，原声 100% 留存本机 Mac', 'Activates live when local Rutta engine runs — raw audio stays 100% on Mac');
+      const chipsHTML = (live && isClaude) ? `
+        <div class="auth-surface-chips">
+          <span class="auth-surface-chip ${claudeSurfaces.claude_code?.installed ? 'is-on' : ''}">
+            Claude Code ${claudeSurfaces.claude_code?.installed ? '✓' : (claudeSurfaces.claude_code?.detected ? L('待连接', 'Ready') : L('未安装', 'N/A'))}
+          </span>
+          <span class="auth-surface-chip ${claudeSurfaces.claude_desktop?.installed ? 'is-on' : ''}">
+            Claude Desktop ${claudeSurfaces.claude_desktop?.installed ? '✓' : (claudeSurfaces.claude_desktop?.detected ? L('待连接', 'Ready') : L('未安装', 'N/A'))}
+          </span>
+        </div>
+      ` : '';
 
-      const s1Done = isConn;
-      const s2Done = Boolean(isConn && (!live || amb?.active));
-      const s3Done = Boolean(isConn && (!live || liveStatus?.hasLocalWhisper || true));
-
-      return `
-        <div class="ad-live-card ${isConn ? 'is-connected' : ''}" id="ad-live-card">
-          <div class="ad-live-head">
-            <strong>${isConn
-              ? L(`一键授权已完成 · ${displayName} 零操作自动分发中`, `Authorized · ${displayName} auto-dispatch active`)
-              : L(`一键授权打通 ${displayName}（授权 1 次，永久免操作）`, `One-click authorize ${displayName} (authorize once, hands-free forever)`)}</strong>
-            <span class="ad-live-pill ${live ? 'is-live' : ''}">${live ? L('● 本机引擎直连', '● Local Engine Live') : L('交互预览', 'Preview')}</span>
-          </div>
-          ${!live ? `
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;margin-bottom:8px;border-radius:8px;background:#FFFBEB;border:0.5px solid rgba(217,119,6,0.28);font-size:11.5px;color:#92400E;">
-              <span>${L('如本机 Rutta 引擎已运行，点右侧重试直连（或切到本机地址免浏览器拦截）', 'Local engine running? Reconnect here or switch to 127.0.0.1:41730')}</span>
-              <div style="display:inline-flex;gap:5px;flex-shrink:0;">
-                <button type="button" class="btn btn-default btn-sm" id="btn-ad-probe-local" style="height:24px;font-size:11px;">${L('重试连接', 'Retry')}</button>
-                <a class="btn btn-primary btn-sm" href="http://127.0.0.1:41730/?role=${encodeURIComponent(state.currentAccountId)}&tab=apps&skip=1" style="height:24px;font-size:11px;text-decoration:none;display:inline-flex;align-items:center;">${L('本机直连 ↗', 'Local ↗')}</a>
+      if (isNotInstalledLocally) {
+        const dlUrl = liveClientInfo?.downloadUrl || 'https://rutta.io';
+        body.innerHTML = renderAuthStageHTML({
+          aid,
+          connected: false,
+          pillText: L('本机未安装', 'Not Installed'),
+          title: L(`未检测到 ${displayName}`, `${displayName} Not Found`),
+          desc: L(`安装 ${displayName} 后回到此处重新检测，即可一键完成连接。`, `Install ${displayName}, then click Re-detect to connect in one click.`),
+          ctaHTML: `
+            <a class="btn btn-primary auth-primary-btn" href="${esc(dlUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;">
+              ${L(`前往下载 ${displayName} ↗`, `Download ${displayName} ↗`)}
+            </a>
+            <div class="auth-secondary-row">
+              <button type="button" class="btn-link-quiet" id="btn-ad-redetect">↻ ${L('安装后重新检测', 'Re-detect App')}</button>
+            </div>
+          `
+        });
+        act.innerHTML = `
+          <span class="ad-footer-left"></span>
+          <button type="button" class="btn btn-default" id="btn-ad-done">${L('关闭', 'Close')}</button>
+        `;
+      } else if (isConn) {
+        const connectedDesc = aid === 'claude'
+          ? L('口头讨论已自动同步。Desktop 版首次连接后重启一次即可生效。', 'Spoken context syncs automatically. Restart Claude Desktop once if newly connected.')
+          : L(`口头讨论已自动同步，打开 ${displayName} 新对话直接提问即可。`, `Spoken context syncs automatically — just ask in ${displayName}.`);
+        body.innerHTML = renderAuthStageHTML({
+          aid,
+          connected: true,
+          pillText: L('已连接 · 静默同步中', 'Connected · Syncing'),
+          title: L(`${displayName} 已授权`, `${displayName} Connected`),
+          desc: connectedDesc,
+          chipsHTML
+        });
+        act.innerHTML = `
+          <span class="ad-footer-left">
+            ${canAuth ? `<button type="button" class="btn-link-quiet" id="btn-ad-auth">${L('断开连接', 'Disconnect')}</button>` : ''}
+            ${canAuth ? `<button type="button" class="btn-link-quiet" id="btn-ad-reauth">${L('重新授权', 'Re-authorize')}</button>` : ''}
+          </span>
+          <button type="button" class="btn btn-primary" id="btn-ad-done">${L('完成', 'Done')}</button>
+        `;
+      } else {
+        body.innerHTML = renderAuthStageHTML({
+          aid,
+          connected: false,
+          pillText: live ? L('准备就绪', 'Ready') : L('需本机客户端', 'Desktop Needed'),
+          title: L(`连接 ${displayName}`, `Connect ${displayName}`),
+          desc: L(`授权一次后，线下讨论自动同步给 ${displayName}，无需手动复制粘贴。`, `Authorize once to sync spoken context directly to ${displayName}.`),
+          chipsHTML,
+          ctaHTML: `
+            <button type="button" class="btn btn-primary auth-primary-btn" id="btn-ad-oneclick">
+              ${L(`一键授权连接 ${displayName}`, `Connect ${displayName}`)}
+            </button>
+            ${!live ? `
+              <div class="auth-secondary-row">
+                <a class="btn-link-quiet" href="http://localhost:41730/?role=${encodeURIComponent(state.currentAccountId)}&tab=apps&skip=1" style="text-decoration:none;">${L('切换到本机控制台 ↗', 'Open Local Console ↗')}</a>
+                <button type="button" class="btn-link-quiet" id="btn-ad-probe-local">↻ ${L('重试连接', 'Retry')}</button>
               </div>
-            </div>
-          ` : ''}
-          ${live && isClaude ? `
-            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px;">
-              <span class="ad-live-pill ${claudeSurfaces.claude_code?.installed ? 'is-live' : (ccDet ? '' : 'is-muted')}">
-                Claude Code: ${claudeSurfaces.claude_code?.installed ? L('已直连', 'Connected') : (ccDet ? L('已检测到', 'Detected') : L('未安装', 'Not Installed'))}
-              </span>
-              <span class="ad-live-pill ${claudeSurfaces.claude_desktop?.installed ? 'is-live' : (cdDet ? '' : 'is-muted')}">
-                Claude Desktop: ${claudeSurfaces.claude_desktop?.installed ? L('已直连', 'Connected') : (cdDet ? L('已检测到', 'Detected') : L('未安装', 'Not Installed'))}
-              </span>
-            </div>
-          ` : ''}
-          ${live && isConn && liveClientInfo?.hostProcessHealth?.requiresHostReload ? `
-            <div style="padding:8px 10px;margin-bottom:9px;border-radius:8px;background:#FFFBEB;border:0.5px solid rgba(217,119,6,0.3);font-size:11.5px;line-height:1.5;color:#92400E;">
-              <strong>${L('升级提示 · 本机仍有升级前打开的旧 MCP 会话', 'Upgrade Note · Pre-Upgrade MCP Sessions Detected')}</strong><br>
-              ${L(`本机共有 ${liveClientInfo.hostProcessHealth.staleCount} 个升级前启动的旧版 Rutta MCP 进程仍在运行（全机共享统计，可能来自 Codex 或 Claude 中尚未关闭的老对话）。在对应客户端新开对话或重载一次 MCP 即可启用最新能力，Rutta 不会强退你当前的会话。`, `${liveClientInfo.hostProcessHealth.staleCount} pre-upgrade Rutta MCP process(es) are still running machine-wide across open Codex/Claude tabs. Start a new chat or reload MCP in your client to pick up the update (active sessions are never force-closed).`)}
-            </div>
-          ` : ''}
-          <div class="ad-live-steps">
-            <div class="ad-live-step ${s1Done ? 'is-done' : ''}" id="ad-step-1">
-              <span class="ad-step-num">${s1Done ? '✓' : '1'}</span>
-              <div class="ad-step-body"><strong>${esc(step1Title)}</strong><small>${esc(step1Sub)}</small></div>
-            </div>
-            <div class="ad-live-step ${s2Done ? 'is-done' : ''}" id="ad-step-2">
-              <span class="ad-step-num">${s2Done ? '✓' : '2'}</span>
-              <div class="ad-step-body"><strong>${esc(step2Title)}</strong><small>${esc(step2Sub)}</small></div>
-            </div>
-            <div class="ad-live-step ${s3Done ? 'is-done' : ''}" id="ad-step-3">
-              <span class="ad-step-num">${s3Done ? '✓' : '3'}</span>
-              <div class="ad-step-body"><strong>${esc(step3Title)}</strong><small>${esc(step3Sub)}</small></div>
-            </div>
-          </div>
-          ${(() => {
-            if (!live || !isConn) return '';
-            const effMode = liveStatus?.effectiveModes?.[aid] || 'product_catalog';
-            const previewMd = liveStatus?.clientRulesPreview?.[aid] || (effMode === 'legacy_rag' ? liveStatus?.rollingMd : '');
-            if (!previewMd) return '';
-            const summaryTitle = effMode === 'product_watermark'
-              ? L(`查看当前同步给 ${displayName} 的规则内容（纯水位线 · 0 原文）`, `Inspect synced rules for ${displayName} (Watermark Only · 0 Transcripts)`)
-              : effMode === 'product_catalog'
-                ? L(`查看当前同步给 ${displayName} 的规则内容（水位线 + 目录 · 0 原文）`, `Inspect synced rules for ${displayName} (Watermark + Catalog · 0 Transcripts)`)
-                : L(`查看当前实时推送给 ${displayName} 的白板内容（L2 滚动快照）`, `Inspect live rolling snapshot for ${displayName}`);
-            return `
-              <details class="ad-l2-details">
-                <summary>${summaryTitle}</summary>
-                <pre class="ad-l2-pre">${esc(previewMd)}</pre>
-              </details>
-            `;
-          })()}
-        </div>
-      `;
-    })() : '';
+            ` : ''}
+          `
+        });
+        act.innerHTML = `
+          <span class="ad-footer-left"></span>
+          <button type="button" class="btn btn-default" id="btn-ad-done">${L('关闭', 'Close')}</button>
+        `;
+      }
 
-    body.innerHTML = `
-      <div class="ad-status-row">
-        <span class="asc-status-dot ${isConn ? '' : 'is-off'}">
-          <i></i>
-          ${isSoonApp
-            ? L('即将支持 · 路线图规划中', 'Coming Soon · On Roadmap')
-            : isNotInstalledLocally
-              ? L('本机未安装此应用', 'Not Installed on This Machine')
-              : isConn
-                ? (live && isLiveNativeClient
-                    ? (amb?.active ? L('本机已连接 · 24h 自动拾音中', 'Connected Live · 24h Mic Active') : L('本机直连已生效 · 统一新架构', 'Connected Live · Unified New Arch'))
-                    : L('已支持 · 连接成功（连本机引擎可一键写入）', 'Supported · Connect Local Engine for Live Sync'))
-                : hwBlocked ? L('需配发个人 R1', 'Needs Personal R1') : L('未授权连接', 'Not Connected')}
-        </span>
-        <span class="asc-scope-chip ${isSoonApp ? '' : (isTeam ? 'is-team' : '')}">${isSoonApp ? L('即将支持', 'Coming Soon') : (isTeam ? L('团队共享', 'Team Shared') : L('个人工具', 'Personal'))}</span>
-      </div>
-
-      ${isSoonApp ? `
-        <div class="ad-soon-card">
-          <strong>${L(`${displayName} 即将支持`, `${displayName} — Coming Soon`)}</strong>
-          <p>${L('当前版本已优先打通 Antigravity、Claude（Code + Desktop）与 Codex 三大 AI 客户端的零操作本机直连。SaaS 协作应用接入已在下一阶段排期中，下方可先预览目标写入效果。', 'This release focuses on zero-click direct sync for Antigravity, Claude (Code + Desktop), and Codex. SaaS integrations are next on the roadmap — preview the target workflow below.')}</p>
-        </div>
-      ` : oneClickAuthCardHTML}
-
-      <div class="prop-group">
-        ${routes.map((rt) => `
-          <div class="prop-row">
-            <div style="min-width:0;padding-right:12px;">
-              <div style="font-weight:580;color:var(--ink);font-size:13px;">${esc(pick(rt.feature) || pick(rt.name))}</div>
-              <div style="font-size:11.5px;color:var(--label-3);margin-top:2px;">${esc(pick(rt.capability || rt.samplePreview))}</div>
-            </div>
-            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
-              <button type="button" class="btn btn-ghost btn-sm" data-ad-demo="${aid}:${rt.id}">${L('演示', 'Preview')}</button>
-              ${isConn
-                ? `<button type="button" class="switch" style="transform:scale(0.86);" data-ad-toggle="${aid}:${rt.id}" role="switch" aria-checked="${rt.enabled}"></button>`
-                : `<span style="color:var(--label-3);">${ICONS.lock}</span>`}
-            </div>
-          </div>
-        `).join('')}
-      </div>
-
-      <div class="ad-guard-note">
-        ${ICONS.shield}
-        <span>${esc(pick(c?.trustBrief) || L('最小权限安全运行，原始音频始终留在 Mac 本机。', 'Least-privilege access — raw audio stays on your Mac.'))}</span>
-      </div>
-    `;
-
-    if (isSoonApp) {
-      act.innerHTML = `
-        <span style="font-size:11.5px;color:var(--label-3);margin-right:auto;">${L('即将开放接入 · 当前支持预览交互', 'Coming soon · Interactive preview available')}</span>
-        <button type="button" class="btn btn-default" id="btn-ad-preview">${ICONS.playCircle}<span>${L('看目标效果', 'Live Preview')}</span></button>
-        <button type="button" class="btn btn-primary" id="btn-ad-done">${L('知道了', 'Got It')}</button>
-      `;
-    } else if (isNotInstalledLocally) {
-      const dlUrl = liveClientInfo?.downloadUrl || 'https://rutta.io';
-      act.innerHTML = `
-        <button type="button" class="btn btn-default" id="btn-ad-redetect">${L('安装后重新检测', 'Re-detect App')}</button>
-        <a class="btn btn-primary" href="${esc(dlUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-flex;align-items:center;">${L(`前往下载 ${displayName} ↗`, `Download ${displayName} ↗`)}</a>
-      `;
-    } else if (isLiveNativeClient && canAuth) {
-      act.innerHTML = isConn ? `
-        <button type="button" class="btn btn-ghost" id="btn-ad-auth">${L('断开连接', 'Disconnect')}</button>
-        <button type="button" class="btn btn-default" id="btn-ad-reauth">${L('重走一键授权流', 'Replay 1-Click Auth')}</button>
-        ${live && !amb?.active
-          ? `<button type="button" class="btn btn-primary" id="btn-ad-start-mic">${L('开启 24h 自动拾音', 'Start 24h Auto-Mic')}</button>`
-          : `<button type="button" class="btn btn-primary" id="btn-ad-done">${L('完成', 'Done')}</button>`}
-      ` : `
-        <button type="button" class="btn btn-default" id="btn-ad-preview">${ICONS.playCircle}<span>${L('看目标效果', 'Live Preview')}</span></button>
-        <button type="button" class="btn btn-primary" id="btn-ad-oneclick">${L(`一键授权连接 ${displayName}`, `1-Click Authorize ${displayName}`)}</button>
-      `;
-    } else {
-      act.innerHTML = `
-        ${canAuth ? `
-          <button type="button" class="btn ${isConn ? 'btn-ghost' : 'btn-primary'}" id="btn-ad-auth">
-            ${isConn ? L('断开连接', 'Disconnect') : L(`连接 ${displayName}`, `Connect ${displayName}`)}
-          </button>
-        ` : `<span style="font-size:11.5px;color:var(--label-3);margin-right:auto;">${hwBlocked ? L('管理员配发个人 R1 后开启', 'Requires Personal R1') : L('由团队管理员统一管理', 'Managed by Team Admin')}</span>`}
-        <button type="button" class="btn btn-default" id="btn-ad-preview">${ICONS.playCircle}<span>${L('看目标效果', 'Live Preview')}</span></button>
-        <button type="button" class="btn btn-primary" id="btn-ad-done">${L('完成', 'Done')}</button>
-      `;
-    }
-
-    const markStep = (num, mode) => {
-      const el = $(`#ad-step-${num}`, body);
-      if (!el) return;
-      el.classList.remove('is-doing', 'is-done');
-      const badge = $('.ad-step-num', el);
-      if (mode === 'doing') { el.classList.add('is-doing'); if (badge) badge.textContent = '…'; }
-      else if (mode === 'done') { el.classList.add('is-done'); if (badge) badge.textContent = '✓'; }
-      else if (badge) badge.textContent = String(num);
-    };
-
-    $$('[data-ad-demo]', body).forEach((b) => b.addEventListener('click', () => {
-      const [a, r] = b.dataset.adDemo.split(':');
-      modal.hidden = true;
-      openWorkflowLivePreview(a, r);
-    }));
-    $$('[data-ad-toggle]', body).forEach((sw) => sw.addEventListener('click', () => {
-      const [a, r] = sw.dataset.adToggle.split(':');
-      toggleRoute(a, r);
-      renderAll();
-      renderAppDetailSheet();
-    }));
-
-    $('#btn-ad-redetect', act)?.addEventListener('click', async () => {
-      if (live) await live.refresh();
-      renderAll();
-      renderAppDetailSheet();
-      const nowDet = Boolean(live?.getStatus()?.clients?.[aid]?.detected);
-      showToast(nowDet
-        ? L(`✓ 已检测到 ${displayName}，现在可一键授权连接`, `✓ Detected ${displayName} — ready for 1-click connect`)
-        : L(`仍未检测到 ${displayName}，请确认已拖入「应用程序」文件夹`, `${displayName} still not found in Applications`));
-    });
-    $('#btn-ad-probe-local', body)?.addEventListener('click', async () => {
-      const ok = await window.RuttaLive?.probe({ interactive: true });
-      if (ok) {
+      $('#btn-ad-redetect', body)?.addEventListener('click', async () => {
+        if (live) await live.refresh();
         renderAll();
         renderAppDetailSheet();
-        showToast(L('● 已连上本机 Rutta 引擎，可执行真机一键授权', '● Connected to local Rutta engine'));
-      } else {
-        showToast(L('浏览器拦截了线上页访问本地端口，点右侧「本机直连 ↗」即可零拦截体验', 'Browser blocked loopback from HTTPS — click "Local ↗" for direct access'));
-      }
-    });
-    $('#btn-ad-oneclick', act)?.addEventListener('click', async () => {
-      const btn = $('#btn-ad-oneclick', act);
-      if (btn) { btn.disabled = true; btn.textContent = L('正在自动打通连接…', 'Authorizing…'); }
-      oneClickAuthInFlight = true;
-      try {
-        // Trigger browser mic request inside synchronous user-gesture tick so Chrome/Safari always honor it!
-        const micPromise = live ? live.startAmbient() : Promise.resolve({ ok: true });
+        const nowDet = Boolean(live?.getStatus()?.clients?.[aid]?.detected);
+        showToast(nowDet ? L(`✓ 已检测到 ${displayName}`, `✓ Detected ${displayName}`) : L(`暂未检测到 ${displayName}`, `${displayName} not detected yet`));
+      });
 
-        markStep(1, 'doing');
-        if (live) {
-          const r = await live.installClient(aid, { skipRefresh: true });
-          if (!r || !r.ok) throw new Error(r?.error || 'install_failed');
+      $('#btn-ad-probe-local', body)?.addEventListener('click', async () => {
+        const ok = await window.RuttaLive?.probe({ interactive: true });
+        if (ok) {
+          renderAll();
+          renderAppDetailSheet();
+          showToast(L('✓ 已连上本机 Rutta 引擎', '✓ Connected to local engine'));
         } else {
-          await new Promise((res) => setTimeout(res, 220));
+          showToast(L('未检测到本机引擎，请先打开 Rutta Bar 客户端', 'Local engine not running'));
+        }
+      });
+
+      $('#btn-ad-oneclick', body)?.addEventListener('click', async () => {
+        const btn = $('#btn-ad-oneclick', body);
+        const stage = $('#auth-stage', body);
+        if (btn) { btn.disabled = true; btn.textContent = L('正在授权连接…', 'Connecting…'); }
+        if (stage) stage.classList.add('is-connecting');
+        oneClickAuthInFlight = true;
+        try {
+          if (live) {
+            const r = await live.installClient(aid, { skipRefresh: true });
+            if (!r || !r.ok) throw new Error(r?.error || 'install_failed');
+            await Promise.all([
+              live.refresh(),
+              new Promise((res) => setTimeout(res, 380))
+            ]);
+          } else {
+            await new Promise((res) => setTimeout(res, 420));
+          }
+          setAppConnected(aid, true, { silentBanner: true });
+          oneClickAuthInFlight = false;
+          triggerAuthSuccessFx(aid);
+          playSwitchClick(false);
+          renderAll();
+          renderAppDetailSheet();
+        } catch (err) {
+          oneClickAuthInFlight = false;
+          if (stage) stage.classList.remove('is-connecting');
+          if (btn) { btn.disabled = false; btn.textContent = L(`重试连接 ${displayName}`, `Retry ${displayName}`); }
+          showToast(L(`连接失败：${err.message}`, `Connection failed: ${err.message}`));
+        }
+      });
+
+      $('#btn-ad-reauth', act)?.addEventListener('click', async () => {
+        const stage = $('#auth-stage', body);
+        if (stage) { stage.classList.remove('is-connected', 'is-just-authorized'); stage.classList.add('is-connecting'); }
+        if (live) {
+          await live.installClient(aid, { skipRefresh: true });
+          await Promise.all([live.refresh(), new Promise((res) => setTimeout(res, 380))]);
+        } else {
+          await new Promise((res) => setTimeout(res, 360));
         }
         setAppConnected(aid, true, { silentBanner: true });
-        markStep(1, 'done');
+        triggerAuthSuccessFx(aid);
+        playSwitchClick(false);
+        renderAll();
+        renderAppDetailSheet();
+      });
 
-        markStep(2, 'doing');
-        let micOk = true;
+      $('#btn-ad-auth', act)?.addEventListener('click', async () => {
+        const nextState = !isAppConnected(aid);
         if (live) {
-          const mr = await micPromise;
-          micOk = Boolean(mr?.ok);
-        } else {
-          await new Promise((res) => setTimeout(res, 220));
+          if (nextState) await live.installClient(aid);
+          else await live.uninstallClient(aid);
         }
-        markStep(2, micOk ? 'done' : 'idle');
-
-        markStep(3, 'doing');
-        if (live) await live.refresh();
-        else await new Promise((res) => setTimeout(res, 180));
-        markStep(3, 'done');
-
-        oneClickAuthInFlight = false;
-        playSwitchClick(false);
+        setAppConnected(aid, nextState, { silentBanner: true });
+        if (nextState) triggerAuthSuccessFx(aid);
         renderAll();
         renderAppDetailSheet();
-        if (live && micOk) {
-          showAmbientBanner({
-            kicker: L(`Rutta Bar · ${displayName} 已一键打通`, `Rutta Bar · ${displayName} Connected`),
-            title: L('24h 自动拾音已开启（0 上传 · 0 弹窗）', '24h Hands-Free Capture Active (Zero Popups)'),
-            desc: L(`现在直接对着 Mac 说话，停顿 3.5 秒后自动转写并推送至 ${displayName}，再也不用手动点发送。`, `Just speak naturally — pauses of 3.5s auto-transcribe and push directly to ${displayName}.`),
-            primaryLabel: L('去今日记录查看', 'Open Today'),
-            onPrimary: () => { modal.hidden = true; state.activeTab = 'today'; renderAll(); }
-          });
-        } else if (live && !micOk) {
-          showToast(L(`插件已一键装好！请允许浏览器麦克风权限以开启 24h 自动拾音`, `Plugin installed! Allow mic permission to start 24h auto-capture`));
-        } else {
-          showToast(L(`已连接 ${displayName}（运行本机 Rutta 引擎可真机一键写入插件）`, `Connected ${displayName} (run local engine for live Mac plugin write)`));
-        }
-      } catch (err) {
-        oneClickAuthInFlight = false;
-        if (btn) { btn.disabled = false; btn.textContent = L('重试一键授权', 'Retry Authorize'); }
-        showToast(L(`授权失败：${err.message}`, `Auth failed: ${err.message}`));
-      }
-    });
+        showToast(nextState ? L(`✓ 已连接 ${displayName}`, `✓ Connected ${displayName}`) : L(`已断开 ${displayName}`, `Disconnected ${displayName}`));
+      });
 
-    $('#btn-ad-start-mic', act)?.addEventListener('click', async () => {
-      if (!live) return;
-      const r = await live.startAmbient();
-      if (r.ok) {
-        playSwitchClick(false);
-        renderAll();
-        renderAppDetailSheet();
-        showToast(L('● 已开启 24h 自动拾音：直接对着 Mac 说话，停顿 3.5 秒自动推送', '● 24h auto-capture live — speak naturally, pause 3.5s to auto-push'));
-      } else {
-        showToast(L('请在浏览器地址栏允许访问 Mac 麦克风', 'Please allow Mac microphone permission in your browser'));
-      }
-    });
+      $('#btn-ad-done', act)?.addEventListener('click', () => { modal.hidden = true; });
+      return;
+    }
 
-    $('#btn-ad-reauth', act)?.addEventListener('click', async () => {
-      if (live) {
-        live.stopAmbient();
-        await live.uninstallClient(aid);
-      }
-      setAppConnected(aid, false, { silentBanner: true });
-      renderAll();
-      renderAppDetailSheet();
-      showToast(L(`已重置 ${displayName} 授权状态，可点击右下角体验完整一键授权`, `Reset ${displayName} — click below to walk through 1-click auth`));
+    // =========================================================================
+    // 3. COMING SOON APPS (Slack / HubSpot / Gmail / Apple Notes)
+    // =========================================================================
+    body.innerHTML = renderAuthStageHTML({
+      aid,
+      connected: false,
+      pillText: L('即将支持', 'Coming Soon'),
+      title: displayName,
+      desc: L('正在接入中，敬请期待。当前已支持 Antigravity、Codex、Claude 与 Notion 一键授权。', 'Coming soon. Antigravity, Codex, Claude, and Notion are live now.')
     });
-
-    $('#btn-ad-auth', act)?.addEventListener('click', async () => {
-      const nextState = !isAppConnected(aid);
-      if (live && isLiveNativeClient) {
-        if (nextState) await live.installClient(aid);
-        else {
-          live.stopAmbient();
-          await live.uninstallClient(aid);
-        }
-      }
-      setAppConnected(aid, nextState, { silentBanner: true });
-      renderAll();
-      renderAppDetailSheet();
-      showToast(nextState ? L(`已连接 ${displayName}`, `Connected ${displayName}`) : L(`已断开 ${displayName}`, `Disconnected ${displayName}`));
-    });
-    $('#btn-ad-preview', act)?.addEventListener('click', () => {
-      modal.hidden = true;
-      openWorkflowLivePreview(aid);
-    });
+    act.innerHTML = `
+      <span class="ad-footer-left"></span>
+      <button type="button" class="btn btn-primary" id="btn-ad-done">${L('知道了', 'Got It')}</button>
+    `;
     $('#btn-ad-done', act)?.addEventListener('click', () => { modal.hidden = true; });
   }
 
@@ -9136,6 +8842,8 @@
           renderAll();
           openAppDetailSheet(targetApp);
           if (targetApp === 'notion' && notionOAuthResult === 'ok') {
+            triggerAuthSuccessFx('notion');
+            renderAppDetailSheet();
             const dbCount = payload.status?.notion?.databases?.length || 0;
             showToast(L(`✓ Notion 一键授权成功！已自动扫描 ${dbCount} 张数据库`, `✓ Notion connected! Scanned ${dbCount} databases`));
           } else if (targetApp === 'notion' && notionOAuthResult === 'err') {

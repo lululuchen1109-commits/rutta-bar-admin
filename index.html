@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rutta Bar · 今日记录与分发</title>
   <link rel="icon" type="image/svg+xml" href="assets/monogram.svg">
-  <link rel="stylesheet" href="styles.css?v=75">
+  <link rel="stylesheet" href="styles.css?v=76">
 </head>
 <body>
   <!-- Optional macOS Top Menu Bar (hidden in real software mode) -->
@@ -175,10 +175,10 @@
         </div>
       </div>
 
-      <!-- macOS Sheet: Focused Single-App Settings Sheet (Apple Minimal v43) -->
+      <!-- macOS Sheet: Focused Single-App Auth Sheet (Apple Minimal v76) -->
       <div class="sheet-overlay" id="app-detail-modal" hidden>
-        <div class="sheet-dialog connect-wizard-dialog" style="width:560px;" role="dialog" aria-modal="true" aria-labelledby="ad-modal-title">
-          <div class="sheet-top">
+        <div class="sheet-dialog connect-wizard-dialog ad-minimal-dialog" role="dialog" aria-modal="true" aria-labelledby="ad-modal-title">
+          <div class="sheet-top ad-minimal-top">
             <div style="display:flex;align-items:center;gap:10px;min-width:0;">
               <div id="ad-app-icon"></div>
               <div style="min-width:0;">
@@ -190,8 +190,8 @@
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
             </button>
           </div>
-          <div class="sheet-content cw-body" id="ad-body"></div>
-          <div class="sheet-actions" id="ad-actions"></div>
+          <div class="sheet-content cw-body ad-minimal-body" id="ad-body"></div>
+          <div class="sheet-actions ad-minimal-actions" id="ad-actions"></div>
         </div>
       </div>
 
@@ -404,7 +404,7 @@
 
   <script src="i18n.js?v=54"></script>
   <script src="data.js?v=64"></script>
-  <script src="live-bridge.js?v=75"></script>
-  <script src="app.js?v=75"></script>
+  <script src="live-bridge.js?v=76"></script>
+  <script src="app.js?v=76"></script>
 </body>
 </html>
