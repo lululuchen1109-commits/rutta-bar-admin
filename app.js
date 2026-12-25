@@ -145,38 +145,86 @@
     return sent;
   };
 
+  const getPrimaryRecDisplay = (ns) => {
+    const rawStatus = String(ns?.micError || ns?.status || '').trim();
+    const isMicError = Boolean(ns?.micError || /(正在恢复|没有可用|不可用|采集中断|启动失败)/.test(rawStatus));
+    const lvl = Math.max(0, Math.min(1, Number(ns?.level || 0)));
+    const hasPcm = Boolean(ns?.pcmActive || ns?.hasActiveRound || lvl > 0.001);
+    if (isMicError) {
+      return {
+        isMicError: true,
+        hasPcm: false,
+        errorText: rawStatus || L('麦克风异常，正在恢复', 'Mic error, recovering'),
+        topLabel: L('麦克风异常 · 正在恢复', 'Mic Error · Recovering'),
+        pillLabel: L('正在恢复', 'Recovering')
+      };
+    }
+    if (ns?.speechActive) {
+      return {
+        isMicError: false,
+        hasPcm: true,
+        errorText: '',
+        topLabel: L('检测到人声', 'Voice Detected'),
+        pillLabel: L('检测到人声', 'Speaking…')
+      };
+    }
+    if (hasPcm) {
+      return {
+        isMicError: false,
+        hasPcm: true,
+        errorText: '',
+        topLabel: L('正在录音', 'Recording'),
+        pillLabel: L('正在录音', 'Recording')
+      };
+    }
+    return {
+      isMicError: false,
+      hasPcm: false,
+      errorText: '',
+      topLabel: L('麦克风启动中…', 'Starting Mic…'),
+      pillLabel: L('启动中…', 'Starting…')
+    };
+  };
+
   window.__ruttaNativeUpdate = (next) => {
     if (!next || typeof next !== 'object') return;
     const prev = window.__ruttaNativeState || {};
-    window.__ruttaNativeState = next;
-    if (next.inDesktopApp) document.body.classList.add('is-mac-desktop');
+    // Keep micDenied sticky across follow-up status polls until macOS actually reports authorized === true
+    const resolvedMicDenied = next.authorized === true
+      ? false
+      : (next.micDenied === true || Boolean(prev.micDenied));
+    const normalized = { ...next, micDenied: resolvedMicDenied };
+    window.__ruttaNativeState = normalized;
+    if (normalized.inDesktopApp) document.body.classList.add('is-mac-desktop');
 
-    const isRec = Boolean(next.recording);
-    if (isRec !== Boolean(prev.recording) || next.micDenied) {
+    const isRec = Boolean(normalized.recording);
+    if (isRec !== Boolean(prev.recording) || resolvedMicDenied) {
       primaryRecPending = false;
       if (primaryRecPendingTimer) { clearTimeout(primaryRecPendingTimer); primaryRecPendingTimer = null; }
-    } else if (primaryRecPending && !isRec && next.status && next.status !== prev.status) {
+    } else if (primaryRecPending && !isRec && normalized.status && normalized.status !== prev.status) {
       primaryRecPending = false;
       if (primaryRecPendingTimer) { clearTimeout(primaryRecPendingTimer); primaryRecPendingTimer = null; }
       restorePrimaryRecordButtons();
-      showToast(String(next.status));
+      showToast(String(normalized.status));
     }
 
-    if (next.micDenied && (Date.now() - lastMicDeniedToastAt) > 2500) {
+    if (resolvedMicDenied && !prev.micDenied && (Date.now() - lastMicDeniedToastAt) > 2500) {
       lastMicDeniedToastAt = Date.now();
       showToast(L('系统尚未允许麦克风权限，再次点击按钮可直达系统设置', 'Mic permission denied — click again to open System Settings'));
     }
 
+    const recDisp = getPrimaryRecDisplay(normalized);
+
     // 1. Update 8Hz live mic waveform bars & elapsed clock ONLY when recording (or once on stop)
     if (isRec || wasNativeRecording) {
-      const lvl = Math.max(0, Math.min(1, Number(next.level || 0)));
+      const lvl = Math.max(0, Math.min(1, Number(normalized.level || 0)));
       document.querySelectorAll('[data-native-vu]').forEach((wrap) => {
         const bars = wrap.querySelectorAll('i');
         const mid = (bars.length - 1) / 2;
         bars.forEach((bar, idx) => {
           const dist = 1 - Math.abs(idx - mid) / Math.max(1, mid + 0.6);
           const jitter = 0.72 + 0.56 * Math.abs(Math.sin(Date.now() * 0.012 + idx * 1.37));
-          const h = isRec
+          const h = (isRec && recDisp.hasPcm)
             ? Math.round(Math.max(4, Math.min(22, 4 + lvl * 28 * dist * jitter)))
             : 4;
           bar.style.height = `${h}px`;
@@ -184,25 +232,20 @@
       });
       const clk = document.getElementById('native-live-clock');
       if (clk && isRec) {
-        const s = Number(next.elapsedSec || 0);
+        const s = Number(normalized.elapsedSec || 0);
         clk.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
       }
-      const hasPcm = Boolean(next.pcmActive || next.hasActiveRound || lvl > 0.001);
       const recLbl = document.querySelector('.v64-rec-label');
       if (recLbl && isRec) {
-        recLbl.textContent = next.speechActive
-          ? L('检测到人声', 'Voice Detected')
-          : (hasPcm ? L('正在录音', 'Recording') : L('麦克风已开 · 等待人声', 'Mic Open · Waiting'));
+        recLbl.textContent = recDisp.topLabel;
       }
       const sbPillTxt = document.querySelector('#btn-sb-quick-mute .sb-pill-txt');
       if (sbPillTxt && isRec) {
-        sbPillTxt.textContent = next.speechActive
-          ? L('检测到人声', 'Speaking…')
-          : (hasPcm ? L('正在录音', 'Recording') : L('等待人声', 'Mic Open'));
+        sbPillTxt.textContent = recDisp.pillLabel;
       }
       const partialEl = document.getElementById('native-live-partial');
       if (partialEl) {
-        const p = String(next.partial || '').trim();
+        const p = String(normalized.partial || '').trim();
         partialEl.textContent = p ? `“${p.slice(-42)}”` : '';
         partialEl.hidden = !p;
       }
@@ -210,7 +253,7 @@
     }
 
     // 2. Only re-render full UI when a meaningful structural state edge flips (never on speechActive!)
-    const key = `${isRec}|${Boolean(next.hasActiveRound)}|${Boolean(next.ready)}|${Boolean(next.authorized)}|${Boolean(next.micDenied)}|${Number(next.voiceprintCount || 0)}`;
+    const key = `${isRec}|${Boolean(recDisp.hasPcm)}|${Boolean(recDisp.isMicError)}|${recDisp.isMicError ? recDisp.errorText : ''}|${Boolean(normalized.hasActiveRound)}|${Boolean(normalized.ready)}|${Boolean(normalized.authorized)}|${Boolean(resolvedMicDenied)}|${Number(normalized.voiceprintCount || 0)}`;
     if (key !== lastNativeStructuralKey) {
       lastNativeStructuralKey = key;
       try { renderAll(); } catch (_) {}
@@ -1126,12 +1169,13 @@
       const ledCls = isRecordingNow
         ? 'is-recording-pulse'
         : 'is-off';
+      const nativeDisp = getPrimaryRecDisplay(ns);
       const pillLabel = isPrimary
         ? (nativeRec
-            ? (ns?.speechActive ? L('检测到人声', 'Speaking…') : L('正在录音', 'Recording'))
-            : L('主音源待机', 'Primary Idle'))
+            ? nativeDisp.pillLabel
+            : (ns?.micDenied ? L('未授权麦克风', 'Mic Denied') : L('主音源待机', 'Primary Idle')))
         : (amb?.active ? L('备选录音中', 'Fallback Rec') : L('备选待机', 'Fallback Idle'));
-      const pillTag = isRecordingNow ? L('停止', 'Stop') : L('录音', 'Rec');
+      const pillTag = isRecordingNow ? L('停止', 'Stop') : (isPrimary && ns?.micDenied ? L('设置', 'Allow') : L('录音', 'Rec'));
       sbAudio.innerHTML = `
         <button type="button" class="sb-min-mic-pill ${isRecordingNow ? 'is-rec' : ''}" id="btn-sb-quick-mute">
           <span class="led-dot ${ledCls}"></span>
@@ -2710,6 +2754,7 @@
     state.captureSourceMode = captureSrc;
     const isPrimarySrc = captureSrc === 'ruttabars';
     const isPrimaryRec = Boolean(ns?.recording);
+    const primaryRecDisp = getPrimaryRecDisplay(ns);
     const isFallbackRec = Boolean(liveAmb?.active);
     const isCurrentlyRec = isPrimarySrc ? isPrimaryRec : isFallbackRec;
     const elapsedClockStr = (() => {
@@ -2732,11 +2777,13 @@
           ${isPrimarySrc ? (
             isPrimaryRec ? `
               <div class="v64-rec-live-cluster">
-                <span class="led-dot is-recording-pulse"></span>
-                <strong class="v64-rec-label">${ns?.speechActive ? L('检测到人声', 'Voice Detected') : L('正在录音', 'Recording')}</strong>
-                <code class="v64-rec-clock" id="native-live-clock">${esc(elapsedClockStr)}</code>
-                ${vuBarsMarkup}
-                <span class="v64-live-partial" id="native-live-partial" ${ns?.partial ? '' : 'hidden'}>${ns?.partial ? `“${esc(String(ns.partial).slice(-42))}”` : ''}</span>
+                <span class="led-dot ${primaryRecDisp.isMicError ? 'is-off' : 'is-recording-pulse'}"></span>
+                <strong class="v64-rec-label">${esc(primaryRecDisp.topLabel)}</strong>
+                ${primaryRecDisp.isMicError
+                  ? `<span class="csd-status" style="color:#B91C1C;">${esc(primaryRecDisp.errorText)}</span>`
+                  : `<code class="v64-rec-clock" id="native-live-clock">${esc(elapsedClockStr)}</code>
+                     ${vuBarsMarkup}
+                     <span class="v64-live-partial" id="native-live-partial" ${ns?.partial ? '' : 'hidden'}>${ns?.partial ? `“${esc(String(ns.partial).slice(-42))}”` : ''}</span>`}
               </div>
             ` : `
               <span class="csd-status">
@@ -4707,12 +4754,23 @@
               <div class="ad-step-body"><strong>${esc(step3Title)}</strong><small>${esc(step3Sub)}</small></div>
             </div>
           </div>
-          ${live && isConn && liveStatus?.rollingMd ? `
-            <details class="ad-l2-details">
-              <summary>${L(`查看当前实时推送给 ${displayName} 的白板内容（L2 滚动快照）`, `Inspect live rolling snapshot for ${displayName}`)}</summary>
-              <pre class="ad-l2-pre">${esc(liveStatus.rollingMd)}</pre>
-            </details>
-          ` : ''}
+          ${(() => {
+            if (!live || !isConn) return '';
+            const effMode = liveStatus?.effectiveModes?.[aid] || (aid === 'antigravity' ? 'legacy_rag' : 'product_watermark');
+            const previewMd = liveStatus?.clientRulesPreview?.[aid] || (effMode === 'legacy_rag' ? liveStatus?.rollingMd : '');
+            if (!previewMd) return '';
+            const summaryTitle = effMode === 'product_watermark'
+              ? L(`查看当前同步给 ${displayName} 的规则内容（纯水位线 · 0 原文）`, `Inspect synced rules for ${displayName} (Watermark Only · 0 Transcripts)`)
+              : effMode === 'product_catalog'
+                ? L(`查看当前同步给 ${displayName} 的规则内容（水位线 + 目录 · 0 原文）`, `Inspect synced rules for ${displayName} (Watermark + Catalog · 0 Transcripts)`)
+                : L(`查看当前实时推送给 ${displayName} 的白板内容（L2 滚动快照）`, `Inspect live rolling snapshot for ${displayName}`);
+            return `
+              <details class="ad-l2-details">
+                <summary>${summaryTitle}</summary>
+                <pre class="ad-l2-pre">${esc(previewMd)}</pre>
+              </details>
+            `;
+          })()}
         </div>
       `;
     })() : '';
