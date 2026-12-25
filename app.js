@@ -4740,6 +4740,12 @@
               </span>
             </div>
           ` : ''}
+          ${live && isConn && liveClientInfo?.hostProcessHealth?.requiresHostReload ? `
+            <div style="padding:8px 10px;margin-bottom:9px;border-radius:8px;background:#FFFBEB;border:0.5px solid rgba(217,119,6,0.3);font-size:11.5px;line-height:1.5;color:#92400E;">
+              <strong>${L('升级提示 · 已打开的老对话尚未重载 MCP', 'Upgrade Note · Existing Open Sessions')}</strong><br>
+              ${L(`检测到 ${liveClientInfo.hostProcessHealth.staleCount} 个升级前启动的旧版 MCP 进程。新开对话或在 ${displayName} 重载一次 MCP 即可启用最新能力（Rutta 不会强退你当前会话）。`, `${liveClientInfo.hostProcessHealth.staleCount} pre-upgrade MCP process(es) are still attached to open tabs. Start a new chat or reload MCP in ${displayName} to pick up the update (existing sessions are never force-closed).`)}
+            </div>
+          ` : ''}
           <div class="ad-live-steps">
             <div class="ad-live-step ${s1Done ? 'is-done' : ''}" id="ad-step-1">
               <span class="ad-step-num">${s1Done ? '✓' : '1'}</span>
