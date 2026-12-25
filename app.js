@@ -4263,36 +4263,14 @@
     const act = $('#ad-actions');
 
     // =========================================================================
-    // 1. NOTION — Minimal Refined Auth + Zero Dead-Grey-Button Page Recovery
+    // 1. NOTION — Zero Second-Confirmation: Redirect Back = Done (Matches AI Apps!)
     // =========================================================================
     if (isRealNotion) {
       const nConn = Boolean(live && notionStatus?.connected);
       const dbs = notionStatus?.databases || [];
-      const activeUserDbs = dbs.filter((d) => d.freshness === 'active');
-      const ruttaHubDbs = dbs.filter((d) => d.freshness === 'rutta_hub');
-      const dormantDbs = notionStatus?.ignoredDormantDbs || dbs.filter((d) => d.freshness === 'dormant');
-      const eligibleDbs = dbs.filter((d) => d.freshness !== 'dormant');
       const topPages = (notionStatus?.topLevelPages?.length ? notionStatus.topLevelPages : (notionStatus?.pages || []));
-      const hasBindableDbs = dbs.length > 0;
-      const lastSync = state.notionLastSync || null;
-      const pendingNotices = notionStatus?.pendingNotifications || [];
-      const isActiveSynced = Boolean(nConn && (notionStatus?.hubPageId || ruttaHubDbs.length > 0 || (notionStatus?.directDbConfirmed && hasBindableDbs)));
-      const primaryTargetUrl = notionStatus?.primaryTargetUrl || notionStatus?.hubPageUrl || dbs[0]?.url || '';
-      const primaryTargetTitle = notionStatus?.primaryTargetTitle || (notionStatus?.hubPageId ? 'Voice Hub' : (dbs[0]?.title || 'Notion'));
+      const hasAnyTarget = Boolean(notionStatus?.hubPageId || topPages.length > 0 || dbs.length > 0);
       const oauthStartHref = `${live?.getBaseUrl()?.replace('127.0.0.1', 'localhost') || 'http://localhost:41730'}/api/notion/oauth/start`;
-
-      const kindLabel = (r) => {
-        if (r.op === 'RESOLVE_EXISTING_TASK' || r.op === 'RESOLVE_DONE') return L('推进完成', 'Done');
-        if (r.kind === 'stale_spec' || r.op === 'FLAG_STALE_SPEC') return L('文档提醒', 'Spec Alert');
-        if (r.kind === 'inbox' || r.op === 'CREATE_INBOX_ITEM') return L('收件箱', 'Inbox');
-        if (r.kind === 'meeting' || r.op === 'CREATE_PAGE' || r.op === 'APPEND_SAME_DAY') return L('会议', 'Meeting');
-        if (r.kind === 'task' || r.op === 'CREATE_TASK' || r.op === 'UPDATE_IN_PLACE') return L('待办', 'Task');
-        return L('拍板', 'Decision');
-      };
-      const dbOptions = (selectedId) => [
-        `<option value="">${L('暂不写入', 'Not linked')}</option>`,
-        ...eligibleDbs.map((d) => `<option value="${esc(d.id)}" ${d.id === selectedId ? 'selected' : ''}>${esc(d.icon ? `${d.icon} ` : '')}${esc(d.title)}</option>`)
-      ].join('');
 
       if (!nConn) {
         const needsUpgrade = Boolean(live && !notionStatus?.oauthReady);
@@ -4304,7 +4282,7 @@
           title: needsUpgrade ? L('请先升级到最新桌面端', 'Upgrade Desktop App First') : L('连接 Notion', 'Connect Notion'),
           desc: needsUpgrade
             ? L('当前后台为旧版引擎，重新安装最新安装包并启动后即可一键授权。', 'Install the latest Rutta Bar package to enable 1-click Notion auth.')
-            : L('授权后，口头讨论与待办将自动整理并同步到你的 Notion。', 'Spoken decisions and action items sync cleanly to your Notion.'),
+            : L('授权一次后，线下讨论与待办将自动整理并同步到你的 Notion。', 'Authorize once to sync spoken decisions and action items to Notion.'),
           ctaHTML: needsUpgrade ? '' : `
             <a class="btn btn-primary auth-primary-btn" href="${esc(oauthStartHref)}" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;">
               ${L('一键授权连接 Notion ↗', 'Connect Notion ↗')}
@@ -4329,14 +4307,14 @@
           <span class="ad-footer-left"></span>
           <button type="button" class="btn btn-default" id="btn-ad-done">${L('关闭', 'Close')}</button>
         `;
-      } else if (!isActiveSynced && !topPages.length && !hasBindableDbs) {
+      } else if (!hasAnyTarget) {
         body.innerHTML = renderAuthStageHTML({
           aid: 'notion',
           connected: false,
           warning: true,
           pillText: L(`已授权账号 · ${notionStatus.workspaceName || 'Notion'}`, `Authorized · ${notionStatus.workspaceName || 'Notion'}`),
-          title: L('还差一步：勾选存放页面或表格', 'One More Step: Pick a Page or DB'),
-          desc: L('刚才在 Notion 授权页未勾选任何页面或表格。点下方按钮 → 点「选择页面」勾选至少 1 个页面或数据库 → 点「允许访问」即可。', 'No pages or databases were selected in Notion. Click below → Select pages → check at least one page or database → Allow access.'),
+          title: L('请在 Notion 勾选至少一个页面', 'Select at Least One Page'),
+          desc: L('刚才授权时未勾选任何页面或表格。点下方按钮勾选任意页面或表格后点「允许访问」即可完成。', 'No page or database was selected. Click below, check any page or database, and click Allow access.'),
           ctaHTML: `
             <a class="btn btn-primary auth-primary-btn" href="${esc(oauthStartHref)}" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;">
               ${L('重新打开 Notion 选择页面 ↗', 'Select Pages in Notion ↗')}
@@ -4350,131 +4328,21 @@
           <span class="ad-footer-left">
             <button type="button" class="btn-link-quiet" id="btn-notion-disconnect">${L('断开连接', 'Disconnect')}</button>
           </span>
-          <button type="button" class="btn btn-default" id="btn-ad-done">${L('稍后再说', 'Later')}</button>
-        `;
-      } else if (!isActiveSynced && !topPages.length && hasBindableDbs) {
-        const firstDbName = dbs[0]?.title || 'Notion';
-        body.innerHTML = renderAuthStageHTML({
-          aid: 'notion',
-          connected: true,
-          pillText: L(`已授权 · ${notionStatus.workspaceName || 'Notion'}`, `Authorized · ${notionStatus.workspaceName || 'Notion'}`),
-          title: dbs.length === 1 ? L(`已识别「${firstDbName}」`, `Found “${firstDbName}”`) : L(`已识别 ${dbs.length} 张 Notion 表格`, `Found ${dbs.length} Notion Databases`),
-          desc: L('确认后，口头讨论与待办将直接整理并写入你勾选的 Notion 表格。', 'Confirm to sync spoken notes and tasks directly into your selected Notion database(s).'),
-          ctaHTML: `
-            <div style="width:100%;text-align:left;padding:9px 12px;border-radius:10px;background:#FFFFFF;border:0.5px solid var(--sep-strong);font-size:12px;">
-              ${dbs.slice(0, 5).map((d) => `
-                <label style="display:flex;align-items:center;gap:7px;padding:3px 0;cursor:pointer;color:var(--ink);">
-                  <input type="checkbox" class="notion-active-db-chk" value="${esc(d.id)}" checked>
-                  <span style="font-weight:560;">${esc(d.icon ? `${d.icon} ` : '')}${esc(d.title)}</span>
-                </label>
-              `).join('')}
-            </div>
-            <button type="button" class="btn btn-primary auth-primary-btn" id="btn-notion-confirm-sync">
-              ${dbs.length === 1 ? L(`确认直连「${firstDbName}」并开启同步`, `Connect “${firstDbName}” & Sync`) : L('确认直连所选表格并开启同步', 'Connect Selected DBs & Sync')}
-            </button>
-            <div class="auth-secondary-row">
-              <a class="btn-link-quiet" href="${esc(oauthStartHref)}" style="text-decoration:none;">${L('或加选一个普通页面自动建 Voice Hub ↗', 'Or pick a page for full Voice Hub ↗')}</a>
-            </div>
-          `
-        });
-        act.innerHTML = `
-          <span class="ad-footer-left">
-            <button type="button" class="btn-link-quiet" id="btn-notion-disconnect">${L('断开连接', 'Disconnect')}</button>
-          </span>
-          <button type="button" class="btn btn-default" id="btn-ad-done">${L('稍后', 'Later')}</button>
-        `;
-      } else if (!isActiveSynced) {
-        body.innerHTML = renderAuthStageHTML({
-          aid: 'notion',
-          connected: true,
-          pillText: L(`已授权 · ${notionStatus.workspaceName || 'Notion'}`, `Authorized · ${notionStatus.workspaceName || 'Notion'}`),
-          title: L('确认存放位置即可开始', 'Choose Hub Location'),
-          desc: L('将在所选侧边栏页面下建立「Rutta Bar · Voice Hub」，并自动避开 60 天未更新的历史旧表。', 'Creates a clean “Rutta Bar · Voice Hub” under your selected page while ignoring dormant archives.'),
-          ctaHTML: `
-            <div class="ncc-location-row" style="width:100%;text-align:left;">
-              <span>${L('存放入口', 'Location')}</span>
-              <select id="notion-parent-select" class="notion-select">
-                ${topPages.map((p) => `<option value="${esc(p.id)}" ${p.id === notionStatus.defaultParentPageId ? 'selected' : ''}>${esc(p.icon ? `${p.icon} ` : '')}${esc(p.title)}</option>`).join('')}
-              </select>
-            </div>
-            ${activeUserDbs.length > 0 ? `
-              <div style="width:100%;text-align:left;padding:8px 11px;border-radius:10px;background:#FFFFFF;border:0.5px solid var(--sep-strong);font-size:11.5px;">
-                <div style="color:var(--label-2);font-weight:560;margin-bottom:4px;">${L('联动活跃表格（可选）', 'Link active databases (optional)')}</div>
-                ${activeUserDbs.slice(0, 4).map((d) => `
-                  <label style="display:flex;align-items:center;gap:6px;margin-top:3px;cursor:pointer;color:var(--ink);">
-                    <input type="checkbox" class="notion-active-db-chk" value="${esc(d.id)}" checked>
-                    <span>${esc(d.icon ? `${d.icon} ` : '')}${esc(d.title)}</span>
-                  </label>
-                `).join('')}
-              </div>
-            ` : ''}
-            <button type="button" class="btn btn-primary auth-primary-btn" id="btn-notion-confirm-sync">
-              ${L('确认建立 Voice Hub 并开启同步', 'Create Voice Hub & Enable Sync')}
-            </button>
-          `
-        });
-        act.innerHTML = `
-          <span class="ad-footer-left">
-            <button type="button" class="btn-link-quiet" id="btn-notion-disconnect">${L('断开连接', 'Disconnect')}</button>
-          </span>
-          <button type="button" class="btn btn-default" id="btn-ad-done">${L('稍后', 'Later')}</button>
+          <button type="button" class="btn btn-default" id="btn-ad-done">${L('关闭', 'Close')}</button>
         `;
       } else {
+        // Redirect back = Done! Identical ultra-clean completed state as Antigravity / Codex / Claude!
         body.innerHTML = renderAuthStageHTML({
           aid: 'notion',
           connected: true,
           pillText: L(`已连接 · ${notionStatus.workspaceName || 'Notion'}`, `Connected · ${notionStatus.workspaceName || 'Notion'}`),
-          title: L('Notion 同步已就绪', 'Notion Connected'),
-          desc: L('口头结论、待办进展与变更提醒将自动沉淀到你的工作空间。', 'Decisions, task progress, and spec alerts sync automatically.'),
-          ctaHTML: `
-            <div style="width:100%;display:flex;gap:8px;">
-              ${primaryTargetUrl ? `<a class="btn btn-primary auth-primary-btn" href="${esc(primaryTargetUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;flex:1;">${L(`打开 ${primaryTargetTitle} ↗`, `Open ${primaryTargetTitle} ↗`)}</a>` : ''}
-              <button type="button" class="btn btn-default" id="btn-notion-sync-now" style="height:40px;border-radius:11px;padding:0 14px;">↻ ${L('立即同步', 'Sync Now')}</button>
-            </div>
-          `
-        }) + `
-          <div class="auth-compact-panel">
-            <div class="notion-toggle-row">
-              <strong style="font-size:12.5px;color:var(--ink);">${L('新录音自动同步到 Notion', 'Auto-sync new recordings')}</strong>
-              <button type="button" class="switch" id="sw-notion-autosync" role="switch" aria-checked="${Boolean(notionStatus.autoSync)}"></button>
-            </div>
-            ${pendingNotices.length > 0 ? `
-              <div style="padding:9px 11px;border-radius:10px;background:rgba(245,158,11,0.09);border:0.5px solid rgba(245,158,11,0.28);font-size:11.5px;">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
-                  <strong style="color:#B45309;">${L(`最近更新了 ${pendingNotices.length} 处（可撤销）`, `${pendingNotices.length} recent update(s)`)}</strong>
-                  <button type="button" class="btn-link-quiet" id="btn-notion-dismiss-all">${L('忽略', 'Dismiss')}</button>
-                </div>
-                ${pendingNotices.slice(0, 3).map((n) => `
-                  <div class="ndb-row" style="padding:3px 0;">
-                    <span class="pli-badge is-pass">${esc(kindLabel(n))}</span>
-                    <span class="ndb-title">${esc(n.summary || n.title)}</span>
-                    <button type="button" class="btn-link-quiet btn-notion-undo" data-undo-id="${esc(n.undoId)}">↩ ${L('撤销', 'Undo')}</button>
-                  </div>
-                `).join('')}
-              </div>
-            ` : ''}
-            ${lastSync ? `
-              <div style="font-size:11.5px;color:#047857;text-align:center;">
-                ${lastSync.syncedCount > 0 ? L(`✓ 刚刚同步 ${lastSync.syncedCount} 条内容`, `✓ Synced ${lastSync.syncedCount} item(s)`) : L('✓ 已是最新状态', '✓ Already up to date')}
-              </div>
-            ` : ''}
-            ${dbs.length > 0 ? `
-              <details class="auth-quiet-details">
-                <summary>${L('目标表格绑定设置', 'Target database settings')}</summary>
-                <div class="notion-bind-grid" style="margin-top:8px;">
-                  <label class="nb-field"><span>${L('收件箱', 'Voice Inbox')}</span><select id="nb-inbox" class="notion-select">${dbOptions(notionStatus.inboxDbId)}</select></label>
-                  <label class="nb-field"><span>${L('会议记录', 'Meetings')}</span><select id="nb-meetings" class="notion-select">${dbOptions(notionStatus.meetingsDbId)}</select></label>
-                  <label class="nb-field"><span>${L('待办任务', 'Tasks')}</span><select id="nb-tasks" class="notion-select">${dbOptions(notionStatus.tasksDbId)}</select></label>
-                  <label class="nb-field"><span>${L('项目与拍板', 'Projects')}</span><select id="nb-projects" class="notion-select">${dbOptions(notionStatus.projectsDbId)}</select></label>
-                </div>
-              </details>
-            ` : ''}
-          </div>
-        `;
+          title: L('Notion 已授权', 'Notion Connected'),
+          desc: L('口头讨论与待办将自动整理并静默同步到你的 Notion，无需额外操作。', 'Spoken decisions and action items sync automatically to your Notion.')
+        });
         act.innerHTML = `
           <span class="ad-footer-left">
             <button type="button" class="btn-link-quiet" id="btn-notion-disconnect">${L('断开连接', 'Disconnect')}</button>
-            <button type="button" class="btn-link-quiet" id="btn-notion-scan">↻ ${L('重新扫描', 'Rescan')}</button>
+            <a class="btn-link-quiet" href="${esc(oauthStartHref)}" style="text-decoration:none;">${L('重新授权', 'Re-authorize')}</a>
           </span>
           <button type="button" class="btn btn-primary" id="btn-ad-done">${L('完成', 'Done')}</button>
         `;
@@ -4510,36 +4378,14 @@
         }
       });
 
-      $('#btn-notion-confirm-sync', body)?.addEventListener('click', async () => {
-        const btn = $('#btn-notion-confirm-sync', body);
-        const parentId = $('#notion-parent-select', body)?.value || notionStatus?.defaultParentPageId || '';
-        const approvedActiveDbIds = Array.from(body.querySelectorAll('.notion-active-db-chk:checked')).map((el) => el.value);
-        if (btn) { btn.disabled = true; btn.textContent = L('正在建立 Voice Hub…', 'Creating Voice Hub…'); }
-        const r = await live.confirmAndSyncNotion({ parentPageId: parentId, enableAutoSync: true, approvedActiveDbIds });
-        if (r && r.ok) {
-          state.notionLastSync = r;
-          triggerAuthSuccessFx('notion');
-          playSwitchClick(false);
-          renderAll();
-          renderAppDetailSheet();
-        } else {
-          if (btn) { btn.disabled = false; btn.textContent = L('重试建立', 'Retry'); }
-          showToast(r?.error || L('同步失败，请稍后重试', 'Sync failed'));
-        }
-      });
-
       $('#btn-notion-scan', body)?.addEventListener('click', async () => {
         const r = await live.scanNotion();
-        showToast(r?.ok ? L('✓ 已刷新 Notion 页面状态', '✓ Refreshed Notion pages') : (r?.error || 'Refresh failed'));
+        if (r?.ok) triggerAuthSuccessFx('notion');
+        showToast(r?.ok ? L('✓ 已刷新 Notion 授权状态', '✓ Refreshed Notion status') : (r?.error || 'Refresh failed'));
         renderAll();
         renderAppDetailSheet();
       });
-      $('#btn-notion-scan', act)?.addEventListener('click', async () => {
-        const r = await live.scanNotion();
-        showToast(r?.ok ? L('✓ 已重新扫描 Notion', '✓ Rescanned Notion') : (r?.error || 'Refresh failed'));
-        renderAll();
-        renderAppDetailSheet();
-      });
+
       $('#btn-notion-disconnect', act)?.addEventListener('click', async () => {
         await live.disconnectNotion();
         state.notionPreview = null;
@@ -4548,56 +4394,6 @@
         showToast(L('已断开 Notion 连接', 'Disconnected Notion'));
         renderAll();
         renderAppDetailSheet();
-      });
-
-      const saveBindings = async () => {
-        const nextInbox = $('#nb-inbox', body)?.value || '';
-        const nextMeet = $('#nb-meetings', body)?.value || '';
-        const nextTask = $('#nb-tasks', body)?.value || '';
-        const nextProj = $('#nb-projects', body)?.value || '';
-        const dormantIds = new Set(dormantDbs.map((d) => d.id));
-        const forcePinnedDbIds = [nextInbox, nextMeet, nextTask, nextProj].filter((id) => id && dormantIds.has(id));
-        await live.updateNotionConfig({ inboxDbId: nextInbox, meetingsDbId: nextMeet, tasksDbId: nextTask, projectsDbId: nextProj, forcePinnedDbIds });
-        await live.scanNotion();
-        showToast(L('已更新目标表格绑定', 'Updated target databases'));
-        renderAppDetailSheet();
-      };
-      $('#nb-inbox', body)?.addEventListener('change', saveBindings);
-      $('#nb-meetings', body)?.addEventListener('change', saveBindings);
-      $('#nb-tasks', body)?.addEventListener('change', saveBindings);
-      $('#nb-projects', body)?.addEventListener('change', saveBindings);
-
-      $('#sw-notion-autosync', body)?.addEventListener('click', async () => {
-        const next = !Boolean(notionStatus?.autoSync);
-        await live.updateNotionConfig({ autoSync: next });
-        showToast(next ? L('✓ 已开启自动同步', '✓ Auto-sync enabled') : L('已暂停自动同步', 'Auto-sync paused'));
-        renderAppDetailSheet();
-      });
-
-      $('#btn-notion-sync-now', body)?.addEventListener('click', async () => {
-        const btn = $('#btn-notion-sync-now', body);
-        if (btn) { btn.disabled = true; btn.textContent = L('同步中…', 'Syncing…'); }
-        const r = await live.syncNotionNow({ includeLatestSession: true, syncStateLedger: true });
-        state.notionLastSync = r;
-        renderAll();
-        renderAppDetailSheet();
-      });
-
-      $('#btn-notion-dismiss-all', body)?.addEventListener('click', async () => {
-        await live.dismissNotionNotification('');
-        renderAppDetailSheet();
-      });
-
-      body.querySelectorAll('.btn-notion-undo').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          const uid = btn.getAttribute('data-undo-id');
-          if (!uid) return;
-          btn.disabled = true;
-          const r = await live.undoNotionAction(uid);
-          showToast(r?.ok ? L(`↩ 已撤销：${r.title || ''}`, '↩ Reverted') : (r?.error || 'Undo failed'));
-          renderAll();
-          renderAppDetailSheet();
-        });
       });
 
       $('#btn-ad-done', act)?.addEventListener('click', () => { modal.hidden = true; });
