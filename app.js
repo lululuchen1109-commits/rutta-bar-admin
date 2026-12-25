@@ -4742,8 +4742,8 @@
           ` : ''}
           ${live && isConn && liveClientInfo?.hostProcessHealth?.requiresHostReload ? `
             <div style="padding:8px 10px;margin-bottom:9px;border-radius:8px;background:#FFFBEB;border:0.5px solid rgba(217,119,6,0.3);font-size:11.5px;line-height:1.5;color:#92400E;">
-              <strong>${L('升级提示 · 已打开的老对话尚未重载 MCP', 'Upgrade Note · Existing Open Sessions')}</strong><br>
-              ${L(`检测到 ${liveClientInfo.hostProcessHealth.staleCount} 个升级前启动的旧版 MCP 进程。新开对话或在 ${displayName} 重载一次 MCP 即可启用最新能力（Rutta 不会强退你当前会话）。`, `${liveClientInfo.hostProcessHealth.staleCount} pre-upgrade MCP process(es) are still attached to open tabs. Start a new chat or reload MCP in ${displayName} to pick up the update (existing sessions are never force-closed).`)}
+              <strong>${L('升级提示 · 本机仍有升级前打开的旧 MCP 会话', 'Upgrade Note · Pre-Upgrade MCP Sessions Detected')}</strong><br>
+              ${L(`本机共有 ${liveClientInfo.hostProcessHealth.staleCount} 个升级前启动的旧版 Rutta MCP 进程仍在运行（全机共享统计，可能来自 Codex 或 Claude 中尚未关闭的老对话）。在对应客户端新开对话或重载一次 MCP 即可启用最新能力，Rutta 不会强退你当前的会话。`, `${liveClientInfo.hostProcessHealth.staleCount} pre-upgrade Rutta MCP process(es) are still running machine-wide across open Codex/Claude tabs. Start a new chat or reload MCP in your client to pick up the update (active sessions are never force-closed).`)}
             </div>
           ` : ''}
           <div class="ad-live-steps">
