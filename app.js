@@ -252,8 +252,16 @@
       wasNativeRecording = isRec;
     }
 
+    // In-place progress text update during first-launch slim-DMG model download (0 DOM rebuild!)
+    if (normalized.modelDownloading) {
+      const dlEl = document.getElementById('native-model-dl-label');
+      if (dlEl) {
+        dlEl.textContent = normalized.modelDownloadLabel || L(`首次准备离线语音模型 · ${Number(normalized.modelDownloadProgress || 0)}%（仅首次）`, `Preparing offline speech model · ${Number(normalized.modelDownloadProgress || 0)}%`);
+      }
+    }
+
     // 2. Only re-render full UI when a meaningful structural state edge flips (never on speechActive!)
-    const key = `${isRec}|${Boolean(recDisp.hasPcm)}|${Boolean(recDisp.isMicError)}|${recDisp.isMicError ? recDisp.errorText : ''}|${Boolean(normalized.hasActiveRound)}|${Boolean(normalized.ready)}|${Boolean(normalized.authorized)}|${Boolean(resolvedMicDenied)}|${Number(normalized.voiceprintCount || 0)}`;
+    const key = `${isRec}|${Boolean(recDisp.hasPcm)}|${Boolean(recDisp.isMicError)}|${recDisp.isMicError ? recDisp.errorText : ''}|${Boolean(normalized.hasActiveRound)}|${Boolean(normalized.ready)}|${Boolean(normalized.authorized)}|${Boolean(resolvedMicDenied)}|${Boolean(normalized.modelDownloading)}|${String(normalized.modelDownloadError || '')}|${Number(normalized.voiceprintCount || 0)}`;
     if (key !== lastNativeStructuralKey) {
       lastNativeStructuralKey = key;
       try { renderAll(); } catch (_) {}
@@ -2787,11 +2795,15 @@
               </div>
             ` : `
               <span class="csd-status">
-                <span class="led-dot ${ns?.micDenied ? 'is-off' : (ns?.ready ? 'is-ready' : 'is-off')}"></span>
-                <span>${isDesktopApp
+                <span class="led-dot ${ns?.micDenied || ns?.modelDownloadError ? 'is-off' : (ns?.ready ? 'is-ready' : 'is-off')}"></span>
+                <span ${ns?.modelDownloading ? 'id="native-model-dl-label"' : ''}>${isDesktopApp
                   ? (ns?.micDenied
                       ? L('未授予麦克风权限 · 点右侧打开系统设置授权', 'Mic permission denied · Click button to open System Settings')
-                      : L(`主音源就绪 · ${ns?.voiceprintCount || (rbBridge?.syncedVoiceprints || []).length} 位声纹已就绪，点右侧开始录音`, `Primary ready · ${ns?.voiceprintCount || 0} voiceprints ready — click Start`))
+                      : ns?.modelDownloading
+                        ? esc(ns?.modelDownloadLabel || L(`首次准备离线语音模型 · ${Number(ns?.modelDownloadProgress || 0)}%（仅首次，期间可先录声纹或连 AI）`, `Downloading offline speech model · ${Number(ns?.modelDownloadProgress || 0)}%`))
+                        : ns?.modelDownloadError
+                          ? L(`离线模型下载失败：${ns.modelDownloadError} · 点右侧重试`, `Model download failed: ${ns.modelDownloadError}`)
+                          : L(`主音源就绪 · ${ns?.voiceprintCount || (rbBridge?.syncedVoiceprints || []).length} 位声纹已就绪，点右侧开始录音`, `Primary ready · ${ns?.voiceprintCount || 0} voiceprints ready — click Start`))
                   : (rbBridge?.appRunning
                       ? L('桌面客户端运行中 · 请在桌面 App 内一键录音', 'Desktop app running · Record inside desktop app')
                       : L('主音源未启动 · 点右侧打开桌面端，或切「备选」直接录', 'Primary idle · Open desktop app or switch to Fallback'))}</span>
@@ -2815,10 +2827,11 @@
         <div class="csd-actions">
           ${isPrimarySrc ? (
             isDesktopApp ? `
+              ${ns?.modelDownloadError && !isPrimaryRec ? `<button type="button" class="ap-btn-subtle" id="btn-retry-model-dl">${L('重试下载模型', 'Retry Model')}</button>` : ''}
               ${isPrimaryRec && ns?.hasActiveRound ? `<button type="button" class="ap-btn-subtle" id="btn-finish-primary-round">${L('完成本段', 'Save Clip')}</button>` : ''}
-              <button type="button" class="${isPrimaryRec ? 'ap-btn-danger' : 'ap-btn-primary'}" id="btn-toggle-primary-rec">
+              <button type="button" class="${isPrimaryRec ? 'ap-btn-danger' : 'ap-btn-primary'}" id="btn-toggle-primary-rec" ${ns?.modelDownloading && !isPrimaryRec ? 'disabled' : ''}>
                 <span class="rec-dot ${isPrimaryRec ? 'is-live' : ''}"></span>
-                <span>${isPrimaryRec ? L('停止录音', 'Stop') : L('开始录音', 'Start Recording')}</span>
+                <span>${isPrimaryRec ? L('停止录音', 'Stop') : (ns?.modelDownloading ? L('准备模型中…', 'Preparing…') : L('开始录音', 'Start Recording'))}</span>
               </button>
             ` : `
               <button type="button" class="ap-link-btn" id="btn-sync-ruttabars">${L('同步', 'Sync')}</button>
@@ -2918,6 +2931,10 @@
           : L('✓ 主音源已是最新', '✓ Primary source up to date'));
         renderAll();
       }
+    });
+    $('#btn-retry-model-dl', root)?.addEventListener('click', () => {
+      postNativeCmd('retryModelDownload');
+      showToast(L('正在重新下载离线语音模型…', 'Retrying offline speech model download…'));
     });
     $('#btn-toggle-primary-rec', root)?.addEventListener('click', () => {
       triggerPrimaryRecordToggle();
