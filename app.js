@@ -2426,7 +2426,7 @@
     const isEditing = Boolean(asset && state.editingAssetId === asset.id && state.editDraft);
 
     const APP_ARCH = {
-      antigravity: L('0 弹窗热推 + 白板', 'Zero-Popup Hook'),
+      antigravity: L('水位线 + 只读 MCP', 'Catalog + MCP'),
       claude: L('MCP 上下文', 'MCP Context'),
       codex: L('编程 MCP', 'Dev MCP'),
       linear: L('任务状态', 'Issue Sync'),
@@ -4710,15 +4710,15 @@
           ? L('写入 Claude Code Hook + CLAUDE.md 独立区块 + 预放行只读 MCP', 'Writes Claude Code Hook + isolated CLAUDE.md + auto-approved MCP')
           : L('写入 Claude Desktop 单只读工具 MCP（claude_desktop_config.json）', 'Writes single read-only MCP into Claude Desktop (claude_desktop_config.json)');
       const step1Title = isAg
-        ? L('写入零弹窗原生插件（~/.gemini/config/plugins/rutta-bar）', 'Install zero-popup plugin (~/.gemini/config/plugins/rutta-bar)')
+        ? L('写入原生插件（3ms 水位线 Hook + 产品目录 + 只读 MCP）', 'Install native plugin (3ms Hook + Product Catalog + Read-Only MCP)')
         : isClaude
           ? claudeSurfaceLabel
-          : L('写入 Codex Hook 热推 + AGENTS.md 独立区块 + 免弹窗只读 MCP', 'Write Codex Hook + isolated AGENTS.md block + zero-popup MCP');
+          : L('写入 Codex Hook + 产品目录 + 免弹窗只读 MCP', 'Write Codex Hook + Product Catalog + Auto-Approved MCP');
       const step1Sub = isAg
-        ? L('启用 L1 5ms 实时热推 + L2 独立白板，绝不触碰你原有规则，全程 0 弹窗', 'Enables L1 5ms live hook + L2 isolated rules — zero popups, never touches existing rules')
+        ? L('统一新架构：规则 ≤3KB 且 0 原文，AI 自行按需调 rutta_query 查任意一天原话（Auto 模式 0 弹窗，Default 模式首次点一次「始终允许」）', 'Unified New Architecture: ≤3KB 0-verbatim catalog + on-demand rutta_query MCP across any day (0 popups in Auto mode; 1-time Allow in Default)')
         : isClaude
-          ? L('100% 保留你原有的 MCP 与 CLAUDE.md 规则；Desktop 版首次生效需重启一次 Claude，免费版即可直连 MCP', 'Preserves existing MCPs & CLAUDE.md; Desktop needs 1 restart and works even on Claude Free')
-          : L('保留原有 Obsidian 等 AGENTS.md 规则，绝不触碰 memories/；L2+L3 立刻 0 弹窗生效（输入一次 /hooks 可加开老窗口热推）', 'Preserves existing AGENTS.md & memories/; L2+L3 work zero-popup right away (run /hooks once for live push)');
+          ? L('统一新架构：100% 保留原有 MCP 与 CLAUDE.md；≤3KB 0 原文目录 + 预放行只读 rutta_query（Desktop 版需重启一次 Claude，免费版可用）', 'Unified New Architecture: preserves existing MCPs & CLAUDE.md; ≤3KB 0-verbatim catalog + pre-approved rutta_query (free tier supported)')
+          : L('统一新架构：保留原有 AGENTS.md 且绝不触碰 memories/；3ms 纯水位线 Hook + ≤3KB 目录 + 免弹窗只读 rutta_query', 'Unified New Architecture: preserves AGENTS.md & memories/; 3ms watermark hook + ≤3KB catalog + auto-approved rutta_query');
       const step2Title = L('开启 Mac 24h 连续自动拾音（模拟 R1 常驻）', 'Enable Mac 24h hands-free capture (R1 simulation)');
       const step2Sub = L('首次仅需点一次麦克风「允许」，之后每段话停顿 3.5 秒自动转写推送，无需点发送', 'Allow mic once — every utterance auto-dispatches after a 3.5s pause with zero manual clicks');
       const step3Title = L('本机离线声纹分离转写 + 开放 MCP 闭环', 'Local offline diarization STT + Open MCP feed');
@@ -4779,7 +4779,7 @@
           </div>
           ${(() => {
             if (!live || !isConn) return '';
-            const effMode = liveStatus?.effectiveModes?.[aid] || (aid === 'antigravity' ? 'legacy_rag' : 'product_watermark');
+            const effMode = liveStatus?.effectiveModes?.[aid] || 'product_catalog';
             const previewMd = liveStatus?.clientRulesPreview?.[aid] || (effMode === 'legacy_rag' ? liveStatus?.rollingMd : '');
             if (!previewMd) return '';
             const summaryTitle = effMode === 'product_watermark'
@@ -4808,7 +4808,7 @@
               ? L('本机未安装此应用', 'Not Installed on This Machine')
               : isConn
                 ? (live && isLiveNativeClient
-                    ? (amb?.active ? L('本机已连接 · 24h 自动拾音中', 'Connected Live · 24h Mic Active') : L('本机直连已生效 · 零弹窗模式', 'Connected Live · Zero-Popup Mode'))
+                    ? (amb?.active ? L('本机已连接 · 24h 自动拾音中', 'Connected Live · 24h Mic Active') : L('本机直连已生效 · 统一新架构', 'Connected Live · Unified New Arch'))
                     : L('已支持 · 连接成功（连本机引擎可一键写入）', 'Supported · Connect Local Engine for Live Sync'))
                 : hwBlocked ? L('需配发个人 R1', 'Needs Personal R1') : L('未授权连接', 'Not Connected')}
         </span>
@@ -5039,7 +5039,7 @@
       {
         id: 'antigravity',
         name: 'Antigravity',
-        status: L('0 弹窗自动分发', 'Zero-popup live'),
+        status: L('水位线 + 只读 MCP', 'Catalog + MCP Live'),
         offStatus: live ? L('点击一键授权', '1-Click Auth') : L('点击连接', 'Connect')
       },
       {
@@ -5051,7 +5051,7 @@
       {
         id: 'codex',
         name: 'Codex',
-        status: L('白板 + 免弹窗 MCP', 'AGENTS + MCP Live'),
+        status: L('水位线 + 免弹窗 MCP', 'Catalog + MCP Live'),
         offStatus: live ? L('点击一键授权', '1-Click Auth') : L('点击连接', 'Connect')
       },
       {
@@ -5173,7 +5173,7 @@
 
     const appCalmDesc = (aid, isConn, notInstalled) => {
       if (notInstalled) return L('本机未安装 · 点击查看安装与检测', 'Not installed on this Mac');
-      if (aid === 'antigravity') return L('对话自动带入最新语音背景', 'Auto context in every chat');
+      if (aid === 'antigravity') return L('本机目录水位线 + 按需精准检索', 'Local catalog watermark & on-demand recall');
       if (aid === 'claude') return L('Code 与 Desktop 实时同步', 'Synced with Code & Desktop');
       if (aid === 'codex') return L('本机上下文与按需检索', 'Local context & on-demand recall');
       if (aid === 'notion') {
@@ -9162,9 +9162,9 @@
         const seq = payload.session?.seq || '';
         const preview = (payload.transcript || '').slice(0, 44);
         showAmbientBanner({
-          kicker: L(`Rutta Bar · 已 0 弹窗送达 Antigravity (#${seq})`, `Rutta Bar · Delivered to Antigravity (#${seq})`),
-          title: preview ? `“${preview}${payload.transcript.length > 44 ? '…' : ''}”` : L('刚说的话已自动推送至 Antigravity', 'Spoken clip auto-pushed to Antigravity'),
-          desc: L('无需手动点发送，直接切回 Antigravity 开口聊即可引用；24h 拾音持续监听下一段。', 'Zero manual sending — switch straight to Antigravity and ask; 24h capture keeps listening.'),
+          kicker: L(`Rutta Bar · 已同步本机语音档案 (#${seq})`, `Rutta Bar · Voice Archive Synced (#${seq})`),
+          title: preview ? `“${preview}${payload.transcript.length > 44 ? '…' : ''}”` : L('刚说的话已自动更新至已连接 AI 档案', 'Spoken clip synced to connected AI clients'),
+          desc: L('无需手动点发送，直接切回 Antigravity / Codex / Claude 开口聊即可按需调取原文；24h 拾音持续监听下一段。', 'Zero manual sending — switch to Antigravity, Codex, or Claude and ask naturally; 24h capture keeps listening.'),
           primaryLabel: L('查看本条记录', 'View Capture'),
           onPrimary: () => { state.activeTab = 'today'; renderAll(); }
         });
