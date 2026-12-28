@@ -191,7 +191,7 @@
     const ns = window.__ruttaNativeState || null;
     const engineVer = Number(st?.engineVersion) || 0;
     const nativeBuild = Number(ns?.appBuild) || 0;
-    const displayBuild = nativeBuild || engineVer || 82;
+    const displayBuild = nativeBuild || engineVer || 83;
     const shortVer = ns?.appVersion || st?.appVersion || `1.0.${displayBuild}`;
     const mismatch = Boolean(nativeBuild && engineVer && nativeBuild !== engineVer);
 
