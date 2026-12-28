@@ -186,6 +186,39 @@
     };
   };
 
+  const syncAppVersionBadge = (liveStatus) => {
+    const st = liveStatus || (window.RuttaLive && window.RuttaLive.isOnline && window.RuttaLive.isOnline() ? window.RuttaLive.getStatus() : null);
+    const ns = window.__ruttaNativeState || null;
+    const engineVer = Number(st?.engineVersion) || 0;
+    const nativeBuild = Number(ns?.appBuild) || 0;
+    const displayBuild = nativeBuild || engineVer || 82;
+    const shortVer = ns?.appVersion || st?.appVersion || `1.0.${displayBuild}`;
+    const mismatch = Boolean(nativeBuild && engineVer && nativeBuild !== engineVer);
+
+    const badgeEl = document.getElementById('sb-app-version');
+    if (badgeEl) {
+      badgeEl.textContent = `v${displayBuild}`;
+      badgeEl.classList.toggle('is-mismatch', mismatch);
+      if (mismatch) {
+        badgeEl.title = L(
+          `客户端 ${shortVer} (v${nativeBuild}) · 本机引擎 v${engineVer}（重启应用即可自动同步）`,
+          `App ${shortVer} (v${nativeBuild}) · Engine v${engineVer} (relaunch to sync)`
+        );
+      } else if (nativeBuild || engineVer) {
+        badgeEl.title = L(
+          `Rutta Bar ${shortVer} · 引擎 v${engineVer || displayBuild}`,
+          `Rutta Bar ${shortVer} · Engine v${engineVer || displayBuild}`
+        );
+      } else {
+        badgeEl.title = `Rutta Bar ${shortVer} (v${displayBuild})`;
+      }
+    }
+    const brandVerEl = document.getElementById('sb-brand-ver');
+    if (brandVerEl) {
+      brandVerEl.textContent = `R1 · v${displayBuild}`;
+    }
+  };
+
   window.__ruttaNativeUpdate = (next) => {
     if (!next || typeof next !== 'object') return;
     const prev = window.__ruttaNativeState || {};
@@ -196,6 +229,9 @@
     const normalized = { ...next, micDenied: resolvedMicDenied };
     window.__ruttaNativeState = normalized;
     if (normalized.inDesktopApp) document.body.classList.add('is-mac-desktop');
+    if (normalized.appBuild && normalized.appBuild !== prev.appBuild) {
+      syncAppVersionBadge(null);
+    }
 
     const isRec = Boolean(normalized.recording);
     if (isRec !== Boolean(prev.recording) || resolvedMicDenied) {
@@ -1060,6 +1096,8 @@
     $('#sb-ws-sub').textContent = liveForChrome
       ? L(`${sessTotal} 条 · 本机运行`, `${sessTotal} clips · Local`)
       : L('离线预览', 'Offline');
+
+    syncAppVersionBadge(liveStChrome);
 
     $('#sb-acc-avatar').innerHTML = `<span class="avatar av-sm" style="background:#111827;color:#FFFFFF;">${esc(realName.slice(0, 1))}</span>`;
     $('#sb-acc-name').textContent = realName;
